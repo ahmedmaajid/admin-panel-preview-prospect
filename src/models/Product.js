@@ -1,0 +1,74 @@
+﻿import mongoose from "mongoose";
+
+const { Schema } = mongoose;
+
+// One choice inside an option group, e.g. "Weekly planner" (+ Rs 500)
+const ChoiceSchema = new Schema(
+  {
+    label: { type: String, required: true },     // "Hardcover - Spiral bound"
+    value: { type: String, required: true },     // "hardcover-spiral"
+    priceAdd: { type: Number, default: 0 },      // extra cost in rupees
+    image: String,                               // optional preview image
+  },
+  { _id: false }
+);
+
+const ProductSchema = new Schema(
+  {
+    // ----- Basic info -----
+    name: { type: String, required: true, trim: true },            // "2027 Colour Press Year Planner"
+    slug: { type: String, required: true, unique: true },          // used in the URL
+    type: {
+      type: String,
+      enum: ["planner", "notebook", "stationery", "gift-set", "corporate"],
+      required: true,
+    },
+    category: { type: Schema.Types.ObjectId, ref: "Category", required: true },
+    shortDescription: String,
+    description: String,
+    images: [{ url: String, alt: String }],
+
+    // ----- Price -----
+    basePrice: { type: Number, required: true, min: 0 },          // whole rupees
+    quoteOnly: { type: Boolean, default: false },                  // corporate: "Request a Quote" instead of cart
+
+    // ----- Options (only filled ones are shown) -----
+    layouts: [ChoiceSchema],      // daily, weekly, full-page diary, half-page diary, notebook planner
+    bindings: [ChoiceSchema],     // hardcover/softcover x hardbound/spiral
+    innerPages: [ChoiceSchema],   // ruled, blank, dotted (notebooks)
+
+    // ----- Customisation (turn each step on/off per product) -----
+    customisation: {
+      coverDesigns: [{ type: Schema.Types.ObjectId, ref: "CoverDesign" }], // empty = no cover step
+      allowOwnDesign: { type: Boolean, default: false },  // customer uploads HD PDF
+      ownDesignPrice: { type: Number, default: 0 },
+      allowPersonalisation: { type: Boolean, default: false },
+      personalisationPrice: { type: Number, default: 0 },
+      maxNameLength: { type: Number, default: 20 },
+      placements: [String],                               // ["top-right", "bottom-centre"]
+    },
+    addOns: [{ type: Schema.Types.ObjectId, ref: "AddOn" }],      // gift wrap, card, pen, gift box
+
+    // ----- Product page content -----
+    specs: [{ label: String, value: String }],   // "Paper GSM": "100gsm" (flexible per product type)
+    included: [String],                          // "What's included" ticks
+    processingDays: { type: Number, default: 3 },
+
+    // ----- Shop display -----
+    isActive: { type: Boolean, default: true },
+    isFeatured: { type: Boolean, default: false },
+    isNew: { type: Boolean, default: false },
+    tags: [String],
+  },
+  { timestamps: true }
+);
+
+// Speed up shop pages and filters
+ProductSchema.index({ category: 1, isActive: 1 });
+ProductSchema.index({ type: 1, isActive: 1 });
+ProductSchema.index({ isFeatured: 1 });
+ProductSchema.index({ basePrice: 1 });
+ProductSchema.index({ "layouts.value": 1 });
+ProductSchema.index({ "bindings.value": 1 });
+
+export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

@@ -1,0 +1,362 @@
+﻿"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { ADD_BAG_EVENT, BAG_COUNT_EVENT, OPEN_BAG_EVENT } from "./bag";
+
+const DELIVERY = 450;
+
+const money = new Intl.NumberFormat("en-LK", {
+  style: "currency",
+  currency: "LKR",
+  maximumFractionDigits: 0,
+});
+
+function rs(amount) {
+  return money.format(amount).replace("LKR", "Rs.");
+}
+
+const icon = "block fill-none stroke-current [stroke-width:1.5] [stroke-linecap:round] [stroke-linejoin:round]";
+
+function BagIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+      <path d="M3 6h18" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  );
+}
+
+// Right-hand bag drawer from the Colour Press concept homepage.
+export default function CartDrawer() {
+  const titleId = useId();
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+  const notesRef = useRef(null);
+  const lastFocus = useRef(null);
+
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState([]);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState("");
+
+  const qty = items.reduce((sum, item) => sum + item.qty, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
+  const total = items.length ? subtotal + DELIVERY : 0;
+  const empty = items.length === 0;
+
+  // Load the saved bag once, then save it whenever it changes (survives refresh)
+  const loaded = useRef(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("cp-bag") || "[]");
+      if (Array.isArray(saved)) setItems(saved);
+    } catch {}
+    loaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (loaded.current) localStorage.setItem("cp-bag", JSON.stringify(items));
+  }, [items]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(BAG_COUNT_EVENT, { detail: qty }));
+  }, [qty]);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    const onAdd = (event) => {
+      const item = event.detail;
+      if (!item?.key) return;
+      setItems((current) => {
+        const existing = current.find((row) => row.key === item.key);
+        if (!existing) return [...current, { ...item, qty: 1 }];
+        return current.map((row) => (row.key === item.key ? { ...row, qty: row.qty + 1 } : row));
+      });
+    };
+    window.addEventListener(OPEN_BAG_EVENT, onOpen);
+    window.addEventListener(ADD_BAG_EVENT, onAdd);
+    return () => {
+      window.removeEventListener(OPEN_BAG_EVENT, onOpen);
+      window.removeEventListener(ADD_BAG_EVENT, onAdd);
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("cart-open", open);
+    const outside = document.querySelectorAll("header, main, footer");
+    outside.forEach((el) => {
+      if (open) el.setAttribute("inert", "");
+      else el.removeAttribute("inert");
+    });
+
+    if (!open) return undefined;
+
+    lastFocus.current = document.activeElement;
+    const focusTimer = window.setTimeout(() => {
+      closeRef.current?.focus({ preventScroll: true });
+    }, 60);
+
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = [...panelRef.current.querySelectorAll("a[href], button, textarea, input")].filter(
+        (el) => !el.disabled && el.offsetParent !== null,
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKey);
+      root.classList.remove("cart-open");
+      outside.forEach((el) => el.removeAttribute("inert"));
+      if (lastFocus.current?.focus) lastFocus.current.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  const changeQty = (index, delta) => {
+    setItems((current) =>
+      current.flatMap((item, i) => {
+        if (i !== index) return [item];
+        const next = item.qty + delta;
+        return next < 1 ? [] : [{ ...item, qty: next }];
+      }),
+    );
+  };
+
+  const message = [
+    "Hi Colour Press, I'd like to order:",
+    ...items.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(item.price * item.qty)}`),
+    `Total: ${rs(total)} incl. delivery`,
+    notes.trim() ? `Notes: ${notes.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return (
+    <div
+      id="cart"
+      aria-hidden={open ? undefined : true}
+      className={`fixed inset-0 z-[80] overflow-hidden ${
+        open ? "visible" : "invisible delay-500"
+      }`}
+    >
+      <button
+        type="button"
+        aria-label="Close bag"
+        tabIndex={open ? 0 : -1}
+        onClick={() => setOpen(false)}
+        className={`absolute inset-0 bg-[rgba(42,36,32,0.26)] transition-opacity duration-[450ms] ease-smooth ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`absolute inset-y-0 right-0 flex w-[min(92vw,440px)] flex-col bg-bg shadow-[-24px_0_60px_rgba(42,36,32,0.08)] outline-none transition-transform duration-500 ease-expo ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <header className="flex items-center justify-between pt-3 pr-3 pb-2 pl-6">
+          <h2 id={titleId} className="text-[18px] font-medium tracking-[-0.02em]">
+            Your bag <span className="font-normal text-subtle">({qty})</span>
+          </h2>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label="Close bag"
+            onClick={() => setOpen(false)}
+            className="inline-grid size-10 place-items-center rounded-full text-ink"
+          >
+            <svg viewBox="0 0 24 24" className={`size-[22px] ${icon}`} aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6">
+          {empty ? (
+            <div className="flex flex-col items-center px-3 pt-20 pb-10 text-center">
+              <span className="mb-5 grid size-16 place-items-center rounded-full bg-tint text-mid">
+                <BagIcon className={`size-[22px] ${icon}`} />
+              </span>
+              <p className="text-[17px] font-medium tracking-[-0.02em]">Your bag is empty</p>
+              <p className="mt-1.5 mb-[18px] max-w-[260px] text-[14px] text-mid">
+                Choose a journal, make it yours, and it will appear here.
+              </p>
+              <Link
+                href="/shop"
+                onClick={() => setOpen(false)}
+                className="relative pb-[3px] text-[15px] font-medium text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-right after:bg-current after:transition-transform after:duration-500 after:ease-smooth hover:after:origin-left hover:after:scale-x-100"
+              >
+                Shop the collection
+              </Link>
+            </div>
+          ) : (
+            <>
+              <ul>
+                {items.map((item, index) => (
+                  <li key={item.key} className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 py-4">
+                    <div className="grid aspect-[4/5] place-items-center rounded-[2px] bg-tint">
+                      {item.img ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.img} alt="" width={121} height={180} className="w-[58%]" />
+                      ) : null}
+                    </div>
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-[15px] font-medium tracking-[-0.015em]">{item.title}</p>
+                        <p className="text-[14.5px] whitespace-nowrap tabular-nums">{rs(item.price * item.qty)}</p>
+                      </div>
+                      <p className="mt-1 text-[13px] leading-normal text-subtle">{item.opts}</p>
+                      <div className="mt-3 flex items-center justify-between">
+                        <div role="group" aria-label="Quantity" className="inline-flex h-[34px] items-center rounded-full bg-tint">
+                          <button
+                            type="button"
+                            aria-label="Decrease quantity"
+                            onClick={() => changeQty(index, -1)}
+                            className="grid size-[34px] place-items-center rounded-full hover:bg-[#ece6de]"
+                          >
+                            <svg viewBox="0 0 24 24" className={`size-[15px] ${icon}`} aria-hidden="true">
+                              <path d="M5 12h14" />
+                            </svg>
+                          </button>
+                          <span aria-live="polite" className="min-w-5 text-center text-[14px] tabular-nums">
+                            {item.qty}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Increase quantity"
+                            onClick={() => changeQty(index, 1)}
+                            className="grid size-[34px] place-items-center rounded-full hover:bg-[#ece6de]"
+                          >
+                            <svg viewBox="0 0 24 24" className={`size-[15px] ${icon}`} aria-hidden="true">
+                              <path d="M5 12h14" />
+                              <path d="M12 5v14" />
+                            </svg>
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => changeQty(index, -item.qty)}
+                          className="py-1.5 text-[13px] text-mid hover:text-ink"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-1.5">
+                <button
+                  type="button"
+                  aria-expanded={notesOpen}
+                  aria-controls="notesField"
+                  onClick={() => {
+                    setNotesOpen((value) => !value);
+                    if (!notesOpen) window.setTimeout(() => notesRef.current?.focus(), 250);
+                  }}
+                  className="inline-flex items-center gap-2 py-2 text-[14px] text-ink"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block w-3 text-[16px] text-subtle transition-transform duration-[350ms] ease-smooth ${
+                      notesOpen ? "rotate-45" : ""
+                    }`}
+                  >
+                    +
+                  </span>
+                  Add order notes
+                </button>
+                <div
+                  id="notesField"
+                  className={`grid transition-[grid-template-rows] duration-[450ms] ease-expo ${
+                    notesOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <label className="sr-only" htmlFor="orderNotes">
+                      Order notes
+                    </label>
+                    <textarea
+                      ref={notesRef}
+                      id="orderNotes"
+                      rows={3}
+                      value={notes}
+                      onChange={(event) => setNotes(event.target.value)}
+                      placeholder="Gift message, delivery details or anything we should know"
+                      className="mt-1.5 block min-h-[84px] w-full resize-y rounded bg-tint px-3.5 py-3 text-[14px] text-ink outline-none placeholder:text-subtle"
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {!empty && (
+          <footer className="px-6 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(42,36,32,0.06)]">
+            <dl>
+              <div className="flex justify-between py-[3px] text-[14px] text-mid">
+                <dt>Subtotal</dt>
+                <dd className="tabular-nums">{rs(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between py-[3px] text-[14px] text-mid">
+                <dt>Delivery</dt>
+                <dd className="tabular-nums">{rs(DELIVERY)}</dd>
+              </div>
+              <div className="flex justify-between pt-2 text-[16px] font-medium text-ink">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{rs(total)}</dd>
+              </div>
+            </dl>
+            <button
+              type="button"
+              className="mt-4 flex w-full items-center justify-center rounded-full bg-taupe px-[26px] py-[15px] text-[15px] font-medium tracking-[-0.005em] text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-taupe-dark active:scale-[0.98]"
+            >
+              Checkout
+            </button>
+            <a
+              className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[15px] text-[15px] font-medium tracking-[-0.005em] text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
+              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" className={`mr-2 size-[18px] ${icon}`} aria-hidden="true">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+              </svg>
+              Order on WhatsApp
+            </a>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-[12.5px] text-subtle">
+              <svg viewBox="0 0 24 24" className={`size-3.5 ${icon}`} aria-hidden="true">
+                <rect width="16" height="10" x="4" y="11" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              Secure card payments via PayHere
+            </p>
+          </footer>
+        )}
+      </aside>
+    </div>
+  );
+}

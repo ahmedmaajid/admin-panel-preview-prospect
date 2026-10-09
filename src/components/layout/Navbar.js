@@ -1,0 +1,201 @@
+﻿"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import MobileMenu from "./MobileMenu";
+import { OPEN_MENU_EVENT } from "./OpenMenuButton";
+import CartDrawer from "@/components/cart/CartDrawer";
+import { BagCount, OPEN_BAG_EVENT, openBag, useBagBump } from "@/components/cart/bag";
+import { mainNav, howToOrder } from "@/lib/site";
+
+// Fixed top bar. It hides while the home hero (which has its own links) is on screen,
+// slides away when scrolling down and comes back when scrolling up.
+export default function Navbar() {
+  const bagBump = useBagBump(); // replays the bag pop animation on every add
+  const pathname = usePathname();
+  const headerRef = useRef(null);
+  const menuOpenRef = useRef(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [ready, setReady] = useState(false); // true once we have measured the page
+  const [overHero, setOverHero] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
+  const openMenu = () => {
+    setMenuOpen(true);
+    setHidden(false);
+  };
+  const closeMenu = () => setMenuOpen(false);
+
+  // Scroll states
+  useEffect(() => {
+    const hero = document.querySelector("[data-hero]");
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const update = () => {
+      const y = window.scrollY;
+      const navHeight = headerRef.current?.offsetHeight ?? 0;
+      const over = hero ? y < hero.offsetHeight - navHeight : false;
+
+      setOverHero(over);
+      setScrolled(!over && y > 12);
+      if (!menuOpenRef.current) {
+        if (y > lastY + 4 && y > 240) setHidden(true);
+        else if (y < lastY - 4 || y < 240) setHidden(false);
+      }
+      lastY = y;
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    const first = requestAnimationFrame(() => {
+      update();
+      setReady(true);
+    });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(first);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [pathname]);
+
+  // Let other components (e.g. the hero "Menu" button) open the menu
+  useEffect(() => {
+    const open = () => {
+      setMenuOpen(true);
+      setHidden(false);
+    };
+    const onBag = () => setMenuOpen(false);
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    window.addEventListener(OPEN_BAG_EVENT, onBag);
+    return () => {
+      window.removeEventListener(OPEN_MENU_EVENT, open);
+      window.removeEventListener(OPEN_BAG_EVENT, onBag);
+    };
+  }, []);
+
+  // While the menu is open: lock page scroll and close on Escape
+  useEffect(() => {
+    menuOpenRef.current = menuOpen;
+    document.documentElement.classList.toggle("menu-open", menuOpen);
+    if (!menuOpen) return;
+
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  // Pick the header look for the current state
+  let state = "";
+  if (menuOpen) state = "bg-transparent";
+  else if (overHero) state = "pointer-events-none invisible opacity-0";
+  else if (scrolled)
+    state =
+      "bg-bg/86 shadow-[0_1px_0_rgba(42,36,32,0.05)] backdrop-blur-[14px] backdrop-saturate-[1.4]";
+  if (hidden && !menuOpen) state += " -translate-y-full";
+
+  return (
+    <>
+      <header
+        ref={headerRef}
+        data-nav=""
+        data-ready={ready ? "" : undefined}
+        className={`fixed inset-x-0 top-0 z-50 grid h-[60px] grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-[68px] lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
+      >
+        {/* Menu / Close toggle (phones and tablets) */}
+        <button
+          type="button"
+          onClick={menuOpen ? closeMenu : openMenu}
+          aria-expanded={menuOpen}
+          aria-controls="menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          className="relative justify-self-start py-2.5 text-[14px] font-medium text-ink lg:hidden"
+        >
+          <span
+            className={`inline-block transition-[opacity,translate] duration-350 ease-smooth ${
+              menuOpen ? "-translate-y-1.5 opacity-0" : ""
+            }`}
+          >
+            Menu
+          </span>
+          <span
+            className={`absolute left-0 transition-[opacity,translate] duration-350 ease-smooth ${
+              menuOpen ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"
+            }`}
+          >
+            Close
+          </span>
+        </button>
+
+        <Link
+          href="/"
+          onClick={closeMenu}
+          aria-label="Colour Press home"
+          className="col-start-2 text-[18px] font-medium tracking-[-0.025em] whitespace-nowrap lg:col-start-1 lg:text-[19px]"
+        >
+          Colour Press
+        </Link>
+
+        {/* Desktop links */}
+        <nav aria-label="Primary" className="hidden justify-center gap-[34px] font-medium text-ink lg:flex">
+          {mainNav.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="relative transition-colors duration-300 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-smooth hover:after:scale-x-100"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="-mr-[9px] flex items-center gap-0.5 justify-self-end text-ink">
+          <Link
+            href={howToOrder.href}
+            className="relative mr-3.5 hidden font-medium transition-colors duration-300 lg:inline"
+          >
+            {howToOrder.label}
+          </Link>
+          <button type="button" aria-label="Search" className="relative inline-grid size-10 place-items-center rounded-full">
+            <svg viewBox="0 0 24 24" className="block size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={openBag}
+            aria-controls="cart"
+            aria-label="Open bag"
+            className="relative inline-grid size-10 place-items-center rounded-full"
+          >
+            {/* Little dot drops into the bag, then the bag and badge pop */}
+            {bagBump > 0 && (
+              <span key={`drop-${bagBump}`} aria-hidden="true" className="bag-drop absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-foil" />
+            )}
+            <svg key={`bag-${bagBump}`} viewBox="0 0 24 24" className={`block size-[22px] ${bagBump > 0 ? "bag-pop" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span key={`badge-${bagBump}`} className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-ink text-bg" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}>
+              <BagCount />
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <MobileMenu open={menuOpen} onNavigate={closeMenu} />
+      <CartDrawer />
+    </>
+  );
+}
+

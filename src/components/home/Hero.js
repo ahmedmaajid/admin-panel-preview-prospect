@@ -1,0 +1,135 @@
+﻿import Link from "next/link";
+import { getImageProps } from "next/image";
+import { preload } from "react-dom";
+import Button from "@/components/ui/Button";
+import OpenMenuButton from "@/components/layout/OpenMenuButton";
+import OpenBagButton from "@/components/cart/OpenBagButton";
+import { heroLinks } from "@/lib/site";
+
+// Hero photo: "Black notebook on white textile" by Valeria Palesska (Pexels licence).
+// Phones get a portrait crop, larger screens the landscape one (art direction).
+function HeroImage() {
+  const common = {
+    alt: "A notebook resting on a soft linen throw in morning light",
+    sizes: "100vw",
+    fetchPriority: "high", // this is the LCP image
+    loading: "eager",
+  };
+  const { props: mobile } = getImageProps({
+    ...common,
+    src: "/images/home/hero-mobile.webp",
+    width: 1200,
+    height: 2309,
+  });
+  const { props } = getImageProps({
+    ...common,
+    src: "/images/home/hero.webp",
+    width: 2600,
+    height: 1733,
+  });
+
+  // Start downloading the right photo early, from <head> (one per screen size)
+  const preloadOptions = {
+    as: "image",
+    imageSizes: "100vw",
+    fetchPriority: "high",
+  };
+  preload(mobile.src, {
+    ...preloadOptions,
+    imageSrcSet: mobile.srcSet,
+    media: "(max-width: 700px)",
+  });
+  preload(props.src, {
+    ...preloadOptions,
+    imageSrcSet: props.srcSet,
+    media: "(min-width: 701px)",
+  });
+
+  return (
+    <picture>
+      <source media="(max-width: 700px)" srcSet={mobile.srcSet} sizes="100vw" />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
+      <img
+        {...props}
+        className="size-full origin-[55%_45%] animate-hero-zoom object-cover object-[50%_45%]"
+      />
+    </picture>
+  );
+}
+
+const quickLink =
+  "py-2 text-cream opacity-92 transition-opacity duration-300 hover:opacity-100";
+
+export default function Hero() {
+  return (
+    <section
+      data-hero=""
+      aria-label="Introduction"
+      className="relative bg-bg p-inset text-cream"
+    >
+      <div className="relative isolate flex h-[calc(78vh_-_2*var(--spacing-inset))] max-h-[640px] min-h-[440px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(78svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
+        {/* Photo + soft dark gradient so the text stays readable */}
+        <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(24,19,15,0.42)_0%,rgba(24,19,15,0.08)_30%,rgba(24,19,15,0)_50%,rgba(24,19,15,0.16)_72%,rgba(24,19,15,0.5)_100%)]">
+          <HeroImage />
+        </div>
+
+        {/* Small nav row inside the photo */}
+        <div className="flex animate-rise items-center justify-between gap-5 text-[12.5px] leading-none font-medium tracking-[-0.005em] [animation-delay:0.3s] lg:text-[13px]">
+          <Link href="/" className="text-[14px] tracking-[-0.02em]">
+            Colour Press
+          </Link>
+          <nav
+            aria-label="Quick links"
+            className="flex items-center gap-[22px] lg:gap-[30px]"
+          >
+            {heroLinks.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className={`hidden md:inline ${quickLink}`}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <OpenMenuButton className={`md:hidden ${quickLink}`}>
+              Menu
+            </OpenMenuButton>
+            <OpenBagButton
+              className={`underline decoration-1 underline-offset-4 tabular-nums ${quickLink}`}
+            />
+          </nav>
+        </div>
+
+        <div className="mt-[clamp(22px,3.4vw,44px)] mb-auto flex flex-col items-start gap-4">
+          <p className="max-w-[360px] animate-rise text-[15px] leading-[1.45] font-normal tracking-[-0.01em] text-balance text-white [animation-delay:0.5s] md:max-w-[380px] md:text-[15.5px]">
+            Personalised planners, journals and notebooks, made to order in
+            Colombo. Choose your cover, layout and name in gold foil.
+          </p>
+          <Button
+            href="/shop"
+            variant="light"
+            className="animate-rise [animation-delay:0.62s] font-bold"
+          >
+            Shop the collection
+          </Button>
+        </div>
+
+        <div className="@container min-w-0">
+          {/* The only h1 on the page. Sized from this box, not 100vw, so the
+              last letter cannot run into the reveal mask. */}
+          <h1 className="-ml-[0.045em] block pb-[0.02em] text-[length:min(calc(100cqw/5.5),34svh)] leading-[0.86] font-semibold tracking-[-0.055em] whitespace-nowrap text-cream">
+            <span className="-mt-[0.06em] -mb-[0.1em] block overflow-hidden pt-[0.06em] pr-[0.08em] pb-[0.1em]">
+              <span className="inline-block animate-line-up pr-[0.07em] [animation-delay:0.35s]">
+                Colour Press
+              </span>
+            </span>
+          </h1>
+          <div className="mt-[clamp(10px,1.2vw,16px)] flex animate-rise justify-between gap-4 text-[11px] leading-[1.3] tracking-[0.005em] text-cream/82 [animation-delay:1.05s]">
+            <span>Â© 2026 Colour Press Stationery</span>
+            <a href="#about">Scroll down</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
