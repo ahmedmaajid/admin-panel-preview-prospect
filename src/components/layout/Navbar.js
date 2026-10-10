@@ -9,8 +9,8 @@ import CartDrawer from "@/components/cart/CartDrawer";
 import { BagCount, OPEN_BAG_EVENT, openBag, useBagBump } from "@/components/cart/bag";
 import { mainNav, howToOrder } from "@/lib/site";
 
-// Fixed top bar. It hides while the home hero (which has its own links) is on screen,
-// slides away when scrolling down and comes back when scrolling up.
+// Fixed top bar. It stays hidden over the home hero, which has its own links,
+// then remains on screen for the rest of the page.
 export default function Navbar() {
   const bagBump = useBagBump(); // replays the bag pop animation on every add
   const pathname = usePathname();
@@ -21,18 +21,13 @@ export default function Navbar() {
   const [ready, setReady] = useState(false); // true once we have measured the page
   const [overHero, setOverHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
 
-  const openMenu = () => {
-    setMenuOpen(true);
-    setHidden(false);
-  };
+  const openMenu = () => setMenuOpen(true);
   const closeMenu = () => setMenuOpen(false);
 
   // Scroll states
   useEffect(() => {
     const hero = document.querySelector("[data-hero]");
-    let lastY = window.scrollY;
     let ticking = false;
 
     const update = () => {
@@ -42,11 +37,6 @@ export default function Navbar() {
 
       setOverHero(over);
       setScrolled(!over && y > 12);
-      if (!menuOpenRef.current) {
-        if (y > lastY + 4 && y > 240) setHidden(true);
-        else if (y < lastY - 4 || y < 240) setHidden(false);
-      }
-      lastY = y;
       ticking = false;
     };
 
@@ -69,10 +59,7 @@ export default function Navbar() {
 
   // Let other components (e.g. the hero "Menu" button) open the menu
   useEffect(() => {
-    const open = () => {
-      setMenuOpen(true);
-      setHidden(false);
-    };
+    const open = () => setMenuOpen(true);
     const onBag = () => setMenuOpen(false);
     window.addEventListener(OPEN_MENU_EVENT, open);
     window.addEventListener(OPEN_BAG_EVENT, onBag);
@@ -100,7 +87,6 @@ export default function Navbar() {
   else if (scrolled)
     state =
       "bg-bg/86 shadow-[0_1px_0_rgba(42,36,32,0.05)] backdrop-blur-[14px] backdrop-saturate-[1.4]";
-  if (hidden && !menuOpen) state += " -translate-y-full";
 
   return (
     <>
