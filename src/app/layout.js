@@ -1,6 +1,7 @@
 import localFont from "next/font/local";
 import { Parisienne } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -115,6 +116,7 @@ export default function RootLayout({ children }) {
         </a>
         <Navbar />
         {children}
+        <Footer />
       </body>
     </html>
   );

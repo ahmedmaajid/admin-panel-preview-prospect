@@ -29,6 +29,12 @@ export const site = {
   social: {
     instagram: "https://www.instagram.com/colourpress_stationery/",
   },
+  // TODO: placeholder contact details, replace with the client's real address, phone and email
+  contact: {
+    address: "[Studio address line 1]\n[Postcode, City]",
+    phone: "[+94 00 000 0000]",
+    email: "hello@colourpress.lk",
+  },
   collectionYear: 2027,
 };
 

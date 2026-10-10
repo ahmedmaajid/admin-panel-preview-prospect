@@ -11,21 +11,21 @@ const categories = [
   {
     slug: "notebooks",
     name: "Notebooks",
-    line: "Ruled, blank or dotted pages",
+    line: "Ruled, blank or dotted",
     tag: `From Rs ${rupees.format(FROM_PRICE)}`,
     image: "/images/categories/notebooks.webp",
   },
   {
     slug: "personalised-stationery",
     name: "Personalised Stationery",
-    line: "Names, monograms and sets",
+    line: "Monograms, made yours",
     tag: "Your name in foil",
     image: "/images/categories/personalised.webp",
   },
   {
     slug: "gift-sets",
     name: "Gift Sets",
-    line: "Planner and pen sets, ready to give",
+    line: "Wrapped, ready to give",
     tag: "Gift box available",
     image: "/images/categories/gift-sets.webp",
   },
@@ -43,7 +43,7 @@ export default function Categories() {
         <div className="reveal flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
           <h2
             id="categories-title"
-            className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+            className="min-w-0 text-[clamp(22px,6.6vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
           >
             <span className="block font-tight font-normal whitespace-nowrap">
               {/* Pick your paper, */}
@@ -83,9 +83,12 @@ export default function Categories() {
               className={`reveal ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
               style={{ "--d": `${0.04 + i * 0.06}s` }}
             >
-              <Link href={`/shop/${c.slug}`} className="group block">
+              <Link
+                href={`/shop/${c.slug}`}
+                className="group block h-full rounded-t-[18px] rounded-b-[12px] bg-white p-1 transition-colors duration-500 ease-smooth hover:bg-white/80 sm:p-2.5"
+              >
                 <div
-                  className={`relative overflow-hidden rounded-[clamp(12px,1.2vw,16px)] bg-tint/60 transition-colors duration-500 ease-smooth group-hover:bg-tint/75 ${i === 2 ? "aspect-[16/9] sm:aspect-square" : "aspect-square"}`}
+                  className={`relative overflow-hidden rounded-[13px] bg-tint/60 ${i === 2 ? "aspect-[16/9] sm:aspect-square" : "aspect-square"}`}
                 >
                   <Image
                     src={c.image}
@@ -99,12 +102,21 @@ export default function Categories() {
                     {c.tag}
                   </span>
                 </div>
-                <h3 className="mt-3.5  text-[14px] min-w-[424px]:text-[16px] sm:text-[18px] leading-tight font-medium text-black">
+                <h3 className="mt-3 px-1 text-[14px] min-w-[424px]:text-[16px] sm:text-[18px] leading-tight font-medium text-black">
                   {c.name}
                 </h3>
-                <p className="mt-1 font-medium font-tight text-[13px] min-w-[424px]:text-sm sm:text-[15px] text-mid">
+                <p className={`mt-1 px-1 pb-1 text-ellipsis overflow-hidden font-medium font-tight text-[13px] min-w-[424px]:text-sm sm:text-[15px] text-mid ${i < 2 ? "max-[499px]:truncate" : ""}`}>
                   {c.line}
                 </p>
+                <span
+                  className="shimmer relative mt-2.5 mb-1 ml-1 inline-flex overflow-hidden rounded-full bg-tint/50 px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-black transition-colors duration-500 ease-smooth group-hover:bg-tint"
+                  style={{ "--shimmer-delay": `${i * 0.6}s` }}
+                >
+                  <span className="min-[500px]:hidden">Shop now</span>
+                  <span className="hidden min-[500px]:inline">
+                    Shop {c.name.toLowerCase()}
+                  </span>
+                </span>
               </Link>
             </li>
           ))}
