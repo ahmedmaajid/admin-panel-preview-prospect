@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { Parisienne } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -15,6 +16,9 @@ const switzer = localFont({
 });
 
 // Only used for small italic accents below the fold, so it is not preloaded
+// Cursive accent for headings (self-hosted by next/font at build)
+const parisienne = Parisienne({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-parisienne" });
+
 const instrumentSerif = localFont({
   src: "./fonts/InstrumentSerif-Italic.woff2",
   weight: "400",
@@ -91,7 +95,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${instrumentSerif.variable}`}
+      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable}`}
       suppressHydrationWarning
     >
       <head>

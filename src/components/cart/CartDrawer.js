@@ -85,7 +85,8 @@ export default function CartDrawer() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("cart-open", open);
-    const outside = document.querySelectorAll("header, main, footer");
+    // The drawer has its own <header>. Only the page chrome should go inert, or the close button cannot be clicked.
+    const outside = document.querySelectorAll("[data-nav], main, footer");
     outside.forEach((el) => {
       if (open) el.setAttribute("inert", "");
       else el.removeAttribute("inert");

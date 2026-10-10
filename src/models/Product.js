@@ -2,6 +2,17 @@
 
 const { Schema } = mongoose;
 
+// Layout with its own price per cover type (binding does not change price)
+const LayoutSchema = new Schema(
+  {
+    label: { type: String, required: true },          // "Weekly planner"
+    value: { type: String, required: true },          // "weekly"
+    hardcoverPrice: { type: Number, min: 0 },
+    softcoverPrice: { type: Number, min: 0 },
+  },
+  { _id: false }
+);
+
 // One choice inside an option group, e.g. "Weekly planner" (+ Rs 500)
 const ChoiceSchema = new Schema(
   {
@@ -29,12 +40,13 @@ const ProductSchema = new Schema(
     images: [{ url: String, alt: String }],
 
     // ----- Price -----
-    basePrice: { type: Number, required: true, min: 0 },          // whole rupees
+    basePrice: { type: Number, required: true, min: 0 },          // lowest price, for "From Rs X" (whole rupees)
     quoteOnly: { type: Boolean, default: false },                  // corporate: "Request a Quote" instead of cart
 
     // ----- Options (only filled ones are shown) -----
-    layouts: [ChoiceSchema],      // daily, weekly, full-page diary, half-page diary, notebook planner
-    bindings: [ChoiceSchema],     // hardcover/softcover x hardbound/spiral
+    layouts: [LayoutSchema],      // each layout has hardcover + softcover price
+    coverTypes: { type: [String], enum: ["hardcover", "softcover"], default: ["hardcover", "softcover"] },
+    bindings: { type: [String], enum: ["spiral", "hardbound"], default: ["spiral", "hardbound"] }, // same price
     innerPages: [ChoiceSchema],   // ruled, blank, dotted (notebooks)
 
     // ----- Customisation (turn each step on/off per product) -----
@@ -69,6 +81,6 @@ ProductSchema.index({ type: 1, isActive: 1 });
 ProductSchema.index({ isFeatured: 1 });
 ProductSchema.index({ basePrice: 1 });
 ProductSchema.index({ "layouts.value": 1 });
-ProductSchema.index({ "bindings.value": 1 });
+ProductSchema.index({ bindings: 1 });
 
 export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

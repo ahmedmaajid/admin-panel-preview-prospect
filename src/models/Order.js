@@ -11,7 +11,8 @@ const OrderItemSchema = new Schema(
     image: String,
 
     layout: { label: String, priceAdd: Number },     // "Weekly planner"
-    binding: { label: String, priceAdd: Number },    // "Hardcover - Spiral bound"
+    coverType: { type: String, enum: ["hardcover", "softcover"] },
+    binding: { type: String, enum: ["spiral", "hardbound"] },
     innerPages: { label: String, priceAdd: Number }, // "Dotted"
 
     cover: { name: String, thumbnail: String, priceAdd: Number },
@@ -42,16 +43,19 @@ const OrderSchema = new Schema(
       name: { type: String, required: true },
       phone: { type: String, required: true },
       email: String,
-      address: { type: String, required: true },
+      address: String,                               // required only for delivery (checked in API)
       city: String,
-      district: { type: String, required: true },   // decides delivery fee
+      district: String,
       note: String,
     },
 
     items: { type: [OrderItemSchema], required: true },
 
     subtotal: { type: Number, required: true },
-    deliveryFee: { type: Number, required: true },
+    fulfilment: {
+      type: { type: String, enum: ["delivery", "pickup"], required: true },
+      fee: { type: Number, required: true },        // 500 delivery, 0 pickup
+    },
     total: { type: Number, required: true },
 
     channel: { type: String, enum: ["whatsapp", "payhere"], default: "whatsapp" },

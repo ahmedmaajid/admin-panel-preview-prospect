@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import ScrollCue from "@/components/home/ScrollCue";
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
 import Button from "@/components/ui/Button";
@@ -65,9 +66,9 @@ export default function Hero() {
     <section
       data-hero=""
       aria-label="Introduction"
-      className="relative bg-bg p-inset text-cream"
+      className="relative flex min-h-[100svh] flex-col bg-bg p-inset text-cream md:block md:min-h-0"
     >
-      <div className="relative isolate flex h-[calc(78vh_-_2*var(--spacing-inset))] max-h-[640px] min-h-[440px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(78svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
+      <div className="relative isolate flex h-[calc(90vh_-_2*var(--spacing-inset))] max-h-[760px] min-h-[520px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(90svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
         {/* Photo + soft dark gradient so the text stays readable */}
         <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(24,19,15,0.42)_0%,rgba(24,19,15,0.08)_30%,rgba(24,19,15,0)_50%,rgba(24,19,15,0.16)_72%,rgba(24,19,15,0.5)_100%)]">
           <HeroImage />
@@ -130,6 +131,8 @@ export default function Hero() {
           </div>
         </div>
       </div>
+
+      <ScrollCue />
     </section>
   );
 }
