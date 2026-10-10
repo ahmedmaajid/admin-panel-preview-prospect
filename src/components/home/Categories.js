@@ -46,15 +46,33 @@ export default function Categories() {
             className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
           >
             <span className="block font-tight font-normal whitespace-nowrap">
-              Pick your paper,
+              {/* Pick your paper, */}
+              Made for you,
+              <span className="mx-[0.16em] inline-flex items-center align-[-0.14em]">
+                <Image
+                  src="/images/categories/dot-love.webp"
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                />
+                <Image
+                  src="/images/categories/dot-gift.webp"
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="-ml-[0.52em] size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                />
+              </span>
             </span>
             <span className="block font-normal whitespace-nowrap text-subtle">
-              make it yours.
+              {/* make it yours. */}
+              or for someone you love.
             </span>
           </h2>
           <p className="max-w-[20rem] font-tight text-[16px] leading-[1.55] font-medium text-black">
-            Shop by category: notebooks, personalised stationery and gift sets,
-            each made to order.
+            A notebook for quiet mornings, paper with your name on it, or a gift
+            already ready to give. Made for you, in Colombo.
           </p>
         </div>
 
@@ -77,14 +95,14 @@ export default function Categories() {
                     sizes="(max-width: 639px) 90vw, 30vw"
                     className="absolute inset-[12%] h-[76%] w-[76%] object-contain transition-transform duration-700 ease-smooth group-hover:scale-[1.04]"
                   />
-                  <span className="absolute right-3 bottom-3 rounded-full bg-cream px-3 py-1.5  text-[13px] font-medium text-black">
+                  <span className="hidden min-w-[424px]:inline-block absolute right-3 bottom-3 rounded-full bg-cream px-3 py-1.5  text-[13px] font-medium text-black">
                     {c.tag}
                   </span>
                 </div>
-                <h3 className="mt-3.5 text-[16px] sm:text-[18px] leading-tight font-medium text-black">
+                <h3 className="mt-3.5  text-[14px] min-w-[424px]:text-[16px] sm:text-[18px] leading-tight font-medium text-black">
                   {c.name}
                 </h3>
-                <p className="mt-1 font-medium text-sm sm:text-[15px] text-mid">
+                <p className="mt-1 font-medium font-tight text-[13px] min-w-[424px]:text-sm sm:text-[15px] text-mid">
                   {c.line}
                 </p>
               </Link>
@@ -93,7 +111,9 @@ export default function Categories() {
         </ul>
 
         <div className="reveal mt-8 inline-flex rounded-full bg-tint/60 p-1">
-          <Button href="/shop" variant="light">Shop all categories</Button>
+          <Button href="/shop" variant="light">
+            Shop all categories
+          </Button>
         </div>
       </div>
     </Container>

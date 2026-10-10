@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -86,7 +86,7 @@ export default function Navbar() {
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (scrolled)
     state =
-      "bg-bg/86 shadow-[0_1px_0_rgba(42,36,32,0.05)] backdrop-blur-[14px] backdrop-saturate-[1.4]";
+      "bg-bg/55 backdrop-blur-[22px] backdrop-saturate-[1.8]";
 
   return (
     <>
