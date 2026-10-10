@@ -38,7 +38,7 @@ export default function Marquee() {
   return (
     <section
       aria-label="What we make"
-      className="overflow-hidden pt-[clamp(12px,3vw,28px)] sm:pt-[clamp(40px,5vw,72px)] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
+      className="mx-auto w-[95%] overflow-hidden pt-[clamp(12px,3vw,28px)] sm:pt-[clamp(40px,5vw,72px)] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
     >
       <div className="flex w-max animate-marquee motion-reduce:animate-none">
         <Group />

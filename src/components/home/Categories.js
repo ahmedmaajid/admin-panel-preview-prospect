@@ -1,0 +1,101 @@
+import Image from "next/image";
+import Link from "next/link";
+import Button from "@/components/ui/Button";
+import Container from "@/components/ui/Container";
+import { FROM_PRICE } from "@/config/pricing";
+
+const rupees = new Intl.NumberFormat("en-LK");
+
+// Category tiles. Slugs match the Category model; move to MongoDB once the shop pages exist.
+const categories = [
+  {
+    slug: "notebooks",
+    name: "Notebooks",
+    line: "Ruled, blank or dotted pages",
+    tag: `From Rs ${rupees.format(FROM_PRICE)}`,
+    image: "/images/categories/notebooks.webp",
+  },
+  {
+    slug: "personalised-stationery",
+    name: "Personalised Stationery",
+    line: "Names, monograms and sets",
+    tag: "Your name in foil",
+    image: "/images/categories/personalised.webp",
+  },
+  {
+    slug: "gift-sets",
+    name: "Gift Sets",
+    line: "Planner and pen sets, ready to give",
+    tag: "Gift box available",
+    image: "/images/categories/gift-sets.webp",
+  },
+];
+
+export default function Categories() {
+  return (
+    <Container
+      as="section"
+      id="categories"
+      aria-labelledby="categories-title"
+      className="pt-[clamp(112px,13vw,180px)] pb-[clamp(32px,4vw,64px)]"
+    >
+      <div>
+        <div className="reveal flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+          <h2
+            id="categories-title"
+            className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+          >
+            <span className="block font-tight font-normal whitespace-nowrap">
+              Pick your paper,
+            </span>
+            <span className="block font-normal whitespace-nowrap text-subtle">
+              make it yours.
+            </span>
+          </h2>
+          <p className="max-w-[20rem] font-tight text-[16px] leading-[1.55] font-medium text-black">
+            Shop by category: notebooks, personalised stationery and gift sets,
+            each made to order.
+          </p>
+        </div>
+
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-5">
+          {categories.map((c, i) => (
+            <li
+              key={c.slug}
+              className={`reveal ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
+              style={{ "--d": `${0.04 + i * 0.06}s` }}
+            >
+              <Link href={`/shop/${c.slug}`} className="group block">
+                <div
+                  className={`relative overflow-hidden rounded-[clamp(12px,1.2vw,16px)] bg-tint/60 transition-colors duration-500 ease-smooth group-hover:bg-tint/75 ${i === 2 ? "aspect-[16/9] sm:aspect-square" : "aspect-square"}`}
+                >
+                  <Image
+                    src={c.image}
+                    alt={c.name}
+                    width={900}
+                    height={900}
+                    sizes="(max-width: 639px) 90vw, 30vw"
+                    className="absolute inset-[12%] h-[76%] w-[76%] object-contain transition-transform duration-700 ease-smooth group-hover:scale-[1.04]"
+                  />
+                  <span className="absolute right-3 bottom-3 rounded-full bg-cream px-3 py-1.5  text-[13px] font-medium text-black">
+                    {c.tag}
+                  </span>
+                </div>
+                <h3 className="mt-3.5 text-[16px] sm:text-[18px] leading-tight font-medium text-black">
+                  {c.name}
+                </h3>
+                <p className="mt-1 font-medium text-sm sm:text-[15px] text-mid">
+                  {c.line}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="reveal mt-8 inline-flex rounded-full bg-tint/60 p-1">
+          <Button href="/shop" variant="light">Shop all categories</Button>
+        </div>
+      </div>
+    </Container>
+  );
+}

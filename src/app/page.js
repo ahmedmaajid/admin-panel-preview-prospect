@@ -3,6 +3,7 @@ import Hero from "@/components/home/Hero";
 import About from "@/components/home/About";
 import Marquee from "@/components/home/Marquee";
 import Collection from "@/components/home/Collection";
+import Categories from "@/components/home/Categories";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import { homeJsonLd } from "@/lib/jsonLd";
 
@@ -19,8 +20,9 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         <Marquee />
-        <About />
         <Collection />
+        <About />
+        <Categories />
         {/* Next sections (categories, details, personalise...) go here */}
       </main>
 
