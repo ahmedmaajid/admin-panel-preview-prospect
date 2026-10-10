@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import MobileMenu from "./MobileMenu";
 import { OPEN_MENU_EVENT } from "./OpenMenuButton";
 import CartDrawer from "@/components/cart/CartDrawer";
+import SearchOverlay from "./SearchOverlay";
 import { BagCount, OPEN_BAG_EVENT, openBag, useBagBump } from "@/components/cart/bag";
 import { mainNav, howToOrder } from "@/lib/site";
 
@@ -21,6 +22,8 @@ export default function Navbar() {
   const [ready, setReady] = useState(false); // true once we have measured the page
   const [overHero, setOverHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   const openMenu = () => setMenuOpen(true);
   const closeMenu = () => setMenuOpen(false);
@@ -150,7 +153,7 @@ export default function Navbar() {
           >
             {howToOrder.label}
           </Link>
-          <button type="button" aria-label="Search" className="relative inline-grid size-10 place-items-center rounded-full">
+          <button type="button" aria-label="Search" aria-haspopup="dialog" onClick={() => { setMenuOpen(false); setSearchOpen(true); }} className="relative inline-grid size-10 place-items-center rounded-full">
             <svg viewBox="0 0 24 24" className="block size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
@@ -181,6 +184,7 @@ export default function Navbar() {
 
       <MobileMenu open={menuOpen} onNavigate={closeMenu} />
       <CartDrawer />
+      <SearchOverlay open={searchOpen} onClose={closeSearch} />
     </>
   );
 }
