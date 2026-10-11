@@ -1,5 +1,4 @@
 import localFont from "next/font/local";
-import { Parisienne } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { site } from "@/lib/site";
@@ -17,8 +16,14 @@ const switzer = localFont({
 });
 
 // Only used for small italic accents below the fold, so it is not preloaded
-// Cursive accent for headings (self-hosted by next/font at build)
-const parisienne = Parisienne({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-parisienne" });
+// Cursive accent. Self-hosted so the wordmark does not depend on Google at dev time.
+const parisienne = localFont({
+  src: "./fonts/Parisienne-Regular.woff2",
+  weight: "400",
+  style: "normal",
+  variable: "--font-parisienne",
+  display: "swap",
+});
 
 const instrumentSerif = localFont({
   src: "./fonts/InstrumentSerif-Italic.woff2",

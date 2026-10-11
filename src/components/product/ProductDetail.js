@@ -1,0 +1,304 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import BookPreview, { COLOURS } from "@/components/home/BookPreview";
+import { addToBag, openBag } from "@/components/cart/bag";
+import { ADD_ONS, FOIL_COLOURS, FULFILMENT } from "@/config/pricing";
+import { site } from "@/lib/site";
+
+const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rs = (n) => `LKR ${rupees.format(n)}`;
+const COVER_LABEL = { hardcover: "Hardcover", softcover: "Softcover" };
+const foiling = ADD_ONS.find((a) => a.slug === "custom-foiling");
+
+// Option box like Aesop's size selector: hairline when idle, black outline when chosen.
+const optionBox = (on) =>
+  `flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-0.5 px-3 py-1.5 text-center transition-colors duration-300 ${
+    on ? "border-2 border-head" : "border border-[#C8C2B4] hover:border-head"
+  }`;
+const cta =
+  "flex h-[52px] w-full items-center justify-center gap-2.5 px-4 text-[15px] font-medium whitespace-nowrap text-head transition-colors duration-300";
+
+// Card badges: Visa wordmark and Mastercard circles, each on a white hairline card (32x20)
+function CardBadges({ id = "cb", className = "" }) {
+  const card = "block h-5 w-8 shrink-0 border border-[#D6D2C4] bg-white";
+  return (
+    <span className={`items-center gap-1.5 ${className}`}>
+      <span className="sr-only">Visa and Mastercard accepted</span>
+      <svg viewBox="0 0 32 20" aria-hidden="true" className={card}>
+        <g transform="translate(5.2 3.4) scale(0.9)">
+          <path fill="#1434CB" d="M9.112 8.262L5.97 15.758H3.92L2.374 9.775c-.094-.368-.175-.503-.461-.658C1.447 8.864.677 8.627 0 8.479l.046-.217h3.3a.904.904 0 0 1 .894.764l.817 4.338 2.018-5.102zm8.033 5.049c.008-1.979-2.736-2.088-2.717-2.972.006-.269.262-.555.822-.628a3.66 3.66 0 0 1 1.913.336l.34-1.59a5.207 5.207 0 0 0-1.814-.333c-1.917 0-3.266 1.02-3.278 2.479-.012 1.079.963 1.68 1.698 2.04.756.367 1.01.603 1.006.931-.005.504-.602.725-1.16.734-.975.015-1.54-.263-1.992-.473l-.351 1.642c.453.208 1.289.39 2.156.398 2.037 0 3.37-1.006 3.377-2.564m5.061 2.447H24l-1.565-7.496h-1.656a.883.883 0 0 0-.826.55l-2.909 6.946h2.036l.405-1.12h2.488zm-2.163-2.656l1.02-2.815.588 2.815zm-8.16-4.84l-1.603 7.496H8.34l1.605-7.496z" />
+        </g>
+      </svg>
+      <svg viewBox="0 0 32 20" aria-hidden="true" className={card}>
+        <defs>
+          <clipPath id={`${id}-mc`}>
+            <circle cx="12.6" cy="10" r="6" />
+          </clipPath>
+        </defs>
+        <circle cx="12.6" cy="10" r="6" fill="#EB001B" />
+        <circle cx="19.4" cy="10" r="6" fill="#F79E1B" />
+        <circle cx="19.4" cy="10" r="6" fill="#FF5F00" clipPath={`url(#${id}-mc)`} />
+      </svg>
+    </span>
+  );
+}
+
+function WhatsAppLogo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] shrink-0" fill="#25D366">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+    </svg>
+  );
+}
+
+// Aesop-style product hero: large image with thumbnails on the left, product info and
+// options on the right (title first on mobile), then the tabbed details section full width.
+export default function ProductDetail({ product, breadcrumb, children }) {
+  const covers = product.coverTypes?.length ? product.coverTypes : ["hardcover"];
+  const layouts = product.layouts?.length ? product.layouts : [{ label: product.layoutLabel, value: "default", hardcoverPrice: product.prices.hardcover, softcoverPrice: product.prices.softcover }];
+  const [cover, setCover] = useState(covers.includes("hardcover") ? "hardcover" : covers[0]);
+  const [layoutValue, setLayoutValue] = useState(layouts[0].value);
+  const [colour, setColour] = useState(COLOURS[0].id);
+  const [qty, setQty] = useState(1);
+  const [shown, setShown] = useState(0);
+  const [barOn, setBarOn] = useState(false);
+  const ctaRef = useRef(null);
+
+  // Sticky bar appears once the main CTA block has scrolled up out of view
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setBarOn(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const layout = layouts.find((l) => l.value === layoutValue) ?? layouts[0];
+  const price = layout[`${cover}Price`] ?? product.prices[cover] ?? product.prices.hardcover;
+  const colourName = COLOURS.find((c) => c.id === colour)?.name ?? "";
+  const opts = [layouts.length > 1 ? layout.label : null, COVER_LABEL[cover], colourName].filter(Boolean).join(", ");
+  const line = product.shortDescription || product.description;
+
+  const addToCart = () => {
+    const item = { key: `${product.slug}-${layout.value}-${cover}-${colour}`, title: product.name, opts, price, img: product.image?.url };
+    for (let i = 0; i < qty; i++) addToBag(item);
+    openBag();
+  };
+  // Purchase now: add the item, then open the bag to check out (no separate checkout page yet)
+  const purchaseNow = addToCart;
+
+  // TODO: set site.contact.whatsapp to the client's number; until then wa.me lets the customer pick a chat
+  const waNumber = (site.contact?.whatsapp ?? "").replace(/\D/g, "");
+  const waText = `Hi Colour Press, I'd like to order ${qty} x ${product.name} (${opts}), ${rs(price)} each.\n${new URL(`/products/${product.slug}`, site.url)}`;
+  const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
+
+  // Gallery: live cover, inside view, then catalogue images
+  const preview = { colour, design: product.design, layoutLabel: layout.label, cover };
+  const gallery = [
+    { key: "cover", label: "Cover", render: (cls) => <BookPreview {...preview} className={cls} /> },
+    { key: "inside", label: "Inside pages", render: (cls) => <BookPreview {...preview} view="inside" className={cls} /> },
+    ...(product.images?.length ? product.images : product.image ? [product.image] : []).slice(0, 3).map((img, i) => ({
+      key: img.url,
+      label: img.alt || product.name,
+      render: (cls, big) => (
+        <Image
+          src={img.url}
+          alt={img.alt || product.name}
+          fill
+          priority={big && i === 0}
+          sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"}
+          className="object-contain p-[4%]"
+        />
+      ),
+    })),
+  ];
+  const current = gallery[shown] ?? gallery[0];
+
+  const BIND = { spiral: "Spiral bound", hardbound: "Hardbound" };
+  const barLine = [layout.label, product.bindings?.length ? product.bindings.map((b) => BIND[b] || b).join(" or ") : null].filter(Boolean).join(", ");
+
+  return (
+    <>
+      {/* Aesop-style sticky product bar */}
+      <div
+        aria-hidden={!barOn}
+        inert={!barOn}
+        className={`fixed inset-x-0 top-0 z-[60] border-b border-[#D6D2C4] bg-[#FFFEF2] transition-[translate,opacity] duration-500 ease-smooth ${
+          barOn ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"
+        }`}
+      >
+        <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-[calc(var(--spacing-inset)+var(--spacing-fp))] sm:h-[76px] sm:gap-5">
+          <span className="relative grid size-10 shrink-0 place-items-center sm:size-12">
+            <BookPreview {...preview} className="w-[80%]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-normal text-head sm:text-[16px]">{product.name}</p>
+            {barLine && <p className="truncate text-[13px] font-normal text-mid">{barLine}</p>}
+          </div>
+          {covers.length > 1 && (
+            <label className="relative hidden shrink-0 sm:block">
+              <span className="absolute -top-2 left-3 bg-[#FFFEF2] px-1 text-[12px] leading-4 font-normal text-mid">Cover</span>
+              <select
+                value={cover}
+                onChange={(e) => setCover(e.target.value)}
+                className="h-12 w-[200px] rounded-none border border-[#BDB6A6] bg-transparent px-3 text-[15px] font-normal text-head lg:w-[220px]"
+              >
+                {covers.map((c) => (
+                  <option key={c} value={c}>{COVER_LABEL[c]}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={addToCart}
+            className="h-11 shrink-0 bg-[#E6DCCD] px-3.5 text-[14px] font-medium whitespace-nowrap text-head tabular-nums transition-colors duration-300 hover:bg-[#DDD1BF] sm:h-12 sm:px-6 sm:text-[15px]"
+          >
+            {rs(price)}<span className="hidden sm:inline"> — Add to cart</span>
+          </button>
+        </div>
+      </div>
+
+      {breadcrumb && <div className="mb-8">{breadcrumb}</div>}
+      <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.85fr)] lg:items-start lg:gap-x-12 lg:grid-rows-[auto_1fr] xl:gap-x-16">
+        {/* Title block: above the gallery on mobile, level with the image on desktop */}
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <h1 id="product-title" className="text-[clamp(26px,2.3vw,34px)] leading-[1.2] font-normal tracking-tight" style={{ color: "#333333" }}>
+            {product.name}
+          </h1>
+          <p className="mt-1 text-[clamp(26px,2.3vw,34px)] font-normal tracking-tight lg:mt-2" style={{ color: "#333333" }} aria-live="polite">
+            {rs(price)}
+          </p>
+          {line && <p className="mt-4 max-w-[30rem] text-[15px] leading-[1.6] font-normal text-mid">{line}</p>}
+        </div>
+
+        {/* Gallery */}
+        <section aria-label={`${product.name} images`} className="mt-8 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-[calc(var(--spacing-inset)+var(--spacing-fp))] lg:mt-0">
+          {/* Fixed square frame: every view is centred inside it and never sets the height */}
+          <div className="relative aspect-square w-full overflow-hidden bg-transparent">
+            <div className="absolute inset-0 grid place-items-center">{current.render("w-[86%]", true)}</div>
+          </div>
+          <div className="mt-3 flex gap-3 overflow-x-auto py-1 [scrollbar-width:none]" role="list" aria-label="Choose an image">
+            {gallery.map((g, i) => (
+              <button
+                key={g.key}
+                type="button"
+                role="listitem"
+                aria-label={`Show ${g.label.toLowerCase()}`}
+                aria-current={i === shown}
+                onClick={() => setShown(i)}
+                className={`relative grid size-[104px] shrink-0 place-items-center overflow-hidden border-2 bg-[#F3EFE6] transition-[background-color,border-color] duration-300 ease-smooth sm:size-[120px] ${
+                  i === shown ? "border-head bg-[#EBE6DC]" : "border-transparent hover:border-[#D6D2C4] hover:bg-[#E8E2D6]"
+                }`}
+              >
+                {g.render("w-[70%]", false)}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Options and CTAs */}
+        <section aria-label="Choose your options" className="mt-8 min-w-0 lg:col-start-2 lg:row-start-2 lg:mt-6">
+          {layouts.length > 1 && (
+            <label className="mb-6 block">
+              <span className="mb-2 block text-[14px] font-normal text-head">Layout</span>
+              <select
+                value={layoutValue}
+                onChange={(e) => setLayoutValue(e.target.value)}
+                className="h-12 w-full border border-[#D6D2C4] bg-transparent px-3 text-[15px] font-normal text-head"
+              >
+                {layouts.map((l) => (
+                  <option key={l.value} value={l.value}>{l.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <fieldset>
+            <legend className="sr-only">Cover</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {covers.map((c) => (
+                <label key={c} className={`relative cursor-pointer ${optionBox(cover === c)}`}>
+                  <input type="radio" name="cover" value={c} checked={cover === c} onChange={() => setCover(c)} className="sr-only" />
+                  <span className="text-[14px] font-normal text-head">{COVER_LABEL[c]}</span>
+                  <span className="text-[14px] font-normal text-mid tabular-nums">{rs(layout[`${c}Price`] ?? product.prices[c])}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-6">
+            <legend className="mb-3 text-[14px] font-normal text-head">
+              Colour <span className="text-mid">{colourName}</span>
+            </legend>
+            <div className="flex flex-wrap gap-2.5">
+              {COLOURS.map((c) => (
+                <label key={c.id} className="relative cursor-pointer">
+                  <input type="radio" name="colour" value={c.id} checked={colour === c.id} onChange={() => setColour(c.id)} className="sr-only" />
+                  <span className="sr-only">{c.name}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`block size-7 outline-offset-[3px] ${colour === c.id ? "outline-2 outline-[#D9CFC1] outline-solid" : ""}`}
+                    style={{ background: c.hex }}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="mt-6 flex items-center gap-4">
+            <span className="text-[14px] font-normal text-head">Quantity</span>
+            <div className="flex h-11 w-32 items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head">
+              <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-11 place-items-center">−</button>
+              <span aria-live="polite" className="tabular-nums">{qty}</span>
+              <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(20, q + 1))} className="grid size-11 place-items-center">+</button>
+            </div>
+          </div>
+
+          <div ref={ctaRef} className="mt-3 grid gap-2.5">
+            <button type="button" onClick={purchaseNow} className="flex h-[52px] w-full items-center justify-between gap-3 bg-head px-4 text-[15px] font-medium text-cream tabular-nums transition-colors duration-300 hover:bg-ink">
+              <span className="min-w-0 truncate">{rs(price * qty)} — Purchase now</span>
+              <CardBadges id="cta-cards" className="inline-flex" />
+            </button>
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className={`${cta} border border-[#D6D2C4] hover:bg-[#F4EFE6]`}>
+                <WhatsAppLogo />
+                Order on WhatsApp
+              </a>
+              {/* TODO: /customise/[slug] page is not built yet */}
+              <Link href={`/customise/${product.slug}`} className={`${cta} border border-[#D6D2C4] hover:bg-[#F4EFE6]`}>
+                Customise this
+              </Link>
+            </div>
+          </div>
+
+          {/* Info band, like Aesop's promotion strip */}
+          <p className="mt-3 bg-[#EBE8DC] px-4 py-3 text-[13px] leading-[1.5] font-normal text-head">
+            Delivery to all areas, {rs(FULFILMENT.delivery.fee)} flat. Free pickup, in person or by PickMe Flash.
+          </p>
+
+          {/* Detail row with a small image, like Aesop's sample service row */}
+          <div className="mt-8 flex gap-4">
+            <span className="relative block size-14 shrink-0 bg-[#F4F1E8]">
+              <Image src="/images/categories/personalised.webp" alt="" fill sizes="56px" className="object-contain p-1.5" />
+            </span>
+            <div>
+              <p className="text-[14px] font-medium text-head">Your name in foil</p>
+              <p className="mt-1 text-[13px] leading-[1.55] font-normal text-mid">
+                {FOIL_COLOURS.join(", ")} foil{foiling ? `, ${rs(foiling.price)}` : ""}. Add it when you customise.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Tabbed details, full width under a hairline */}
+      <div className="mt-[clamp(56px,7vw,96px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] border-t border-[#D6D2C4] px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-[clamp(32px,4vw,56px)]">
+        {children}
+      </div>
+    </>
+  );
+}

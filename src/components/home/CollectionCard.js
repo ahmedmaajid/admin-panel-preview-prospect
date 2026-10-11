@@ -1,15 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { productHref, productHrefForLayout } from "@/lib/products";
 
-const rupees = new Intl.NumberFormat("en-LK");
+const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function CollectionCard({ product }) {
-  const { slug, name, shortDescription, basePrice, image } = product;
+  const { slug, name, shortDescription, basePrice, image, layout } = product;
+  // Placeholder cards map to the catalogue product with the same layout
+  const href = productHrefForLayout(layout) ?? productHref(slug);
 
   return (
     <article className="group flex flex-col rounded-[10px] bg-tint/30 p-2 transition-colors duration-500 ease-smooth hover:bg-tint/50 sm:p-2.5">
-      <Link href={`/shop/planners/${slug}`} className="flex flex-col">
+      <Link href={href} className="flex flex-col">
         <div className="px-2 pt-2 pb-3">
           <h3 className="truncate font-tight text-[16px] leading-tight font-medium text-ink sm:text-[17px]">
             {name}

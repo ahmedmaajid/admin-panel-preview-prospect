@@ -6,12 +6,54 @@ import { site } from "@/lib/site";
 
 // Placeholder until products load from MongoDB. Fields match Product: name, slug, shortDescription, basePrice, layout, images.
 const products = [
-  { slug: "hold-gratitude-journal", layout: "notebook", name: "Hold Gratitude Journal", shortDescription: "A gratitude journal for the year ahead.", basePrice: 2600, image: "/images/covers/hold-thumb.webp" },
-  { slug: "verdure-weekly-planner", layout: "weekly", name: "Verdure Weekly Planner", shortDescription: "A weekly planner, made to order.", basePrice: 2600, image: "/images/covers/verdure-thumb.webp" },
-  { slug: "aurea-dated-diary", layout: "dated-full", name: "Aurea Dated Diary", shortDescription: "A dated diary with one day per page.", basePrice: 2800, image: "/images/covers/aurea-thumb.webp" },
-  { slug: "root-daily-planner", layout: "daily", name: "Root Daily Planner", shortDescription: "A daily planner for the year ahead.", basePrice: 2700, image: "/images/covers/root-thumb.webp" },
-  { slug: "hold-notebook-planner", layout: "notebook-planner", name: "Hold Notebook Planner", shortDescription: "An undated notebook planner.", basePrice: 2700, image: "/images/covers/hold-thumb.webp" },
-  { slug: "verdure-notebook", layout: "notebook", name: "Verdure Notebook", shortDescription: "A notebook with a choice of inner pages.", basePrice: 2600, image: "/images/covers/verdure-thumb.webp" },
+  {
+    slug: "hold-gratitude-journal",
+    layout: "notebook",
+    name: "Hold Gratitude Journal",
+    shortDescription: "A gratitude journal for the year ahead.",
+    basePrice: 2600,
+    image: "/images/covers/hold-thumb.webp",
+  },
+  {
+    slug: "verdure-weekly-planner",
+    layout: "weekly",
+    name: "Verdure Weekly Planner",
+    shortDescription: "A weekly planner, made to order.",
+    basePrice: 2600,
+    image: "/images/covers/verdure-thumb.webp",
+  },
+  {
+    slug: "aurea-dated-diary",
+    layout: "dated-full",
+    name: "Aurea Dated Diary",
+    shortDescription: "A dated diary with one day per page.",
+    basePrice: 2800,
+    image: "/images/covers/aurea-thumb.webp",
+  },
+  {
+    slug: "root-daily-planner",
+    layout: "daily",
+    name: "Root Daily Planner",
+    shortDescription: "A daily planner for the year ahead.",
+    basePrice: 2700,
+    image: "/images/covers/root-thumb.webp",
+  },
+  {
+    slug: "hold-notebook-planner",
+    layout: "notebook-planner",
+    name: "Hold Notebook Planner",
+    shortDescription: "An undated notebook planner.",
+    basePrice: 2700,
+    image: "/images/covers/hold-thumb.webp",
+  },
+  {
+    slug: "verdure-notebook",
+    layout: "notebook",
+    name: "Verdure Notebook",
+    shortDescription: "A notebook with a choice of inner pages.",
+    basePrice: 2600,
+    image: "/images/covers/verdure-thumb.webp",
+  },
 ];
 
 export default function Collection() {
@@ -53,9 +95,8 @@ export default function Collection() {
           </span>
         </h2>
         <p className="max-w-[24rem] shrink-0 text-[11px] font-medium uppercase leading-[1.45] md:text-[13px] lg:max-w-[20rem]">
-          “Planners, diaries and journals for the year ahead. Choose your
-          layout, cover and binding, then add your name in foil. Made to order
-          for you.”
+          Planners, diaries and journals for the year ahead. Choose your layout,
+          cover and binding, then add your name in foil. Made to order for you.
         </p>
       </div>
 
@@ -79,4 +120,3 @@ export default function Collection() {
     </Container>
   );
 }
-

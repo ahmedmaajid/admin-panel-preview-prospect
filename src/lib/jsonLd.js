@@ -53,3 +53,45 @@ export function homeJsonLd() {
     ],
   };
 }
+
+
+// Structured data for a product page: Product with an AggregateOffer (hardcover/softcover
+// price range from pricing.js) and a BreadcrumbList.
+export function productJsonLd(product, category) {
+  const abs = (path) => new URL(path, site.url).toString();
+  const url = abs(`/products/${product.slug}`);
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": `${url}#product`,
+        name: product.name,
+        description: product.description,
+        sku: product.slug,
+        url,
+        image: (product.images ?? []).map((img) => abs(img.url)),
+        brand: { "@type": "Brand", name: site.name },
+        offers: {
+          "@type": "AggregateOffer",
+          priceCurrency: "LKR",
+          lowPrice: product.basePrice,
+          highPrice: product.maxPrice ?? product.basePrice,
+          offerCount: product.coverTypes?.length ?? 1,
+          availability: "https://schema.org/InStock",
+          url,
+          seller: { "@id": `${site.url}/#organization` },
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { name: "Home", url: abs("/") },
+          ...(category ? [{ name: category.label, url: abs(category.href) }] : []),
+          { name: product.name, url },
+        ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, name: crumb.name, item: crumb.url })),
+      },
+    ],
+  };
+}

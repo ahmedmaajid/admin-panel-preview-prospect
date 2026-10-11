@@ -9,11 +9,12 @@ const DELIVERY = 450;
 const money = new Intl.NumberFormat("en-LK", {
   style: "currency",
   currency: "LKR",
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 function rs(amount) {
-  return money.format(amount).replace("LKR", "Rs.");
+  return money.format(amount);
 }
 
 const icon = "block fill-none stroke-current [stroke-width:1.5] [stroke-linecap:round] [stroke-linejoin:round]";

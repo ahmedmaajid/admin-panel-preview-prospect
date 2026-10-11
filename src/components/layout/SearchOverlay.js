@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { LAYOUTS, FROM_PRICE } from "@/config/pricing";
 import { mainNav } from "@/lib/site";
+import { productHrefForLayout } from "@/lib/products";
 
-const rupees = new Intl.NumberFormat("en-LK");
+const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Cover image per layout (transparent webps already in /public)
 const LAYOUT_IMAGES = {
@@ -26,7 +27,7 @@ const INDEX = [
     sub: "Hardcover or softcover",
     price: Math.min(l.hardcover, l.softcover),
     image: LAYOUT_IMAGES[l.value],
-    href: `/shop?q=${encodeURIComponent(l.label)}`,
+    href: productHrefForLayout(l.value) ?? `/shop?q=${encodeURIComponent(l.label)}`,
   })),
   {
     key: "cat-personalised",
@@ -218,7 +219,7 @@ export default function SearchOverlay({ open, onClose }) {
                   />
                   <p className="text-[16px] font-medium font-tight tracking-[-0.01em] md:text-[17px]">{r.label}</p>
                   <p className="text-[14px] text-muted">{r.sub}</p>
-                  <p className="text-[15px] font-medium">From Rs {rupees.format(r.price)}</p>
+                  <p className="text-[15px] font-medium">From LKR {rupees.format(r.price)}</p>
                 </Link>
               </li>
             ))}

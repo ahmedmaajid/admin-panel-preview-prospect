@@ -1,0 +1,62 @@
+import { products as catalogue } from "@/data/products";
+import { LAYOUTS } from "@/config/pricing";
+
+// Single data access layer for products. Today it reads the static catalogue in
+// src/data/products.js; to move to MongoDB, change `loadProducts()` only
+// (e.g. `await Product.find({ isActive: true }).lean()`), keeping the same shape.
+
+// Category slug -> breadcrumb label and listing page
+export const PRODUCT_CATEGORIES = {
+  planners: { label: "Planners", href: "/shop/planners" },
+  notebooks: { label: "Notebooks", href: "/shop/notebooks" },
+};
+
+// Add the Product-model price fields from pricing.js (never hard-coded)
+function withPricing(product) {
+  const layout = LAYOUTS.find((l) => l.value === product.layout);
+  const layouts = layout
+    ? [{ label: layout.label, value: layout.value, hardcoverPrice: layout.hardcover, softcoverPrice: layout.softcover }]
+    : [];
+  const prices = layouts.flatMap((l) => [l.hardcoverPrice, l.softcoverPrice]).filter((n) => n != null);
+  return {
+    coverTypes: ["hardcover", "softcover"],
+    bindings: ["spiral", "hardbound"],
+    ...product,
+    layouts,
+    basePrice: prices.length ? Math.min(...prices) : 0,
+    maxPrice: prices.length ? Math.max(...prices) : 0,
+  };
+}
+
+function loadProducts() {
+  return catalogue.filter((p) => p.isActive !== false).map(withPricing);
+}
+
+export async function getAllProducts() {
+  return loadProducts();
+}
+
+export async function getProductBySlug(slug) {
+  return loadProducts().find((p) => p.slug === slug) ?? null;
+}
+
+// Price of one product in one cover type
+export function coverPrice(product, coverType) {
+  const layout = product.layouts?.[0];
+  if (!layout) return product.basePrice;
+  return coverType === "softcover" ? layout.softcoverPrice : layout.hardcoverPrice;
+}
+
+/* ---------- URLs (sync, safe to use in client components) ---------- */
+
+export const productHref = (slug) => `/products/${slug}`;
+
+// First product that uses a pricing.js layout, e.g. "weekly" -> /products/weekly-planner
+export function productHrefForLayout(layoutValue) {
+  const match = catalogue.find((p) => p.layout === layoutValue && p.isActive !== false);
+  return match ? productHref(match.slug) : null;
+}
+
+export function getProductSlugs() {
+  return catalogue.filter((p) => p.isActive !== false).map((p) => p.slug);
+}

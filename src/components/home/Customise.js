@@ -8,8 +8,8 @@ import { ADD_ONS, LAYOUTS } from "@/config/pricing";
 
 // Showcase only: picks here drive the live preview. The real customiser lives on the product page.
 
-const rupees = new Intl.NumberFormat("en-LK");
-const rs = (n) => `Rs ${rupees.format(n)}`;
+const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rs = (n) => `LKR ${rupees.format(n)}`;
 const addOn = (slug) => ADD_ONS.find((a) => a.slug === slug);
 
 // Short cover eyebrow for each layout

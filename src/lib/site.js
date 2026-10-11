@@ -34,6 +34,8 @@ export const site = {
     address: "[Studio address line 1]\n[Postcode, City]",
     phone: "[+94 00 000 0000]",
     email: "hello@colourpress.lk",
+    // TODO: client WhatsApp number in international format, digits only (e.g. 94771234567)
+    whatsapp: "",
   },
   collectionYear: 2027,
 };

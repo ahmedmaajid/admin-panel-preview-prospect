@@ -1,0 +1,10 @@
+import Container from "@/components/ui/Container";
+
+// Shell shared by every product page: clears the fixed navbar and sets the page column.
+export default function ProductLayout({ children }) {
+  return (
+    <main id="main" className="bg-[#FFFEF2] pt-[104px] pb-[clamp(96px,10vw,160px)]">
+      <Container>{children}</Container>
+    </main>
+  );
+}

@@ -106,13 +106,15 @@ export default function Hero() {
             Personalised planners, journals and notebooks, made to order.
             Choose your cover, layout and name in gold foil.
           </p>
-          <Button
-            href="/shop"
-            variant="light"
-            className="animate-rise [animation-delay:0.62s] font-bold"
-          >
-            Shop the collection
-          </Button>
+          <div className="animate-rise [animation-delay:0.62s] p-[4px] rounded-full bg-hair">
+            <Button
+              href="/shop"
+              variant="light"
+              className="font-bold"
+            >
+              Shop the collection
+            </Button>
+          </div>
         </div>
 
         <div className="@container min-w-0">
