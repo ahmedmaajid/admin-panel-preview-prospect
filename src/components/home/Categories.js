@@ -1,133 +1,159 @@
 import Image from "next/image";
 import Link from "next/link";
-import Button from "@/components/ui/Button";
-import Container from "@/components/ui/Container";
-import { FROM_PRICE } from "@/config/pricing";
 
-const rupees = new Intl.NumberFormat("en-LK");
-
-// Category tiles. Slugs match the Category model; move to MongoDB once the shop pages exist.
 const categories = [
   {
+    number: "01",
     slug: "notebooks",
     name: "Notebooks",
-    line: "Ruled, blank or dotted",
-    tag: `From Rs ${rupees.format(FROM_PRICE)}`,
+    title: "Notebooks for the desk. Ruled, blank or dotted pages.",
     image: "/images/categories/notebooks.webp",
+    alt: "Colour Press notebook",
+    details: [
+      {
+        label: "Pages",
+        text: "Ruled, blank or dotted, ready for everyday writing.",
+      },
+      {
+        label: "Binding",
+        text: "Softcover or hardcover, made when you order.",
+      },
+    ],
   },
   {
+    number: "02",
     slug: "personalised-stationery",
     name: "Personalised Stationery",
-    line: "Monograms, made yours",
-    tag: "Your name in foil",
+    title: "Your name, in foil. Monograms and sets made yours.",
     image: "/images/categories/personalised.webp",
+    alt: "Personalised Colour Press stationery",
+    details: [
+      {
+        label: "Foil",
+        text: "Your name pressed in gold foil on the cover.",
+      },
+      {
+        label: "Sets",
+        text: "Notecards and paper, finished for you.",
+      },
+    ],
   },
   {
+    number: "03",
     slug: "gift-sets",
     name: "Gift Sets",
-    line: "Wrapped, ready to give",
-    tag: "Gift box available",
+    title: "A gift, already ready. Planner and pen, wrapped to give.",
     image: "/images/categories/gift-sets.webp",
+    alt: "Colour Press gift set",
+    details: [
+      {
+        label: "Wrapped",
+        text: "Packed in a gift box, ready to hand over.",
+      },
+      {
+        label: "Made",
+        text: "Chosen and finished when you order.",
+      },
+    ],
   },
 ];
 
 export default function Categories() {
   return (
-    <Container
-      as="section"
+    <section
       id="categories"
       aria-labelledby="categories-title"
-      className="pt-[clamp(112px,13vw,180px)] pb-[clamp(32px,4vw,64px)]"
+      className="w-full bg-[linear-gradient(180deg,var(--color-bg),#f6f1eb_14%,#f6f1eb_86%,var(--color-bg))] px-4 pt-[clamp(112px,13vw,180px)] pb-6 text-black md:px-8 md:pb-10"
     >
-      <div>
-        <div className="reveal flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
-          <h2
-            id="categories-title"
-            className="min-w-0 text-[clamp(22px,6.6vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+      <header className="mb-8 flex flex-col gap-4 md:mb-12 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+        <h2
+          id="categories-title"
+          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+        >
+          <span className="block font-tight font-normal whitespace-nowrap">
+            Made for you,
+            <span className="mx-[0.16em] inline-flex items-center align-[-0.14em]">
+              <Image
+                src="/images/categories/dot-love.webp"
+                alt=""
+                width={64}
+                height={64}
+                className="size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+              />
+              <Image
+                src="/images/categories/dot-gift.webp"
+                alt=""
+                width={64}
+                height={64}
+                className="-ml-[0.52em] size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+              />
+            </span>
+          </span>
+          <span className="block font-normal whitespace-nowrap text-subtle">
+            or for someone you love.
+          </span>
+        </h2>
+        <p className="max-w-[24rem] text-[11px] font-medium uppercase leading-[1.45] md:text-[13px]">
+          A notebook for quiet mornings, paper with your name on it, or a gift
+          already ready to give. Three ways to shop Colour Press, each made to
+          order.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+        {categories.map((item) => (
+          <Link
+            key={item.number}
+            href={`/shop/${item.slug}`}
+            className="flex flex-col gap-4 rounded-sm bg-white p-3 text-black md:p-4"
           >
-            <span className="block font-tight font-normal whitespace-nowrap">
-              {/* Pick your paper, */}
-              Made for you,
-              <span className="mx-[0.16em] inline-flex items-center align-[-0.14em]">
-                <Image
-                  src="/images/categories/dot-love.webp"
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="size-[1.05em] rounded-full object-cover ring-2 ring-bg"
-                />
-                <Image
-                  src="/images/categories/dot-gift.webp"
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="-ml-[0.52em] size-[1.05em] rounded-full object-cover ring-2 ring-bg"
-                />
-              </span>
-            </span>
-            <span className="block font-normal whitespace-nowrap text-subtle">
-              {/* make it yours. */}
-              or for someone you love.
-            </span>
-          </h2>
-          <p className="max-w-[20rem] font-tight text-[16px] leading-[1.55] font-medium text-black">
-            A notebook for quiet mornings, paper with your name on it, or a gift
-            already ready to give. Made for you, in Colombo.
-          </p>
-        </div>
-
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-5">
-          {categories.map((c, i) => (
-            <li
-              key={c.slug}
-              className={`reveal ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
-              style={{ "--d": `${0.04 + i * 0.06}s` }}
-            >
-              <Link
-                href={`/shop/${c.slug}`}
-                className="group block h-full rounded-t-[18px] rounded-b-[12px] bg-white p-1 transition-colors duration-500 ease-smooth hover:bg-white/80 sm:p-2.5"
-              >
-                <div
-                  className={`relative overflow-hidden rounded-[13px] bg-tint/60 ${i === 2 ? "aspect-[16/9] sm:aspect-square" : "aspect-square"}`}
-                >
-                  <Image
-                    src={c.image}
-                    alt={c.name}
-                    width={900}
-                    height={900}
-                    sizes="(max-width: 639px) 90vw, 30vw"
-                    className="absolute inset-[12%] h-[76%] w-[76%] object-contain transition-transform duration-700 ease-smooth group-hover:scale-[1.04]"
-                  />
-                  <span className="hidden min-w-[424px]:inline-block absolute right-3 bottom-3 rounded-full bg-cream px-3 py-1.5  text-[13px] font-medium text-black">
-                    {c.tag}
-                  </span>
-                </div>
-                <h3 className="mt-3 px-1 text-[14px] min-w-[424px]:text-[16px] sm:text-[18px] leading-tight font-medium text-black">
-                  {c.name}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex max-w-[55%] flex-col gap-2">
+                <span className="text-[13px] text-neutral-400">Category</span>
+                <h3 className="text-base font-medium leading-[1.15] md:text-lg">
+                  {item.title}
                 </h3>
-                <p className={`mt-1 px-1 pb-1 text-ellipsis overflow-hidden font-medium font-tight text-[13px] min-w-[424px]:text-sm sm:text-[15px] text-mid ${i < 2 ? "max-[499px]:truncate" : ""}`}>
-                  {c.line}
-                </p>
-                <span
-                  className="shimmer relative mt-2.5 mb-1 ml-1 inline-flex overflow-hidden rounded-full bg-tint/50 px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-black transition-colors duration-500 ease-smooth group-hover:bg-tint"
-                  style={{ "--shimmer-delay": `${i * 0.6}s` }}
-                >
-                  <span className="min-[500px]:hidden">Shop now</span>
-                  <span className="hidden min-[500px]:inline">
-                    Shop {c.name.toLowerCase()}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </div>
 
-        <div className="reveal mt-8 inline-flex rounded-full bg-tint/60 p-1">
-          <Button href="/shop" variant="light">
-            Shop all categories
-          </Button>
-        </div>
+              <span
+                aria-hidden="true"
+                className="text-6xl font-light leading-none md:text-7xl"
+              >
+                {item.number}
+              </span>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3">
+              {item.details.map((detail) => (
+                <div key={detail.label} className="flex flex-col gap-1">
+                  <dt className="text-[13px] text-neutral-400">
+                    {detail.label}
+                  </dt>
+                  <dd className="text-[15px] leading-[1.35]">
+                    {detail.text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-tint/40">
+              <Image
+                src={item.image}
+                alt={item.alt}
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-contain p-4"
+              />
+            </div>
+          </Link>
+        ))}
       </div>
-    </Container>
+
+      <p className="mx-auto mt-10 max-w-2xl px-4 text-center text-[11px] font-medium uppercase leading-[1.45] md:mt-14 md:text-[13px]">
+        Take your time. A notebook for the mornings you want to write in, paper
+        with your name on it, or a gift you can hand over today. Whatever you
+        choose, we make it for you.
+      </p>
+    </section>
   );
 }

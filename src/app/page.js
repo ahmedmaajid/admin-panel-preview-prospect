@@ -5,6 +5,7 @@ import Marquee from "@/components/home/Marquee";
 import Collection from "@/components/home/Collection";
 import Categories from "@/components/home/Categories";
 import Customise from "@/components/home/Customise";
+import TypeArt from "@/components/home/TypeArt";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import { homeJsonLd } from "@/lib/jsonLd";
 
@@ -25,6 +26,7 @@ export default function HomePage() {
         <About />
         <Categories />
         <Customise />
+        <TypeArt />
         {/* Next sections (categories, details, personalise...) go here */}
       </main>
 

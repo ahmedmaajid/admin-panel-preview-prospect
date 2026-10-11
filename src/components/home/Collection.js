@@ -52,14 +52,15 @@ export default function Collection() {
             made to live in.
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 font-tight font-medium text-[16px] leading-[1.55]  lg:max-w-[20rem]">
+        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium uppercase leading-[1.45] md:text-[13px] lg:max-w-[20rem]">
           “Planners, diaries and journals for the year ahead. Choose your
           layout, cover and binding, then add your name in foil. Made to order
-          in Colombo.”
+          for you.”
         </p>
-        <div className="reveal">
-          <Button href="/shop/planners">Shop all planners</Button>
-        </div>
+      </div>
+
+      <div className="reveal mt-8">
+        <Button href="/shop/planners">Shop all planners</Button>
       </div>
 
       <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:clamp(12px,1.4vw,20px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

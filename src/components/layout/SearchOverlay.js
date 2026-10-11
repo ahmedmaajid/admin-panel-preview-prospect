@@ -131,7 +131,7 @@ export default function SearchOverlay({ open, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#e3ddd3] px-4 py-2 text-[14px] font-medium transition-colors duration-300 hover:bg-[#F1ECE5]"
+            className="underline text-[14px] font-medium transition-colors duration-300 hover:text-subtle"
           >
             Close
           </button>
@@ -216,9 +216,9 @@ export default function SearchOverlay({ open, onClose }) {
                     height={300}
                     className="mb-4 h-[150px] w-auto object-contain object-left transition-opacity duration-300 group-hover:opacity-80 md:h-[190px]"
                   />
-                  <p className="text-[16px] font-semibold tracking-[-0.01em] md:text-[17px]">{r.label}</p>
+                  <p className="text-[16px] font-medium font-tight tracking-[-0.01em] md:text-[17px]">{r.label}</p>
                   <p className="text-[14px] text-muted">{r.sub}</p>
-                  <p className="text-[15px] font-bold">From Rs {rupees.format(r.price)}</p>
+                  <p className="text-[15px] font-medium">From Rs {rupees.format(r.price)}</p>
                 </Link>
               </li>
             ))}

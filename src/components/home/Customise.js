@@ -186,7 +186,7 @@ export default function Customise() {
     ),
     name: (
       <div className="flex flex-col gap-2">
-        <label className="rounded-[12px] bg-bg px-3.5 py-3">
+        <label className="relative block rounded-[12px] bg-bg px-3.5 py-3">
           <span className="sr-only">Your name</span>
           <input
             value={name}
@@ -312,7 +312,7 @@ export default function Customise() {
             planner, page by page.
           </span>
         </h2>
-        <p className="max-w-[24rem] font-tight shrink-0 font-medium text-[16px] leading-[1.55]  lg:max-w-[20rem]">
+        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium uppercase leading-[1.45] lg:max-w-[20rem] md:text-[13px]">
           Choose a cover, add your name in foil and pick the pages you love.
         </p>
       </div>
@@ -422,7 +422,7 @@ export default function Customise() {
           ref={rowRef}
           onScroll={onRowScroll}
           aria-label="Personalise options"
-          className="mt-3 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative mt-3 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((t, i) => (
             <li

@@ -103,8 +103,8 @@ export default function Hero() {
 
         <div className="mt-[clamp(22px,3.4vw,44px)] mb-auto flex flex-col items-start gap-4">
           <p className="max-w-[360px] animate-rise text-[15px] leading-[1.45] font-normal tracking-[-0.01em] text-balance text-white [animation-delay:0.5s] md:max-w-[380px] md:text-[15.5px]">
-            Personalised planners, journals and notebooks, made to order in
-            Colombo. Choose your cover, layout and name in gold foil.
+            Personalised planners, journals and notebooks, made to order.
+            Choose your cover, layout and name in gold foil.
           </p>
           <Button
             href="/shop"
