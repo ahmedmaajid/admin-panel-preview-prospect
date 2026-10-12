@@ -25,6 +25,26 @@ const parisienne = localFont({
   display: "swap",
 });
 
+const montreal = localFont({
+  src: [
+    { path: "./fonts/PPNeueMontreal-Hairline.otf", weight: "100", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-HairlineItalic.otf", weight: "100", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Light.otf", weight: "300", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-LightItalic.otf", weight: "300", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Regular.otf", weight: "400", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-Italic.otf", weight: "400", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Medium.otf", weight: "500", style: "normal" },
+    { path: "./fonts/PPNeueMontrealText-BookItalic.otf", weight: "500", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Semibold.otf", weight: "600", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-SemiboldItalic.otf", weight: "600", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Bold.otf", weight: "700", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-Extrabold.otf", weight: "800", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-ExtraboldItalic.otf", weight: "800", style: "italic" },
+  ],
+  variable: "--font-pp-montreal",
+  display: "swap",
+});
+
 const instrumentSerif = localFont({
   src: "./fonts/InstrumentSerif-Italic.woff2",
   weight: "400",
@@ -101,7 +121,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable}`}
+      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable}`}
       suppressHydrationWarning
     >
       <head>

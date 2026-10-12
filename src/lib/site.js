@@ -7,11 +7,11 @@ export const site = {
   // Placeholder until the real domain is live
   url: "https://colourpress.lk",
   title:
-    "Colour Press Stationery | Personalised planners and journals from Colombo",
+    "Colour Press Stationery | 2027 Year Planners, made around your year",
   description:
-    "Personalised planners, gratitude journals, notebooks and wedding planners, made to order in Colombo. Choose your cover, inner layout and name in foil.",
+    "Choose a 2027 planner layout, pick a cover and add your name. Or send your own design. Notebooks, personalised stationery and gift sets, made to order.",
   shareDescription:
-    "Written in your name. Personalised planners and journals from Colombo.",
+    "2027 Year Planners, made around your year. Choose your layout, cover and name.",
   locale: "en_LK",
   ogImage: "/og.jpg",
   logo: "/logo.png",
@@ -44,15 +44,11 @@ export const site = {
 // `menuLabel` is the longer label shown in the mobile menu.
 // Links point to planned pages; update them as pages are built.
 export const mainNav = [
-  { label: "Planners", href: "/shop/planners" },
-  { label: "Gratitude journals", href: "/shop?category=gratitude-journals" },
-  {
-    label: "Notebooks",
-    menuLabel: "Notebooks & diaries",
-    href: "/shop/notebooks",
-  },
-  { label: "Wedding planners", href: "/shop?category=wedding-planners" },
-  { label: "Personalise", href: "/#personalise" },
+  { label: "2027 Year Planners", href: "/shop/planners" },
+  { label: "Notebooks", href: "/shop/notebooks" },
+  { label: "Personalised Stationery", href: "/shop/personalised-stationery" },
+  { label: "Gift Sets", href: "/shop/gift-sets" },
+  { label: "Corporate Gifting", href: "/corporate" },
 ];
 
 // Extra link shown on the right of the navbar and at the end of the mobile menu
@@ -71,7 +67,9 @@ export const sitemapPages = [
   { path: "/shop", priority: 0.9, changeFrequency: "daily" },
   { path: "/shop/planners", priority: 0.8, changeFrequency: "weekly" },
   { path: "/shop/notebooks", priority: 0.8, changeFrequency: "weekly" },
-  { path: "/shop/gifts", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/shop/personalised-stationery", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/shop/gift-sets", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/shop/customised", priority: 0.8, changeFrequency: "weekly" },
   { path: "/corporate", priority: 0.7, changeFrequency: "monthly" },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.6, changeFrequency: "monthly" },

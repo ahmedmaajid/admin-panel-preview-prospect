@@ -35,7 +35,7 @@ const INDEX = [
     sub: "Monograms, made yours",
     price: FROM_PRICE,
     image: "/images/categories/personalised.webp",
-    href: "/shop?category=personalised-stationery",
+    href: "/shop/personalised-stationery",
   },
   {
     key: "cat-gifts",
@@ -43,14 +43,14 @@ const INDEX = [
     sub: "Wrapped, ready to give",
     price: FROM_PRICE,
     image: "/images/categories/gift-sets.webp",
-    href: "/shop/gifts",
+    href: "/shop/gift-sets",
   },
   ...mainNav
     .filter((n) => n.href.startsWith("/shop"))
     .map((n) => ({ key: `nav-${n.href}`, label: n.menuLabel ?? n.label, href: n.href })),
 ];
 
-const SUGGESTIONS = ["Weekly planner", "Daily planner", "Notebook", "Gratitude journals", "Wedding planners"];
+const COLLECTIONS = mainNav.map((n) => ({ label: n.label, href: n.href }));
 
 const norm = (s) => s.toLowerCase().trim();
 
@@ -85,31 +85,12 @@ export default function SearchOverlay({ open, onClose }) {
   const q = norm(query);
 
   // Faded inline completion: first label that starts with what was typed
-  const completion = useMemo(() => {
-    if (!q) return "";
-    const hit = [...SUGGESTIONS, ...INDEX.map((i) => i.label)].find((l) => norm(l).startsWith(q) && norm(l) !== q);
-    return hit ? hit.slice(query.length) : "";
-  }, [q, query.length]);
-
   const results = useMemo(() => {
     const words = q.split(/\s+/).filter(Boolean);
     const products = INDEX.filter((i) => i.price != null);
-    if (!words.length) return products.slice(0, 4);
+    if (!words.length) return [];
     return products.filter((i) => words.every((w) => norm(`${i.label} ${i.sub ?? ""}`).includes(w)));
   }, [q]);
-
-  const links = useMemo(
-    () => (q ? INDEX.filter((i) => i.price == null && norm(i.label).includes(q)) : []),
-    [q]
-  );
-
-  const onKeyDown = (e) => {
-    const atEnd = e.currentTarget.selectionStart === query.length;
-    if (completion && (e.key === "Tab" || (e.key === "ArrowRight" && atEnd))) {
-      e.preventDefault();
-      setQuery(query + completion);
-    }
-  };
 
   if (!open) return null;
 
@@ -118,116 +99,74 @@ export default function SearchOverlay({ open, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Search the shop"
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#FAF8F5] text-black"
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f6f3ee] text-[#111]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div
-        className="min-h-full px-pad pt-[clamp(28px,7vw,120px)] pb-16"
-        onClick={(e) => e.target === e.currentTarget && onClose()}
-      >
-        <div className="flex items-center justify-between">
-          <label htmlFor={inputId} className="text-[13px] text-muted">
-            Search the shop
-          </label>
-          <button
-            type="button"
-            onClick={onClose}
-            className="underline text-[14px] font-medium transition-colors duration-300 hover:text-subtle"
-          >
-            Close
+      <div className="min-h-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-8 pb-16 md:pt-10">
+        <form role="search" action="/shop" className="flex items-center gap-6 border-b border-[#ddd8d0] pb-4">
+          <label htmlFor={inputId} className="sr-only">Search</label>
+          <span aria-hidden="true" className="h-9 w-px shrink-0 bg-[#c9c3ba] md:h-12" />
+          <input
+            ref={inputRef}
+            id={inputId}
+            name="q"
+            type="search"
+            autoComplete="off"
+            spellCheck="false"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search"
+            className="min-w-0 flex-1 bg-transparent text-[clamp(36px,5vw,64px)] leading-none font-normal text-[#111] outline-none placeholder:text-[#b7b2aa] [&::-webkit-search-cancel-button]:hidden"
+          />
+          <button type="button" onClick={onClose} aria-label="Close search" className="grid size-10 shrink-0 place-items-center text-[#111]">
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
-        </div>
-
-        <form
-          role="search"
-          action="/shop"
-          className="mt-4 flex items-end gap-5 border-b-[1.5px] border-black pb-[18px]"
-        >
-          <svg viewBox="0 0 24 24" className="mb-[0.35em] w-[clamp(26px,3vw,44px)] flex-none" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-          <div className="relative min-w-0 flex-1 text-[clamp(40px,7.4vw,112px)] leading-none font-medium tracking-[-0.035em]">
-            {/* Ghost text showing the completion */}
-            <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre">
-              <span className="invisible">{query}</span>
-              <span className="text-[#c5bfb6]">{completion}</span>
-            </span>
-            <input
-              ref={inputRef}
-              id={inputId}
-              name="q"
-              type="search"
-              autoComplete="off"
-              spellCheck="false"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onKeyDown}
-              placeholder="Search planners"
-              className="relative w-full bg-transparent outline-none placeholder:text-[#c5bfb6] [&::-webkit-search-cancel-button]:hidden"
-            />
-          </div>
         </form>
 
-        {/* Suggestions: plain stacked text list at every size */}
-        <p className="mt-7 text-[13px] text-muted md:mt-10">Suggestions</p>
-        <ul className="mt-2 -mx-3 flex flex-col md:mt-3">
-          {SUGGESTIONS.map((s) => {
-            const on = norm(s) === q;
-            return (
-              <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery(s);
-                    inputRef.current?.focus();
-                  }}
-                  className={`rounded-xl px-3 py-2 text-left text-[17px] font-medium text-black outline-none transition-colors duration-300 hover:bg-[#F1ECE5]/70 focus-visible:bg-[#F1ECE5]/70 md:py-2.5 md:text-[22px] md:tracking-[-0.015em] ${
-                    on ? "bg-[#F1ECE5]/70" : ""
-                  }`}
-                >
-                  {s}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        {links.length > 0 && (
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-            {links.map((l) => (
-              <li key={l.key}>
-                <Link href={l.href} onClick={onClose} className="text-[16px] font-medium underline underline-offset-4 decoration-[#c5bfb6]">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {results.length > 0 ? (
-          <ul className="mt-11 grid grid-cols-2 gap-x-4 gap-y-6 md:mt-16 lg:grid-cols-4 lg:gap-7">
-            {results.map((r) => (
-              <li key={r.key}>
-                <Link href={r.href} onClick={onClose} className="group block">
-                  <Image
-                    src={r.image}
-                    alt=""
-                    width={300}
-                    height={300}
-                    className="mb-4 h-[150px] w-auto object-contain object-left transition-opacity duration-300 group-hover:opacity-80 md:h-[190px]"
-                  />
-                  <p className="text-[16px] font-medium font-tight tracking-[-0.01em] md:text-[17px]">{r.label}</p>
-                  <p className="text-[14px] text-muted">{r.sub}</p>
-                  <p className="text-[15px] font-medium">From LKR {rupees.format(r.price)}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {!q ? (
+          <div className="mt-6 max-w-sm">
+            <p className="text-[12px] font-medium uppercase text-[#8a8a85]">Explore collections</p>
+            <ul className="mt-3 flex flex-col">
+              {COLLECTIONS.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} onClick={onClose} className="block py-0.5 text-[15px] font-medium text-[#111]">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : results.length > 0 ? (
+          <div className="mt-6">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[12px] font-medium uppercase text-[#8a8a85]">{results.length} products</p>
+              <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="text-[12px] font-medium uppercase text-[#111]">
+                All results
+              </Link>
+            </div>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {results.map((r) => (
+                <li key={r.key} className="w-[168px] bg-[#f3f0ea] sm:w-[210px]">
+                  <Link href={r.href} onClick={onClose} className="block px-3 pt-3 pb-4">
+                    <div className="relative aspect-square">
+                      <Image src={r.image} alt="" fill sizes="210px" className="object-contain p-[16%]" />
+                    </div>
+                    <p className="mt-3 text-[14px] font-medium text-[#111]">{r.label}</p>
+                    <div className="mt-1 flex items-end justify-between gap-2">
+                      <p className="text-[10px] font-medium uppercase leading-[1.35] text-[#8a8a85]">{r.sub}</p>
+                      <p className="shrink-0 text-[12px] font-medium text-[#111] tabular-nums">LKR {rupees.format(r.price)}</p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
-          <p className="mt-12 text-[16px] text-mid">
+          <p className="mt-8 text-[15px] font-normal text-[#111]">
             Nothing found yet.{" "}
-            <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="font-medium text-black underline underline-offset-4">
+            <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="underline underline-offset-4">
               Search the whole shop
             </Link>
           </p>

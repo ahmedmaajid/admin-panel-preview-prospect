@@ -2,9 +2,9 @@
 import ScrollCue from "@/components/home/ScrollCue";
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
-import Button from "@/components/ui/Button";
 import OpenMenuButton from "@/components/layout/OpenMenuButton";
 import OpenBagButton from "@/components/cart/OpenBagButton";
+import OpenSearchButton from "@/components/layout/OpenSearchButton";
 import { heroLinks } from "@/lib/site";
 
 // Hero photo: "Black notebook on white textile" by Valeria Palesska (Pexels licence).
@@ -58,25 +58,24 @@ function HeroImage() {
   );
 }
 
-const quickLink =
-  "py-2 text-cream opacity-92 transition-opacity duration-300 hover:opacity-100";
+const quickLink = "py-2 text-[#fff]";
 
 export default function Hero() {
   return (
     <section
       data-hero=""
       aria-label="Introduction"
-      className="relative flex min-h-[100svh] flex-col bg-bg p-inset text-cream md:block md:min-h-0"
+      className="relative flex min-h-[100svh] flex-col bg-bg p-inset font-montreal text-cream md:block md:min-h-0"
     >
       <div className="relative isolate flex h-[calc(90vh_-_2*var(--spacing-inset))] max-h-[760px] min-h-[520px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(90svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
         {/* Photo + soft dark gradient so the text stays readable */}
-        <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(24,19,15,0.42)_0%,rgba(24,19,15,0.08)_30%,rgba(24,19,15,0)_50%,rgba(24,19,15,0.16)_72%,rgba(24,19,15,0.5)_100%)]">
+        <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(16,13,10,0.62)_0%,rgba(16,13,10,0.46)_38%,rgba(16,13,10,0.4)_68%,rgba(16,13,10,0.62)_100%)]">
           <HeroImage />
         </div>
 
         {/* Small nav row inside the photo */}
-        <div className="flex animate-rise items-center justify-between gap-5 text-[12.5px] leading-none font-medium tracking-[-0.005em] [animation-delay:0.3s] lg:text-[13px]">
-          <Link href="/" className="text-[14px] tracking-[-0.02em]">
+        <div className="flex animate-rise items-center justify-between gap-5 font-montreal text-[14px] leading-none font-medium [animation-delay:0.3s]">
+          <Link href="/" className="text-[14px] tracking-[-0.02em] text-[#fff]">
             Colour Press
           </Link>
           <nav
@@ -95,38 +94,48 @@ export default function Hero() {
             <OpenMenuButton className={`md:hidden ${quickLink}`}>
               Menu
             </OpenMenuButton>
+            <OpenSearchButton className={quickLink} />
             <OpenBagButton
               className={`underline decoration-1 underline-offset-4 tabular-nums ${quickLink}`}
             />
           </nav>
         </div>
 
-        <div className="mt-[clamp(22px,3.4vw,44px)] mb-auto flex flex-col items-start gap-4">
-          <p className="max-w-[360px] animate-rise text-[15px] leading-[1.45] font-normal tracking-[-0.01em] text-balance text-white [animation-delay:0.5s] md:max-w-[380px] md:text-[15.5px]">
-            Personalised planners, journals and notebooks, made to order.
-            Choose your cover, layout and name in gold foil.
+        <div className="flex flex-1 flex-col items-start justify-center gap-4 text-left">
+          <p className="max-w-[16em] animate-rise text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal text-white [animation-delay:0.5s]">
+            <span className="block">2027 Year Planners,</span>
+            <span className="block">made around your year.</span>
           </p>
-          <div className="animate-rise [animation-delay:0.62s] p-[4px] rounded-full bg-hair">
-            <Button
-              href="/shop"
-              variant="light"
-              className="font-bold"
+          <p className="max-w-[360px] animate-rise eading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] text-regular md:max-w-[380px] md:text-[14px]">
+            Choose your layout, pick a cover and add your name. Or send us your
+            own design.
+          </p>
+          <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
+            <Link
+              href="/shop/planners"
+              className="inline-flex items-center rounded-full bg-cream px-4 py-[3px] text-[13px] font-medium text-head"
             >
-              Shop the collection
-            </Button>
+              Choose your planner
+            </Link>
+            <Link
+              href="/shop/customised"
+              className="inline-flex items-center rounded-full border border-white/70 px-4 py-[3px] text-[13px] font-regular text-white"
+            >
+              Upload your own design
+            </Link>
           </div>
         </div>
 
         <div className="@container min-w-0">
           {/* The only h1 on the page. Sized from this box, not 100vw, so the
               last letter cannot run into the reveal mask. */}
-          <h1 className="-ml-[0.045em] block pb-[0.02em] text-[length:min(calc(100cqw/5.5),34svh)] leading-[0.86] font-semibold tracking-[-0.055em] whitespace-nowrap text-cream">
+          {/* <h1 className="-ml-[0.045em] block pb-[0.02em] text-[length:min(calc(100cqw/5.5),34svh)] leading-[0.86] font-semibold tracking-[-0.055em] whitespace-nowrap text-cream">
             <span className="-mt-[0.06em] -mb-[0.1em] block overflow-hidden pt-[0.06em] pr-[0.08em] pb-[0.1em]">
               <span className="inline-block animate-line-up pr-[0.07em] [animation-delay:0.35s]">
                 Colour Press
               </span>
             </span>
-          </h1>
+          </h1> */}
           <div className="mt-[clamp(10px,1.2vw,16px)] flex animate-rise justify-between gap-4 text-[11px] leading-[1.3] tracking-[0.005em] text-cream/82 [animation-delay:1.05s]">
             <span>Â© 2026 Colour Press Stationery</span>
             <a href="#about">Scroll down</a>

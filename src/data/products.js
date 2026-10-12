@@ -21,6 +21,7 @@ export const products = [
     processingDays: 3,
     isActive: true,
     isFeatured: true,
+    bestseller: true,
     tags: ["planner", "weekly", "personalised"],
   },
   {
@@ -37,6 +38,8 @@ export const products = [
     images: [{ url: coverImage("root-thumb.webp"), alt: "Root daily planner cover in warm brown" }],
     processingDays: 3,
     isActive: true,
+    bestseller: true,
+    isGift: true,
     tags: ["planner", "daily", "personalised"],
   },
   {
@@ -53,6 +56,8 @@ export const products = [
     images: [{ url: coverImage("hold-thumb.webp"), alt: "Hold notebook planner cover in cream with a botanical print" }],
     processingDays: 3,
     isActive: true,
+    bestseller: true,
+    isGift: true,
     tags: ["planner", "undated", "personalised"],
   },
   {
@@ -69,6 +74,7 @@ export const products = [
     images: [{ url: coverImage("aurea-thumb.webp"), alt: "Aurea dated diary cover in white with a gold crescent design" }],
     processingDays: 3,
     isActive: true,
+    isNew: true,
     tags: ["diary", "dated", "personalised"],
   },
   {
@@ -85,6 +91,8 @@ export const products = [
     images: [{ url: coverImage("aurea-thumb.webp"), alt: "Aurea dated diary cover in white with a gold crescent design" }],
     processingDays: 3,
     isActive: true,
+    isNew: true,
+    isGift: true,
     tags: ["diary", "dated", "personalised"],
   },
   {
@@ -100,6 +108,8 @@ export const products = [
     images: [{ url: "/images/categories/notebooks.webp", alt: "Two linen notebooks in sage green and sand" }],
     processingDays: 3,
     isActive: true,
+    isNew: true,
+    isGift: true,
     tags: ["notebook", "personalised"],
   },
 ];

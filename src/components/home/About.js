@@ -12,13 +12,16 @@ export default function About() {
       as="section"
       id="about"
       aria-label="About Colour Press"
-      className="relative isolate flex flex-col items-center overflow-hidden pt-[clamp(48px,6vw,96px)] text-center sm:pt-section"
+      className="relative isolate flex flex-col items-center overflow-hidden p-[clamp(48px,6vw,96px)] text-center sm:p-section"
     >
-      <Flourish className="top-1/2 left-[24%] w-[min(520px,70%)] -translate-x-1/2 -translate-y-1/2 text-tint" />
+      {/* <Flourish className="top-1/2 left-[24%] w-[min(520px,70%)] -translate-x-1/2 -translate-y-1/2 text-tint" /> */}
       <p className="reveal max-w-[880px] text-[clamp(25px,3vw,42px)] leading-[1.2] tracking-[-0.03em] text-balance text-ink">
-        Quiet, considered paper for the days you plan and the moments you want to{" "}
-        <em className="font-serif text-[1.08em] tracking-[-0.005em] font-medium text-accent italic">remember</em>. Made to be
-        written in, kept and given.
+        Quiet, considered paper for the days you plan and the moments you want
+        to{" "}
+        <em className="font-serif text-[1.08em] tracking-[-0.005em] font-medium text-accent italic">
+          remember
+        </em>
+        . Made to be written in, kept and given.
       </p>
       <div
         className="reveal mt-[clamp(26px,3vw,44px)] flex items-center justify-center gap-4"

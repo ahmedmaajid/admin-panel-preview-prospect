@@ -51,26 +51,49 @@
   --animate-marquee: marquee 60s linear infinite;
 
   @keyframes rise {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes hero-zoom {
-    from { transform: scale(1.14); }
-    to { transform: scale(1); }
+    from {
+      transform: scale(1.14);
+    }
+    to {
+      transform: scale(1);
+    }
   }
   @keyframes line-up {
-    from { transform: translateY(108%); }
-    to { transform: none; }
+    from {
+      transform: translateY(108%);
+    }
+    to {
+      transform: none;
+    }
   }
   @keyframes marquee {
-    to { transform: translateX(-50%); }
+    to {
+      transform: translateX(-50%);
+    }
   }
 }
 
 /* Fonts come from next/font (see src/app/layout.js) */
 @theme inline {
-  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-tight: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans:
+    var(--font-switzer), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-tight:
+    "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-montreal:
+    var(--font-pp-montreal), "PP Neue Montreal", ui-sans-serif, system-ui,
+    sans-serif;
   --font-script: var(--font-parisienne), cursive;
   --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
@@ -95,10 +118,17 @@
     -moz-osx-font-smoothing: grayscale;
   }
   @media (min-width: 62.5rem) {
-    body { font-size: 17px; }
+    body {
+      font-size: 17px;
+    }
   }
-  em { font-style: normal; }
-  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  em {
+    font-style: normal;
+  }
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
 
   /* Lock page scroll while the mobile menu, bag drawer, or intro is open */
   .menu-open,
@@ -114,7 +144,9 @@
   .js .reveal {
     opacity: 0;
     transform: translateY(28px);
-    transition: opacity 1s var(--ease-smooth), transform 1.2s var(--ease-expo);
+    transition:
+      opacity 1s var(--ease-smooth),
+      transform 1.2s var(--ease-expo);
     transition-delay: var(--d, 0s);
   }
   .js .reveal.is-in {
@@ -147,18 +179,29 @@
     -webkit-tap-highlight-color: transparent;
     animation: pl-fade 0.5s var(--ease-smooth) 3.3s forwards;
   }
-  .intro:not(.intro-gone) .preloader { display: grid; }
-  .intro-out .preloader { animation: pl-fade 0.7s var(--ease-smooth) 0.15s forwards; }
-  .intro-skip .preloader { animation: pl-fade 0.35s var(--ease-smooth) forwards; }
+  .intro:not(.intro-gone) .preloader {
+    display: grid;
+  }
+  .intro-out .preloader {
+    animation: pl-fade 0.7s var(--ease-smooth) 0.15s forwards;
+  }
+  .intro-skip .preloader {
+    animation: pl-fade 0.35s var(--ease-smooth) forwards;
+  }
 
   .pl-svg {
     width: min(78vw, 520px);
     height: auto;
     overflow: visible;
     transform: translateY(-2vh);
-    transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s var(--ease-smooth);
+    transition:
+      transform 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 0.6s var(--ease-smooth);
   }
-  .intro-out .pl-svg { transform: translateY(calc(-2vh - 28px)); opacity: 0; }
+  .intro-out .pl-svg {
+    transform: translateY(calc(-2vh - 28px));
+    opacity: 0;
+  }
 
   /* Each path is "drawn" by animating its dash offset */
   .pl-svg path {
@@ -170,28 +213,48 @@
     stroke-dasharray: 1 2;
     stroke-dashoffset: 1.001;
     opacity: 0;
-    animation: pl-draw var(--du) cubic-bezier(0.45, 0.05, 0.4, 0.95) var(--dl) forwards;
+    animation: pl-draw var(--du) cubic-bezier(0.45, 0.05, 0.4, 0.95) var(--dl)
+      forwards;
   }
   @supports (animation-timing-function: linear(0, 1)) {
-    .pl-svg path { animation-timing-function: var(--ez); }
+    .pl-svg path {
+      animation-timing-function: var(--ez);
+    }
   }
   @media (min-width: 43.75rem) {
-    .pl-svg path { stroke-width: 46; }
+    .pl-svg path {
+      stroke-width: 46;
+    }
   }
-  .intro-rm .pl-svg path { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  .intro-rm .pl-svg path {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes pl-draw {
-  0% { opacity: 1; stroke-dashoffset: 1; }
-  100% { opacity: 1; stroke-dashoffset: 0; }
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
 }
 @keyframes pl-fade {
-  to { opacity: 0; visibility: hidden; }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 /* ===== Reduced motion: finish every animation instantly ===== */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
@@ -201,36 +264,82 @@
     transition-duration: 0.001ms !important;
     transition-delay: 0s !important;
   }
-  .js .reveal { opacity: 1; transform: none; }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ===== Bag "added" animation ===== */
 @keyframes bag-drop {
-  0% { transform: translate(-50%, -16px) scale(1); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: translate(-50%, 10px) scale(0.4); opacity: 0; }
+  0% {
+    transform: translate(-50%, -16px) scale(1);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 10px) scale(0.4);
+    opacity: 0;
+  }
 }
 @keyframes bag-pop {
-  0%, 35% { transform: scale(1); }
-  55% { transform: scale(1.22) rotate(-6deg); }
-  75% { transform: scale(0.94) rotate(3deg); }
-  100% { transform: scale(1) rotate(0); }
+  0%,
+  35% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.22) rotate(-6deg);
+  }
+  75% {
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
 }
 @keyframes badge-pop {
-  0%, 40% { transform: scale(1); }
-  65% { transform: scale(1.45); }
-  100% { transform: scale(1); }
+  0%,
+  40% {
+    transform: scale(1);
+  }
+  65% {
+    transform: scale(1.45);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @keyframes hero-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(5px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
 }
-.hero-bob { animation: hero-bob 1.15s ease-in-out infinite; }
-.bag-drop { animation: bag-drop 0.55s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
-.bag-pop { animation: bag-pop 0.7s cubic-bezier(0.22, 0.7, 0.2, 1); transform-origin: 50% 70%; }
-.badge-pop { animation: badge-pop 0.7s cubic-bezier(0.22, 0.7, 0.2, 1); }
+.hero-bob {
+  animation: hero-bob 1.15s ease-in-out infinite;
+}
+.bag-drop {
+  animation: bag-drop 0.55s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+.bag-pop {
+  animation: bag-pop 0.7s cubic-bezier(0.22, 0.7, 0.2, 1);
+  transform-origin: 50% 70%;
+}
+.badge-pop {
+  animation: badge-pop 0.7s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
 @media (prefers-reduced-motion: reduce) {
-  .hero-bob, .bag-drop, .bag-pop, .badge-pop { animation: none; }
+  .hero-bob,
+  .bag-drop,
+  .bag-pop,
+  .badge-pop {
+    animation: none;
+  }
 }
 
 /* Soft light sweep across small CTAs, every few seconds */
@@ -238,41 +347,96 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.85) 50%, transparent 70%);
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 70%
+  );
   transform: translateX(-120%);
   animation: shimmer 3.2s ease-in-out infinite;
   animation-delay: var(--shimmer-delay, 0s);
   pointer-events: none;
 }
 @keyframes shimmer {
-  0%, 55% { transform: translateX(-120%); }
-  85%, 100% { transform: translateX(120%); }
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shimmer::after { animation: none; }
+  .shimmer::after {
+    animation: none;
+  }
 }
 
 /* ===== TypeArt reveal (src/components/home/TypeArt.js) =====
    ta-armed hides the parts, ta-in plays the sequence once.
    Without JS or with reduced motion, the static design shows. */
 @media (prefers-reduced-motion: no-preference) {
-  .ta-armed .ta-write { clip-path: inset(-20% 100% -20% -5%); }
-  .ta-armed .ta-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .ta-armed .ta-rise { opacity: 0; translate: 0 24px; }
+  .ta-armed .ta-write {
+    clip-path: inset(-20% 100% -20% -5%);
+  }
+  .ta-armed .ta-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .ta-armed .ta-rise {
+    opacity: 0;
+    translate: 0 24px;
+  }
 
-  .ta-in .ta-write { animation: ta-write 2.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
-  .ta-in .ta-draw { animation: ta-draw 2.9s cubic-bezier(0.65, 0, 0.35, 1) 0.9s both; }
-  .ta-in .ta-rise { animation: ta-rise 1.6s cubic-bezier(0.65, 0, 0.35, 1) 1.6s both; }
+  .ta-in .ta-write {
+    animation: ta-write 2.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .ta-in .ta-draw {
+    animation: ta-draw 2.9s cubic-bezier(0.65, 0, 0.35, 1) 0.9s both;
+  }
+  .ta-in .ta-rise {
+    animation: ta-rise 1.6s cubic-bezier(0.65, 0, 0.35, 1) 1.6s both;
+  }
 }
 @keyframes ta-write {
-  from { clip-path: inset(-20% 100% -20% -5%); }
-  to { clip-path: inset(-20% -5% -20% -5%); }
+  from {
+    clip-path: inset(-20% 100% -20% -5%);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+  }
 }
 @keyframes ta-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @keyframes ta-rise {
-  from { opacity: 0; translate: 0 24px; }
-  to { opacity: 1; translate: 0 0; }
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
+@keyframes corp-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Our Story section hides the navbar while pinned */
+header { transition: translate 0.4s ease, opacity 0.4s ease; }
+html.story-nav-hidden header { translate: 0 -100%; opacity: 0; pointer-events: none; }

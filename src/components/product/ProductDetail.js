@@ -46,6 +46,17 @@ function CardBadges({ id = "cb", className = "" }) {
   );
 }
 
+function CustomiseMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] shrink-0">
+      <circle cx="7.5" cy="9" r="4.2" fill="#1F3A34" />
+      <circle cx="14.2" cy="7.6" r="4.2" fill="#C4787A" />
+      <circle cx="11.2" cy="15.2" r="4.2" fill="#C6A15B" />
+      <circle cx="17.6" cy="14.4" r="3" fill="#3D4F86" />
+    </svg>
+  );
+}
+
 function WhatsAppLogo() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] shrink-0" fill="#25D366">
@@ -166,22 +177,22 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.85fr)] lg:items-start lg:gap-x-12 lg:grid-rows-[auto_1fr] xl:gap-x-16">
         {/* Title block: above the gallery on mobile, level with the image on desktop */}
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-          <h1 id="product-title" className="text-[clamp(26px,2.3vw,34px)] leading-[1.2] font-normal tracking-tight" style={{ color: "#333333" }}>
+          <h1 id="product-title" className="text-[24px] leading-[1.2] font-normal tracking-tight" style={{ color: "#333333" }}>
             {product.name}
           </h1>
-          <p className="mt-1 text-[clamp(26px,2.3vw,34px)] font-normal tracking-tight lg:mt-2" style={{ color: "#333333" }} aria-live="polite">
+          <p className="mt-1 text-[24px] font-normal tracking-tight lg:mt-2" style={{ color: "#333333" }} aria-live="polite">
             {rs(price)}
           </p>
           {line && <p className="mt-4 max-w-[30rem] text-[15px] leading-[1.6] font-normal text-mid">{line}</p>}
         </div>
 
         {/* Gallery */}
-        <section aria-label={`${product.name} images`} className="mt-8 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-[calc(var(--spacing-inset)+var(--spacing-fp))] lg:mt-0">
+        <section aria-label={`${product.name} images`} className="mt-8 min-w-0 lg:col-start-1 lg:row-span-1 lg:row-start-1 lg:-ml-[calc(var(--spacing-inset)+var(--spacing-fp))] lg:mt-0 flex flex-col">
           {/* Fixed square frame: every view is centred inside it and never sets the height */}
-          <div className="relative aspect-square w-full overflow-hidden bg-transparent">
+          <div className="relative aspect-square w-full overflow-hidden bg-transparent flex-grow">
             <div className="absolute inset-0 grid place-items-center">{current.render("w-[86%]", true)}</div>
           </div>
-          <div className="mt-3 flex gap-3 overflow-x-auto py-1 [scrollbar-width:none]" role="list" aria-label="Choose an image">
+          <div className="mt-3 flex gap-3 overflow-x-auto py-1 [scrollbar-width:none] w-full items-center justify-center" role="list" aria-label="Choose an image">
             {gallery.map((g, i) => (
               <button
                 key={g.key}
@@ -270,6 +281,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               </a>
               {/* TODO: /customise/[slug] page is not built yet */}
               <Link href={`/customise/${product.slug}`} className={`${cta} border border-[#D6D2C4] hover:bg-[#F4EFE6]`}>
+                <CustomiseMark />
                 Customise this
               </Link>
             </div>

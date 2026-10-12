@@ -3,61 +3,20 @@ import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import CollectionCard from "@/components/home/CollectionCard";
 import { site } from "@/lib/site";
+import { getAllProducts } from "@/lib/products";
 
-// Placeholder until products load from MongoDB. Fields match Product: name, slug, shortDescription, basePrice, layout, images.
-const products = [
-  {
-    slug: "hold-gratitude-journal",
-    layout: "notebook",
-    name: "Hold Gratitude Journal",
-    shortDescription: "A gratitude journal for the year ahead.",
-    basePrice: 2600,
-    image: "/images/covers/hold-thumb.webp",
-  },
-  {
-    slug: "verdure-weekly-planner",
-    layout: "weekly",
-    name: "Verdure Weekly Planner",
-    shortDescription: "A weekly planner, made to order.",
-    basePrice: 2600,
-    image: "/images/covers/verdure-thumb.webp",
-  },
-  {
-    slug: "aurea-dated-diary",
-    layout: "dated-full",
-    name: "Aurea Dated Diary",
-    shortDescription: "A dated diary with one day per page.",
-    basePrice: 2800,
-    image: "/images/covers/aurea-thumb.webp",
-  },
-  {
-    slug: "root-daily-planner",
-    layout: "daily",
-    name: "Root Daily Planner",
-    shortDescription: "A daily planner for the year ahead.",
-    basePrice: 2700,
-    image: "/images/covers/root-thumb.webp",
-  },
-  {
-    slug: "hold-notebook-planner",
-    layout: "notebook-planner",
-    name: "Hold Notebook Planner",
-    shortDescription: "An undated notebook planner.",
-    basePrice: 2700,
-    image: "/images/covers/hold-thumb.webp",
-  },
-  {
-    slug: "verdure-notebook",
-    layout: "notebook",
-    name: "Verdure Notebook",
-    shortDescription: "A notebook with a choice of inner pages.",
-    basePrice: 2600,
-    image: "/images/covers/verdure-thumb.webp",
-  },
-];
-
-export default function Collection() {
+export default async function Collection() {
   const year = site.collectionYear;
+  const catalogue = await getAllProducts();
+  const products = catalogue
+    .filter((product) => product.category === "planners")
+    .map((product) => ({
+      slug: product.slug,
+      name: product.name,
+      shortDescription: product.shortDescription,
+      basePrice: product.basePrice,
+      image: product.images?.[0]?.url,
+    }));
 
   return (
     <Container
@@ -104,12 +63,12 @@ export default function Collection() {
         <Button href="/shop/planners">Shop all planners</Button>
       </div>
 
-      <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:clamp(12px,1.4vw,20px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {products.map((p, i) => {
           return (
             <li
               key={p.slug}
-              className="reveal w-[72%] shrink-0 snap-start sm:w-[42%] lg:w-[calc((100%-3*var(--gap))/4)]"
+              className="reveal w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-3*var(--gap))/4)]"
               style={{ "--d": `${0.04 + i * 0.05}s` }}
             >
               <CollectionCard product={p} />

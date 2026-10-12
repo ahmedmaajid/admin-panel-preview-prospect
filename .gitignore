@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+CPS-Website-requirements.docx
 
 # debug
 npm-debug.log*

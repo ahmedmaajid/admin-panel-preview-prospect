@@ -7,7 +7,13 @@ import MobileMenu from "./MobileMenu";
 import { OPEN_MENU_EVENT } from "./OpenMenuButton";
 import CartDrawer from "@/components/cart/CartDrawer";
 import SearchOverlay from "./SearchOverlay";
-import { BagCount, OPEN_BAG_EVENT, openBag, useBagBump } from "@/components/cart/bag";
+import { OPEN_SEARCH_EVENT } from "./OpenSearchButton";
+import {
+  BagCount,
+  OPEN_BAG_EVENT,
+  openBag,
+  useBagBump,
+} from "@/components/cart/bag";
 import { mainNav, howToOrder } from "@/lib/site";
 
 // Fixed top bar. It stays hidden over the home hero, which has its own links,
@@ -64,11 +70,17 @@ export default function Navbar() {
   useEffect(() => {
     const open = () => setMenuOpen(true);
     const onBag = () => setMenuOpen(false);
+    const onSearch = () => {
+      setMenuOpen(false);
+      setSearchOpen(true);
+    };
     window.addEventListener(OPEN_MENU_EVENT, open);
     window.addEventListener(OPEN_BAG_EVENT, onBag);
+    window.addEventListener(OPEN_SEARCH_EVENT, onSearch);
     return () => {
       window.removeEventListener(OPEN_MENU_EVENT, open);
       window.removeEventListener(OPEN_BAG_EVENT, onBag);
+      window.removeEventListener(OPEN_SEARCH_EVENT, onSearch);
     };
   }, []);
 
@@ -87,9 +99,7 @@ export default function Navbar() {
   let state = "";
   if (menuOpen) state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
-  else if (scrolled)
-    state =
-      "bg-bg/55 backdrop-blur-[22px] backdrop-saturate-[1.8]";
+  else if (scrolled) state = "bg-bg";
 
   return (
     <>
@@ -97,7 +107,7 @@ export default function Navbar() {
         ref={headerRef}
         data-nav=""
         data-ready={ready ? "" : undefined}
-        className={`fixed inset-x-0 top-0 z-50 grid h-[60px] grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-[68px] lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
+        className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-[60px] grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-[68px] lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
       >
         {/* Menu / Close toggle (phones and tablets) */}
         <button
@@ -117,7 +127,9 @@ export default function Navbar() {
           </span>
           <span
             className={`absolute left-0 transition-[opacity,translate] duration-350 ease-smooth ${
-              menuOpen ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"
+              menuOpen
+                ? "translate-y-0 opacity-100"
+                : "translate-y-1.5 opacity-0"
             }`}
           >
             Close
@@ -128,13 +140,16 @@ export default function Navbar() {
           href="/"
           onClick={closeMenu}
           aria-label="Colour Press home"
-          className="col-start-2 text-[18px] font-medium tracking-[-0.025em] whitespace-nowrap lg:col-start-1 lg:text-[19px]"
+          className="col-start-2 text-[18px] font-medium tracking-[-0.025em] whitespace-nowrap lg:col-start-1 lg:text-[19px] font-montreal"
         >
           Colour Press
         </Link>
 
         {/* Desktop links */}
-        <nav aria-label="Primary" className="hidden justify-center gap-[34px] font-medium text-ink lg:flex">
+        <nav
+          aria-label="Primary"
+          className="hidden justify-center gap-[34px] text-[14px] font-medium text-ink lg:flex"
+        >
           {mainNav.map((item) => (
             <Link
               key={item.label}
@@ -149,12 +164,31 @@ export default function Navbar() {
         <div className="-mr-[9px] flex items-center gap-0.5 justify-self-end text-ink">
           <Link
             href={howToOrder.href}
-            className="relative mr-3.5 hidden font-medium transition-colors duration-300 lg:inline"
+            className="relative mr-3.5 hidden text-[14px] font-medium transition-colors duration-300 lg:inline"
           >
             {howToOrder.label}
           </Link>
-          <button type="button" aria-label="Search" aria-haspopup="dialog" onClick={() => { setMenuOpen(false); setSearchOpen(true); }} className="relative inline-grid size-10 place-items-center rounded-full">
-            <svg viewBox="0 0 24 24" className="block size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button
+            type="button"
+            aria-label="Search"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setMenuOpen(false);
+              setSearchOpen(true);
+            }}
+            className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] font-medium text-ink"
+          >
+            <span className="hidden lg:inline">Search</span>
+            <svg
+              viewBox="0 0 24 24"
+              className="block size-[22px]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
             </svg>
@@ -168,14 +202,31 @@ export default function Navbar() {
           >
             {/* Little dot drops into the bag, then the bag and badge pop */}
             {bagBump > 0 && (
-              <span key={`drop-${bagBump}`} aria-hidden="true" className="bag-drop absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-foil" />
+              <span
+                key={`drop-${bagBump}`}
+                aria-hidden="true"
+                className="bag-drop absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-foil"
+              />
             )}
-            <svg key={`bag-${bagBump}`} viewBox="0 0 24 24" className={`block size-[22px] ${bagBump > 0 ? "bag-pop" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              key={`bag-${bagBump}`}
+              viewBox="0 0 24 24"
+              className={`block size-[22px] ${bagBump > 0 ? "bag-pop" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
               <path d="M3 6h18" />
               <path d="M16 10a4 4 0 0 1-8 0" />
             </svg>
-            <span key={`badge-${bagBump}`} className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-ink text-bg" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}>
+            <span
+              key={`badge-${bagBump}`}
+              className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-ink text-bg" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}
+            >
               <BagCount />
             </span>
           </button>
@@ -188,4 +239,3 @@ export default function Navbar() {
     </>
   );
 }
-

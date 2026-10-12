@@ -7,50 +7,43 @@ const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximu
 
 export default function CollectionCard({ product }) {
   const { slug, name, shortDescription, basePrice, image, layout } = product;
-  // Placeholder cards map to the catalogue product with the same layout
   const href = productHrefForLayout(layout) ?? productHref(slug);
 
   return (
-    <article className="group flex flex-col rounded-[10px] bg-tint/30 p-2 transition-colors duration-500 ease-smooth hover:bg-tint/50 sm:p-2.5">
-      <Link href={href} className="flex flex-col">
-        <div className="px-2 pt-2 pb-3">
-          <h3 className="truncate font-tight text-[16px] leading-tight font-medium text-ink sm:text-[17px]">
-            {name}
-          </h3>
-          <p className="mt-1 line-clamp-2 font-tight font-medium text-[14px] leading-snug text-mid">
-            {shortDescription}
-          </p>
-
-          <div className=" pt-3 pb-1.5">
-            <p className="font-tight text-[15px] leading-none font-semibold whitespace-nowrap tabular-nums text-ink">
-              From LKR {rupees.format(basePrice)}
-            </p>
-          </div>
-        </div>
-
-        <div className="relative aspect-[5/3] overflow-hidden rounded-[13px] bg-tint/40 sm:aspect-[4/4.4]">
+    <article className="flex h-full flex-col bg-[#f6f5f2] text-[#111]">
+      <Link href={href} className="flex flex-1 flex-col">
+        <div className="relative aspect-[6/7] overflow-hidden">
           <Image
             src={image}
             alt={`${name} cover`}
             fill
-            sizes="(max-width: 639px) 58vw, 20vw"
-            className="object-contain p-3"
+            sizes="(max-width: 639px) 72vw, (max-width: 1023px) 40vw, 25vw"
+            className="object-contain p-[18%]"
           />
+        </div>
+
+        <div className="mt-auto px-4 pt-4 md:px-5">
+          <h3 className="w-fit max-w-[16rem] text-[15px] leading-[1.25] font-normal whitespace-normal text-[#111] md:text-[16px]">{name}</h3>
+          <p className="mt-1.5 line-clamp-2 max-w-[18rem] text-[11px] leading-[1.45] font-normal uppercase text-[#8A8A85] md:text-[12px]">
+            {shortDescription}
+          </p>
         </div>
       </Link>
-      <div className="mt-2 px-1 pb-0.5">
-        <div className="rounded-full bg-tint/60 p-1">
-          <AddToCartButton
-            className="w-full justify-center rounded-full bg-bg px-4 py-2 font-tight text-[13px] text-ink"
-            item={{
-              key: slug,
-              title: name,
-              opts: shortDescription,
-              price: basePrice,
-              img: image,
-            }}
-          />
-        </div>
+
+      <div className="mt-3 flex items-center justify-between gap-3 px-4 pb-4 md:px-5 md:pb-5">
+        <AddToCartButton
+          className="text-[12px] text-black"
+          item={{
+            key: slug,
+            title: name,
+            opts: shortDescription,
+            price: basePrice,
+            img: image,
+          }}
+        />
+        <p className="shrink-0 text-[13px] leading-none font-medium whitespace-nowrap tabular-nums text-[#111] md:text-[14px]">
+          LKR {rupees.format(basePrice)}
+        </p>
       </div>
     </article>
   );

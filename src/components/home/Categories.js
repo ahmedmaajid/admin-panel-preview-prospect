@@ -1,9 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
+import CategoriesTrack from "@/components/home/CategoriesTrack";
 
 const categories = [
   {
     number: "01",
+    slug: "planners",
+    name: "2027 Planners",
+    title: "2027 Planners. Daily, weekly or dated.",
+    image: "/images/covers/verdure-thumb.webp",
+    alt: "2027 Colour Press year planner",
+    details: [
+      {
+        label: "Layouts",
+        text: "Daily, weekly or dated.",
+      },
+      {
+        label: "Cover",
+        text: "Choose a cover, or send your own.",
+      },
+    ],
+  },
+  {
+    number: "02",
     slug: "notebooks",
     name: "Notebooks",
     title: "Notebooks for the desk. Ruled, blank or dotted pages.",
@@ -21,7 +40,7 @@ const categories = [
     ],
   },
   {
-    number: "02",
+    number: "03",
     slug: "personalised-stationery",
     name: "Personalised Stationery",
     title: "Your name, in foil. Monograms and sets made yours.",
@@ -39,7 +58,7 @@ const categories = [
     ],
   },
   {
-    number: "03",
+    number: "04",
     slug: "gift-sets",
     name: "Gift Sets",
     title: "A gift, already ready. Planner and pen, wrapped to give.",
@@ -63,8 +82,10 @@ export default function Categories() {
     <section
       id="categories"
       aria-labelledby="categories-title"
-      className="w-full bg-[linear-gradient(180deg,var(--color-bg),#f6f1eb_14%,#f6f1eb_86%,var(--color-bg))] px-4 pt-[clamp(112px,13vw,180px)] pb-6 text-black md:px-8 md:pb-10"
+      className="w-full px-4 pt-[clamp(112px,13vw,180px)] pb-6 text-black md:px-8 md:pb-10"
     >
+      <CategoriesTrack
+        header={
       <header className="mb-8 flex flex-col gap-4 md:mb-12 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="categories-title"
@@ -99,13 +120,13 @@ export default function Categories() {
           order.
         </p>
       </header>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+        }
+      >
         {categories.map((item) => (
           <Link
             key={item.number}
             href={`/shop/${item.slug}`}
-            className="flex flex-col gap-4 rounded-sm bg-white p-3 text-black md:p-4"
+            className="flex w-[75vw] shrink-0 snap-start flex-col gap-3 rounded-sm bg-white p-3 text-black md:w-[clamp(320px,32vw,460px)] md:gap-4 md:p-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex max-w-[55%] flex-col gap-2">
@@ -117,7 +138,7 @@ export default function Categories() {
 
               <span
                 aria-hidden="true"
-                className="text-6xl font-light leading-none md:text-7xl"
+                className="text-5xl font-light leading-none md:text-6xl"
               >
                 {item.number}
               </span>
@@ -136,24 +157,18 @@ export default function Categories() {
               ))}
             </dl>
 
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-tint/40">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-tint/40 mt-auto">
               <Image
                 src={item.image}
                 alt={item.alt}
                 fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-contain p-4"
+                sizes="(min-width: 768px) 32vw, 75vw"
+                className="object-contain p-3"
               />
             </div>
           </Link>
         ))}
-      </div>
-
-      <p className="mx-auto mt-10 max-w-2xl px-4 text-center text-[11px] font-medium uppercase leading-[1.45] md:mt-14 md:text-[13px]">
-        Take your time. A notebook for the mornings you want to write in, paper
-        with your name on it, or a gift you can hand over today. Whatever you
-        choose, we make it for you.
-      </p>
+      </CategoriesTrack>
     </section>
   );
 }

@@ -1,11 +1,14 @@
 import Preloader from "@/components/home/Preloader";
 import Hero from "@/components/home/Hero";
 import About from "@/components/home/About";
-import Marquee from "@/components/home/Marquee";
+import OurStory from "@/components/home/OurStory";
+// import Marquee from "@/components/home/Marquee";
+import BrandType from "@/components/home/BrandType";
 import Collection from "@/components/home/Collection";
-import Categories from "@/components/home/Categories";
+import ShopMix from "@/components/home/ShopMix";
+import CategoryShowcase from "@/components/home/CategoryShowcase";
 import Customise from "@/components/home/Customise";
-import TypeArt from "@/components/home/TypeArt";
+// import TypeArt from "@/components/home/TypeArt";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import { homeJsonLd } from "@/lib/jsonLd";
 
@@ -21,12 +24,15 @@ export default function HomePage() {
 
       <main id="main">
         <Hero />
-        <Marquee />
+        {/* <Marquee /> */}
+        <BrandType />
         <Collection />
+        <CategoryShowcase />
+        <ShopMix />
+        {/* <Customise /> */}
+        <OurStory />
         <About />
-        <Categories />
-        <Customise />
-        <TypeArt />
+        {/* <TypeArt /> */}
         {/* Next sections (categories, details, personalise...) go here */}
       </main>
 
