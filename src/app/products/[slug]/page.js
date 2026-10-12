@@ -88,7 +88,9 @@ export default async function ProductPage({ params }) {
           })),
           layoutLabel: product.layouts[0]?.label ?? product.name,
           coverTypes: product.coverTypes,
+          covers: product.covers ?? [],
           bindings: product.bindings ?? [],
+          innerPages: product.innerPages ?? [],
           prices: {
             hardcover: product.layouts[0]?.hardcoverPrice ?? product.basePrice,
             softcover: product.layouts[0]?.softcoverPrice ?? product.basePrice,

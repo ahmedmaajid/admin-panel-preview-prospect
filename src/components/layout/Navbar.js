@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import MobileMenu from "./MobileMenu";
@@ -14,7 +15,7 @@ import {
   openBag,
   useBagBump,
 } from "@/components/cart/bag";
-import { mainNav, howToOrder } from "@/lib/site";
+import { mainNav, howToOrder, site } from "@/lib/site";
 
 // Fixed top bar. It stays hidden over the home hero, which has its own links,
 // then remains on screen for the rest of the page.
@@ -140,9 +141,9 @@ export default function Navbar() {
           href="/"
           onClick={closeMenu}
           aria-label="Colour Press home"
-          className="col-start-2 text-[18px] font-medium tracking-[-0.025em] whitespace-nowrap lg:col-start-1 lg:text-[19px] font-montreal"
+          className="col-start-2 lg:col-start-1"
         >
-          Colour Press
+          <Image src={site.logo} alt="Colour Press" width={160} height={52} className="h-[46px] w-auto lg:h-[52px]" priority />
         </Link>
 
         {/* Desktop links */}

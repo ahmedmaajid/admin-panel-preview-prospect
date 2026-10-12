@@ -31,11 +31,12 @@ const SHORT = {
 };
 
 const PAGES = [
+  { id: "ruled", name: "Ruled", bg: "bg-[repeating-linear-gradient(transparent_0_8px,#3a352d40_8px_9px)]" },
+  { id: "blank", name: "Blank", bg: "" },
   { id: "dotted", name: "Dotted", bg: "bg-[radial-gradient(#3a352d66_0.9px,transparent_1.2px)] bg-size-[8px_8px]" },
-  { id: "lined", name: "Lined", bg: "bg-[repeating-linear-gradient(transparent_0_8px,#3a352d40_8px_9px)]" },
-  { id: "plain", name: "Plain", bg: "" },
-  { id: "grid", name: "Grid", bg: "bg-[linear-gradient(#3a352d33_0.7px,transparent_0.7px),linear-gradient(90deg,#3a352d33_0.7px,transparent_0.7px)] bg-size-[7px_7px]" },
 ];
+// BookPreview still draws lined / plain / dotted patterns.
+const previewPages = { ruled: "lined", blank: "plain", dotted: "dotted" };
 
 const EXTRAS = [
   { slug: "book-band", label: "Book band", key: "band" },
@@ -377,7 +378,7 @@ export default function Customise() {
               offWhite={offWhite}
               band={extras.band}
               ribbon={extras.ribbon}
-              pages={pages}
+              pages={previewPages[pages] ?? "dotted"}
               view={tab === "pages" ? "inside" : "cover"}
               className="max-w-[380px]"
             />
@@ -412,7 +413,7 @@ export default function Customise() {
             offWhite={offWhite}
             band={extras.band}
             ribbon={extras.ribbon}
-            pages={pages}
+            pages={previewPages[pages] ?? "dotted"}
             view={TABS[card].id === "pages" ? "inside" : "cover"}
             className="max-w-[320px]"
           />

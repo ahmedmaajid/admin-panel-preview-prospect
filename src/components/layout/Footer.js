@@ -1,94 +1,84 @@
 import Link from "next/link";
 import { mainNav, howToOrder, site } from "@/lib/site";
 
-const navLinks = [...mainNav, howToOrder];
-const label = "mb-3.5 text-[14px] text-[#8a857e]";
+const heading = "text-[15px] font-normal text-[#111]";
+const quiet = "text-[13px] font-normal leading-[1.55] text-[#6f6b64]";
+const colLabel = "mb-4 text-[11px] font-normal uppercase text-[#8a857e]";
+const item = "text-[14px] font-normal leading-[1.7] text-[#111] transition-opacity hover:opacity-60";
+
+const support = [
+  howToOrder,
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms and Conditions", href: "/terms" },
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-[#111] px-pad pt-12 pb-7 font-sans text-white">
-      <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-[1fr_1fr_2fr] md:gap-10">
+    <footer className="bg-[#f3f1ec] px-pad pt-16 pb-8 font-sans text-[#111]">
+      <div className="grid gap-12 md:grid-cols-[minmax(0,1.4fr)_auto_auto] md:gap-x-20">
         <div>
-          <p className={label}>(Our office)</p>
-          <p className="text-[15px] leading-[1.6] whitespace-pre-line text-[#c9c4bc]">
-            {site.contact.address}
-          </p>
-          <p className={`${label} mt-8`}>(Contact us)</p>
-          <a
-            href={`tel:${site.contact.phone.replace(/[^+\d]/g, "")}`}
-            className="text-[15px] leading-[1.6] text-[#c9c4bc]"
-          >
+          <p className={heading}>Customer Service</p>
+          <a href={`mailto:${site.contact.email}`} className={`mt-2 block ${quiet} hover:text-[#111]`}>
+            {site.contact.email}
+          </a>
+          <a href={`tel:${site.contact.phone.replace(/[^+\d]/g, "")}`} className={`block ${quiet} hover:text-[#111]`}>
             {site.contact.phone}
           </a>
+
+          <div className="mt-6 border-t border-[#ddd8d0] pt-6">
+            <p className={heading}>Our office</p>
+            <p className={`mt-2 whitespace-pre-line ${quiet}`}>{site.contact.address}</p>
+          </div>
+
+          <div className="mt-6 border-t border-[#ddd8d0] pt-6">
+            <a
+              href={site.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={heading}
+            >
+              Instagram
+            </a>
+          </div>
         </div>
 
         <nav aria-label="Footer">
-          <p className={label}>(Navigation)</p>
+          <p className={colLabel}>Learn more</p>
           <ul>
-            {navLinks.map((item) => (
-              <li key={item.href} className="mb-2">
-                <Link href={item.href} className="text-[15px] leading-[1.6] transition-opacity hover:opacity-70">
-                  {item.label}
-                </Link>
+            {mainNav.map((itemLink) => (
+              <li key={itemLink.href}>
+                <Link href={itemLink.href} className={item}>{itemLink.label}</Link>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="col-span-2 md:col-span-1">
-          <p className="mb-4 text-[15px] text-[#d8d3cb]">— let&apos;s get in touch</p>
-          <a
-            href={`mailto:${site.contact.email}`}
-            className="block border-b border-white/15 pb-[22px] text-[clamp(28px,3.4vw,46px)] font-medium tracking-[-0.02em] break-all"
-          >
-            {site.contact.email}
-          </a>
-          <div className="mt-5 flex items-center justify-between">
-            <p className="text-[14px] text-[#8a857e]">(Social media)</p>
-            <a
-              href={site.social.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="grid size-[42px] place-items-center rounded-full border border-white/20 transition-colors hover:bg-white/10"
-            >
-              <svg viewBox="0 0 24 24" className="size-[17px]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle cx="17.5" cy="6.5" r=".6" fill="currentColor" />
-              </svg>
-            </a>
-          </div>
-        </div>
+        <nav aria-label="Support">
+          <p className={colLabel}>Support</p>
+          <ul>
+            {support.map((itemLink) => (
+              <li key={itemLink.href}>
+                <Link href={itemLink.href} className={item}>{itemLink.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
-      {/* Wordmark: SVG text scales with the viewBox, so it always fits one line edge to edge */}
-      <svg
-        viewBox="0 0 1000 178"
-        className="mt-14 mb-6 block font-tight h-auto w-full md:mt-[72px] md:mb-[30px]"
-        role="img"
-        aria-label={site.shortName}
-      >
-        <text
-          x="0"
-          y="168"
-          textLength="980"
-          lengthAdjust="spacingAndGlyphs"
-          fill="currentColor"
-          fontSize="220"
-          fontWeight="500"
-          letterSpacing="-10"
-        >
-          {site.shortName}
-        </text>
-      </svg>
-
-      <div className="flex flex-wrap justify-between gap-x-[18px] gap-y-2.5 text-[13px]">
-        <Link href="/privacy" className="underline underline-offset-[3px]">Privacy Policy</Link>
-        <span className="order-3 w-full text-[#8a857e] md:order-none md:w-auto md:text-white">
-          © 2026 {site.name}
-        </span>
-        <Link href="/terms" className="underline underline-offset-[3px]">Terms and Conditions</Link>
+      <div className="mt-20 flex flex-col gap-3 text-[13px] font-normal text-[#6f6b64] sm:flex-row sm:items-center sm:justify-between">
+        <p>© 2026 {site.name}. All rights reserved.</p>
+        <p className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/privacy" className="transition-opacity hover:opacity-60">Privacy Policy</Link>
+          <Link href="/terms" className="transition-opacity hover:opacity-60">Terms and Conditions</Link>
+          <a
+            href="https://www.instagram.com/framewallio"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-opacity hover:opacity-60"
+          >
+            Site by Framewall Designs
+          </a>
+        </p>
       </div>
     </footer>
   );

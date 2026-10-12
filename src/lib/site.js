@@ -14,7 +14,7 @@ export const site = {
     "2027 Year Planners, made around your year. Choose your layout, cover and name.",
   locale: "en_LK",
   ogImage: "/og.jpg",
-  logo: "/logo.png",
+  logo: "/images/logo/logo-colour.png",
   keywords: [
     "personalised planners Sri Lanka",
     "gratitude journal Sri Lanka",

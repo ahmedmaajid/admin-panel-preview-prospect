@@ -426,6 +426,11 @@
     translate: 0 0;
   }
 }
+@keyframes coin-up {
+  0% { opacity: 0; translate: 0 8px; }
+  18% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -16px; }
+}
 @keyframes corp-in {
   from {
     opacity: 0;
