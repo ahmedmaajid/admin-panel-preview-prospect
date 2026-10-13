@@ -186,11 +186,10 @@ export default function CategoryShowcase() {
                   aria-pressed={i === active}
                   aria-controls="corporate-photo corporate-detail"
                   className={`inline-flex items-baseline text-left transition-colors duration-500 ease-smooth motion-reduce:transition-none ${
-                    i === active
-                      ? "text-black"
-                      : "text-mid hover:text-[#111]"
+                    i === active ? "text-[#111]" : "text-[#c4c4c4] hover:text-[#8a8a8a]"
                   }`}
                 >
+                  {i === active ? <span className="mr-[0.35em]">—</span> : null}
                   {item.name}
                 </button>
               </li>
@@ -204,7 +203,7 @@ export default function CategoryShowcase() {
           >
             <p
               key={current.id}
-              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-montreal text-[16px] leading-[1.5] text-[#111] motion-reduce:animate-none"
+              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-montreal text-[15px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
             >
               {current.text}
             </p>
