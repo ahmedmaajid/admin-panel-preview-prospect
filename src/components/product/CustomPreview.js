@@ -13,9 +13,20 @@ const FOIL = {
 
 function shade(hex, amt) {
   const raw = String(hex || "#243832").replace("#", "");
-  const n = parseInt(raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw, 16);
+  const n = parseInt(
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : raw,
+    16,
+  );
   if (Number.isNaN(n)) return "#243832";
-  const mix = (channel) => Math.round((amt < 0 ? 0 : 255) * Math.abs(amt) + channel * (1 - Math.abs(amt)));
+  const mix = (channel) =>
+    Math.round(
+      (amt < 0 ? 0 : 255) * Math.abs(amt) + channel * (1 - Math.abs(amt)),
+    );
   const r = mix((n >> 16) & 255);
   const g = mix((n >> 8) & 255);
   const b = mix(n & 255);
@@ -44,7 +55,14 @@ export default function CustomPreview({
   const letters = name.trim();
   const mono = letters.length > 0 && letters.length <= 3;
   const has = (key) => addons.includes(key);
-  const pattern = pageStyle === "dotted" ? "dots" : pageStyle === "blank" ? "blank" : pageStyle === "planner" ? "planner" : "ruled";
+  const pattern =
+    pageStyle === "dotted"
+      ? "dots"
+      : pageStyle === "blank"
+        ? "blank"
+        : pageStyle === "planner"
+          ? "planner"
+          : "ruled";
   const coverArt = designImage || preview.coverImage || "";
   const usePhoto = Boolean(coverArt);
   const motion = "motion-reduce:!transition-none motion-reduce:!animate-none";
@@ -59,30 +77,86 @@ export default function CustomPreview({
           className={`pointer-events-none absolute inset-0 m-auto h-[68%] w-auto origin-[20%_50%] overflow-hidden ${motion}`}
           style={{
             opacity: view === "inside" ? 0 : 1,
-            transform: view === "inside" ? "perspective(1600px) rotateY(-24deg) scale(.96)" : "none",
+            transform:
+              view === "inside"
+                ? "perspective(1600px) rotateY(-24deg) scale(.96)"
+                : "none",
             transition: `opacity .55s ${EASE}, transform .7s ${EASE}`,
           }}
         >
           <defs>
             <linearGradient id={id("foil")} x1="0" y1="0" x2="1" y2="1">
               {(stops || ["#2a2a2a", "#2a2a2a", "#2a2a2a"]).map((stop, i) => (
-                <stop key={stop + i} offset={i / 2} stopColor={stop} style={{ transition: "stop-color .6s" }} />
+                <stop
+                  key={stop + i}
+                  offset={i / 2}
+                  stopColor={stop}
+                  style={{ transition: "stop-color .6s" }}
+                />
               ))}
             </linearGradient>
             <filter id={id("noise")}>
-              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" />
-              <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 -.12" />
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.85"
+                numOctaves="2"
+                seed="4"
+              />
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 -.12"
+              />
             </filter>
             <clipPath id={id("board")}>
               <rect x="70" y="36" width="320" height="520" rx="6" />
             </clipPath>
           </defs>
-          <rect x="78" y="48" width="312" height="508" rx="6" fill={shade(cloth, -0.28)} style={{ transition: "fill .6s" }} />
+          <rect
+            x="78"
+            y="48"
+            width="312"
+            height="508"
+            rx="6"
+            fill={shade(cloth, -0.28)}
+            style={{ transition: "fill .6s" }}
+          />
           <g clipPath={`url(#${id("board")})`}>
-            <rect x="70" y="36" width="320" height="520" fill={cloth} style={{ transition: "fill .6s" }} />
-            {usePhoto && <image href={coverArt} x="70" y="36" width="320" height="520" preserveAspectRatio="xMidYMid slice" />}
-            <rect x="70" y="36" width="320" height="520" filter={`url(#${id("noise")})`} opacity={usePhoto ? ".12" : ".45"} />
-            {has("gift-wrap") && <rect x="70" y="36" width="320" height="520" fill="#f4efe4" opacity=".28" />}
+            <rect
+              x="70"
+              y="36"
+              width="320"
+              height="520"
+              fill={cloth}
+              style={{ transition: "fill .6s" }}
+            />
+            {usePhoto && (
+              <image
+                href={coverArt}
+                x="70"
+                y="36"
+                width="320"
+                height="520"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            )}
+            <rect
+              x="70"
+              y="36"
+              width="320"
+              height="520"
+              filter={`url(#${id("noise")})`}
+              opacity={usePhoto ? ".12" : ".45"}
+            />
+            {has("gift-wrap") && (
+              <rect
+                x="70"
+                y="36"
+                width="320"
+                height="520"
+                fill="#f4efe4"
+                opacity=".28"
+              />
+            )}
             <g
               key={letters + foil + fontFamily}
               className={motion}
@@ -90,26 +164,69 @@ export default function CustomPreview({
               fill={stops ? `url(#${id("foil")})` : "#2a2a2a"}
             >
               {mono ? (
-                <text x="230" y="310" textAnchor="middle" style={{ fontFamily, fontSize: 54, fontWeight: 400 }}>
+                <text
+                  x="230"
+                  y="310"
+                  textAnchor="middle"
+                  style={{ fontFamily, fontSize: 54, fontWeight: 400 }}
+                >
                   {letters.toUpperCase()}
                 </text>
               ) : (
                 letters && (
-                  <text x={area.x * 4.6} y={area.y * 6} textAnchor={area.align || "middle"} style={{ fontFamily, fontSize: 22, fontWeight: 400 }}>
+                  <text
+                    x={area.x * 4.6}
+                    y={area.y * 6}
+                    textAnchor={area.align || "middle"}
+                    style={{ fontFamily, fontSize: 22, fontWeight: 400 }}
+                  >
                     {letters.toUpperCase()}
                   </text>
                 )
               )}
             </g>
-            <g style={{ opacity: has("band") ? 1 : 0, transition: "opacity .4s" }}>
-              <rect x="362" y="36" width="14" height="520" fill={shade(cloth, -0.35)} />
+            <g
+              style={{
+                opacity: has("band") ? 1 : 0,
+                transition: "opacity .4s",
+              }}
+            >
+              <rect
+                x="362"
+                y="36"
+                width="14"
+                height="520"
+                fill={shade(cloth, -0.35)}
+              />
             </g>
           </g>
-          <g style={{ opacity: has("ribbon") ? 1 : 0, transform: has("ribbon") ? "none" : "translateY(-18px)", transition: `opacity .45s ${EASE}, transform .55s ${EASE}` }}>
-            <path d="M150 540 L166 540 L170 586 L158 576 L146 588 Z" fill={ribbon} />
+          <g
+            style={{
+              opacity: has("ribbon") ? 1 : 0,
+              transform: has("ribbon") ? "none" : "translateY(-18px)",
+              transition: `opacity .45s ${EASE}, transform .55s ${EASE}`,
+            }}
+          >
+            <path
+              d="M150 540 L166 540 L170 586 L158 576 L146 588 Z"
+              fill={ribbon}
+            />
           </g>
-          <g style={{ opacity: has("pen-loop") ? 1 : 0, transform: has("pen-loop") ? "none" : "translateX(16px)", transition: `opacity .4s ${EASE}, transform .55s ${EASE}` }}>
-            <rect x="378" y="250" width="22" height="64" rx="8" fill={shade(cloth, -0.2)} />
+          <g
+            style={{
+              opacity: has("pen-loop") ? 1 : 0,
+              transform: has("pen-loop") ? "none" : "translateX(16px)",
+              transition: `opacity .4s ${EASE}, transform .55s ${EASE}`,
+            }}
+          >
+            <rect
+              x="378"
+              y="250"
+              width="22"
+              height="64"
+              rx="8"
+              fill={shade(cloth, -0.2)}
+            />
           </g>
         </svg>
 
