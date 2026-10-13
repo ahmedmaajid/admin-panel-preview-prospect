@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ADD_ONS, FOIL_COLOURS, FULFILMENT } from "@/config/pricing";
+import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, PROCESSING_TIME } from "@/config/pricing";
 
 const rs = (n) => `LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const addOn = (slug) => ADD_ONS.find((a) => a.slug === slug);
 const COVER = { hardcover: "Hardcover", softcover: "Softcover" };
 const BIND = { spiral: "Spiral bound", hardbound: "Hardbound" };
+const bindingName = (b) => (typeof b === "string" ? BIND[b] || b : b?.name || BIND[b?.binding] || b?.binding || "");
+const bindingNames = (list) => [...new Set((list || []).map(bindingName).filter(Boolean))];
 
 function sectionsFor(product) {
   const layout = product.layouts?.[0];
@@ -20,7 +22,7 @@ function sectionsFor(product) {
     const lines = [
       layout && ["Layout", layout.label],
       product.coverTypes?.length && ["Cover", product.coverTypes.map((c) => COVER[c] || c).join(" or ")],
-      product.bindings?.length && ["Binding", product.bindings.map((b) => BIND[b] || b).join(" or ")],
+      product.bindings?.length && ["Binding", bindingNames(product.bindings).join(" or ")],
       // TODO: inner page options per product (innerPages) once the client confirms them
       product.innerPages?.length && ["Pages", product.innerPages.map((p) => p.label).join(", ")],
       ["Personalisation", `Your name in ${FOIL_COLOURS.join(", ").toLowerCase()} foil`],
@@ -50,12 +52,13 @@ function sectionsFor(product) {
   const details = [];
   if (layout) details.push([layout.label, "Layout"]);
   if (product.coverTypes?.length) details.push([product.coverTypes.map((c) => COVER[c] || c).join(", "), "Cover"]);
-  if (product.bindings?.length) details.push([product.bindings.map((b) => BIND[b] || b).join(" or "), "Binding"]);
+  if (product.bindings?.length) details.push([bindingNames(product.bindings).join(" or "), "Binding"]);
   if (product.innerPages?.length) details.push([product.innerPages.map((p) => p.label).join(", "), "Pages"]);
   (product.specs || []).forEach((s) => s?.label && details.push([s.value, s.label]));
   (product.included || []).forEach((line) => details.push([line, "Included"]));
-  if (product.processingDays) details.push([`About ${product.processingDays} working days`, "Made to order"]);
-  extras.forEach((a) => details.push([rs(a.price), a.name]));
+  details.push([PROCESSING_TIME, "Made to order, processing"]);
+  const shownAddons = product.addons?.length ? product.addons : extras;
+  shownAddons.forEach((a) => details.push([rs(a.price), a.name]));
   if (details.length) {
     sections.push({
       id: "details",
@@ -93,7 +96,12 @@ function sectionsFor(product) {
     title: "Delivery and pickup",
     body: (
       <ul className="grid gap-2">
-        <li>Delivery to all areas, {rs(FULFILMENT.delivery.fee)} flat.</li>
+        {DELIVERY_AREAS.map((area) => (
+          <li key={area.id}>
+            {area.label}: {rs(area.fee)}, {area.time} after dispatch.
+          </li>
+        ))}
+        <li>Processing: {PROCESSING_TIME} before dispatch, as every book is made to order.</li>
         <li>Free pickup, in person or by PickMe Flash.</li>
         {express && <li>Express service from {rs(express.price)}, confirmed on WhatsApp.</li>}
       </ul>

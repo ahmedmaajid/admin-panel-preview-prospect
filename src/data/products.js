@@ -3,6 +3,8 @@
 // Prices are NOT stored here: they come from src/config/pricing.js via `layout`.
 // `category` is a category slug here; in MongoDB it becomes a Category ObjectId.
 
+import { ADD_ONS, LAYOUTS } from "../config/pricing.js";
+
 const coverImage = (file) => `/images/covers/${file}`;
 
 export const products = [
@@ -182,6 +184,16 @@ export const products = [
       { label: "Blank", value: "blank" },
       { label: "Dotted", value: "dotted" },
     ],
+    // TODO: swap these placeholder covers for the client's real notebook cover photos
+    covers: [
+      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
+      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
+      {
+        id: "verdure",
+        name: "Verdure",
+        image: coverImage("verdure-thumb.webp"),
+      },
+    ],
     images: [
       {
         url: "/images/categories/notebooks.webp",
@@ -194,4 +206,121 @@ export const products = [
     isGift: true,
     tags: ["notebook", "personalised"],
   },
+  {
+    slug: "planner-gift-set",
+    name: "Planner gift set",
+    type: "gift-set",
+    category: "gift-sets",
+    layout: "gift-set",
+    layoutLabel: "Weekly planner, pen and gift box",
+    // TODO: placeholder price until the client confirms the gift set price
+    prices: { hardcover: 4500, softcover: 4500 },
+    design: "verdure",
+    shortDescription: "A weekly planner and a pen, boxed and ready to give.",
+    description:
+      "A weekly planner and a matching pen, tucked into a gift box so the hard part of gifting is already done. Choose the cover, the binding and the name in metal foil, and it arrives looking like you planned it weeks ago. The planner keeps a week across two open pages, and the pen means there is no excuse not to start on Monday. Add a greeting card with a note, and all that is left for you is the handing over.",
+    included: ["Weekly planner", "Pen", "Gift box"],
+    // TODO: replace with a real gift set photo when the client supplies one
+    images: [
+      {
+        url: "/images/categories/gift-sets.webp",
+        alt: "Colour Press planner gift set with a weekly planner and pen in a gift box",
+      },
+    ],
+    covers: [
+      {
+        id: "verdure",
+        name: "Verdure",
+        image: coverImage("verdure-thumb.webp"),
+      },
+      // TODO: swap these placeholder covers for the client's real 2027 cover photos
+      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
+      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
+      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
+    ],
+    processingDays: 3,
+    isActive: true,
+    isNew: true,
+    isGift: true,
+    tags: ["gift set", "planner", "pen", "personalised"],
+  },
 ];
+
+const SOLID_COVERS = new Set(["hold", "root"]);
+const COLOUR_SWATCHES = [
+  { id: "forest", name: "Forest", hex: "#243832" },
+  { id: "sand", name: "Sand", hex: "#c4b49a" },
+  { id: "oxblood", name: "Oxblood", hex: "#6e2430" },
+  { id: "navy", name: "Navy", hex: "#1e2a4a" },
+  { id: "ivory", name: "Ivory", hex: "#e7e1d6" },
+  { id: "black", name: "Black", hex: "#1a1a1a" },
+];
+const BINDING_OPTIONS = [
+  { id: "hardcover-hardbound", cover: "hardcover", binding: "hardbound", name: "Hardcover hardbound", note: "A firm cover, sewn in" },
+  { id: "hardcover-spiral", cover: "hardcover", binding: "spiral", name: "Hardcover spiral bound", note: "A firm cover that opens flat" },
+  { id: "softcover-hardbound", cover: "softcover", binding: "hardbound", name: "Softcover hardbound", note: "A light cover, sewn in" },
+  { id: "softcover-spiral", cover: "softcover", binding: "spiral", name: "Softcover spiral bound", note: "A light cover that opens flat" },
+];
+const ADDON_ID = {
+  "book-band": "band",
+  "book-ribbon": "ribbon",
+  "pen-loop": "pen-loop",
+  "gift-wrap": "gift-wrap",
+  "greeting-card": "card",
+  "off-white-pages": "off-white",
+  "custom-foiling": "foiling",
+};
+const PAGE_NOTES = {
+  ruled: "Even lines for notes",
+  blank: "Open pages",
+  dotted: "A light dot grid",
+};
+
+for (const product of products) {
+  product.sku = product.slug;
+  // Only notebooks offer an inner page choice; planner layouts are fixed by the product
+  if (product.type !== "notebook") delete product.innerPages;
+  // The customise panel reads `prices`; take them from pricing.js unless the product sets its own
+  const layout = LAYOUTS.find((l) => l.value === product.layout);
+  if (!product.prices && layout) product.prices = { hardcover: layout.hardcover, softcover: layout.softcover };
+  product.covers = (product.covers ?? []).map((cover) => ({
+    ...cover,
+    allowsColour: SOLID_COVERS.has(cover.id),
+    note: SOLID_COVERS.has(cover.id) ? "Solid colour" : "Pattern",
+  }));
+  product.colours = COLOUR_SWATCHES;
+  product.bindings = BINDING_OPTIONS;
+  const allowed = new Set(product.addonIds || ["book-band", "book-ribbon", "gift-wrap", "off-white-pages", "custom-foiling"]);
+  product.addons = ADD_ONS.filter((item) => allowed.has(item.slug)).map((item) => ({
+    id: ADDON_ID[item.slug] || item.slug,
+    slug: item.slug,
+    name: item.name,
+    price: item.price,
+    message: item.slug === "greeting-card",
+  }));
+  if (!product.specs) {
+    product.specs = [
+      { label: "Size", value: "A5" },
+      { label: "Pages", value: product.type === "notebook" ? "192" : "240" },
+      { label: "Paper", value: "120 gsm" },
+    ];
+  }
+  if (!product.included && product.type === "planner") {
+    product.included = ["Dated or undated planner pages", "Foil name on the cover"];
+  }
+  product.pages = (product.innerPages ?? []).map((page) => ({
+    ...page,
+    id: page.value,
+    name: page.label,
+    note: PAGE_NOTES[page.value] ?? "",
+  }));
+  const coverImage = product.covers?.[0]?.image || product.images?.[0]?.url || "";
+  product.preview = {
+    coverImage,
+    nameArea: { x: 50, y: 78, w: 62, align: "middle" },
+    pageStyle: product.type === "notebook" ? "ruled" : "planner",
+    clothColour: "#243832",
+    ribbonColour: "#B8954A",
+    insideImage: "",
+  };
+}

@@ -80,7 +80,7 @@ export default function ShopMix() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="shop-mix-title"
-          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head"
         >
           <span className="block font-tight font-normal whitespace-nowrap">
             All sorts of lovely things
@@ -105,13 +105,12 @@ export default function ShopMix() {
               type="button"
               onClick={() => choose(item.id)}
               aria-pressed={on}
-              className={`shrink-0 text-[13px] font-medium whitespace-nowrap uppercase transition-colors duration-300 motion-reduce:transition-none ${
+              className={`shrink-0 border-b pb-2 text-[13px] font-medium whitespace-nowrap uppercase transition-colors duration-300 motion-reduce:transition-none ${
                 on
-                  ? "text-[#111] underline decoration-[#111] underline-offset-[6px]"
-                  : "text-[#8A8A85] hover:text-[#111]"
+                  ? "border-[#111] text-[#111]"
+                  : "border-transparent text-[#8a847a] hover:text-[#111]"
               }`}
             >
-              {on ? "— " : ""}
               {item.label}
             </button>
           );

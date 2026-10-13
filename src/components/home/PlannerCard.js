@@ -11,7 +11,7 @@ export default function PlannerCard({ product, year }) {
   const href = `/shop/planners/${product.slug}`;
 
   const add = () =>
-    addToBag({ key: product.slug, title: product.name, opts: `${year} \u00b7 made to order`, price: product.price, img });
+    addToBag({ key: product.slug, title: product.name, opts: `${year}, made to order`, price: product.price, img });
 
   return (
     <article className="group min-w-0">
@@ -43,7 +43,7 @@ export default function PlannerCard({ product, year }) {
       </div>
 
       <Link href={href} className="mt-2.5 block min-w-0">
-        <h3 className="truncate text-[13.5px] leading-snug font-medium tracking-[-0.01em] whitespace-nowrap text-head">{product.name}</h3>
+        <h3 className="truncate text-[13.5px] leading-snug font-normal whitespace-nowrap text-head">{product.name}</h3>
         <p className="mt-1 truncate text-[13.5px] leading-none font-medium whitespace-nowrap tabular-nums text-black">LKR {rupees.format(product.price)}</p>
       </Link>
     </article>

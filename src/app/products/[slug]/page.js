@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductDetail from "@/components/product/ProductDetail";
 import ProductAccordions from "@/components/product/ProductAccordions";
-import { getProductBySlug, getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
+import { getAllProducts, getProductBySlug, getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
+import CollectionCard from "@/components/home/CollectionCard";
 import { productJsonLd } from "@/lib/jsonLd";
 import { site } from "@/lib/site";
 
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }) {
   if (!product) return {};
 
   const url = productHref(product.slug);
-  const title = `Personalised ${product.name.toLowerCase()}`;
+  const title = product.type === "planner" ? `${product.name} 2027` : product.name;
   const description = `${product.description} From LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(product.basePrice)}.`;
   const image = product.images?.[0];
 
@@ -45,15 +47,20 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ProductPage({ params }) {
+async function ProductContent({ params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   const category = PRODUCT_CATEGORIES[product.category];
+  const catalogue = await getAllProducts();
+  const same = catalogue.filter((item) => item.slug !== product.slug && item.category === product.category);
+  const rest = catalogue.filter((item) => item.slug !== product.slug && item.category !== product.category);
+  const related = [...same, ...rest].slice(0, 4);
 
   return (
     <>
+      <Suspense>
       <ProductDetail
         breadcrumb={
           <nav aria-label="Breadcrumb">
@@ -91,6 +98,12 @@ export default async function ProductPage({ params }) {
           covers: product.covers ?? [],
           bindings: product.bindings ?? [],
           innerPages: product.innerPages ?? [],
+          colours: product.colours ?? [],
+          pages: product.pages ?? [],
+          addons: product.addons ?? [],
+          preview: product.preview ?? null,
+          sku: product.sku ?? product.slug,
+          type: product.type,
           prices: {
             hardcover: product.layouts[0]?.hardcoverPrice ?? product.basePrice,
             softcover: product.layouts[0]?.softcoverPrice ?? product.basePrice,
@@ -101,6 +114,19 @@ export default async function ProductPage({ params }) {
       >
         <ProductAccordions product={product} />
       </ProductDetail>
+      </Suspense>
+      {related.length > 0 && (
+        <section aria-label="You may also like" className="mt-16">
+          <h2 className="mb-4 text-[15px] font-normal text-[#111]">You may also like</h2>
+          <div className="flex gap-3 overflow-x-auto md:grid md:grid-cols-4">
+            {related.map((item) => (
+              <div key={item.slug} className="w-[72%] shrink-0 md:w-auto">
+                <CollectionCard product={{ ...item, image: item.images?.[0]?.url || "/images/categories/notebooks.webp" }} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Structured data: Product + Offer, and the breadcrumb trail */}
       <script
@@ -110,5 +136,15 @@ export default async function ProductPage({ params }) {
         }}
       />
     </>
+  );
+}
+
+// The slug is read inside Suspense, so navigations get an instant shell.
+// Every catalogue slug is still prerendered by generateStaticParams.
+export default function ProductPage({ params }) {
+  return (
+    <Suspense fallback={<div className="min-h-[80vh]" aria-hidden="true" />}>
+      <ProductContent params={params} />
+    </Suspense>
   );
 }

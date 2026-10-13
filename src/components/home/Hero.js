@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import ScrollCue from "@/components/home/ScrollCue";
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
@@ -75,7 +75,7 @@ export default function Hero() {
 
         {/* Small nav row inside the photo */}
         <div className="flex animate-rise items-center justify-between gap-5 font-montreal text-[14px] leading-none font-medium [animation-delay:0.3s]">
-          <Link href="/" className="text-[14px] tracking-[-0.02em] text-[#fff]">
+          <Link href="/" className="text-[14px] text-[#fff]">
             Colour Press
           </Link>
           <nav
@@ -113,13 +113,13 @@ export default function Hero() {
           <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
             <Link
               href="/shop/planners"
-              className="inline-flex items-center rounded-full bg-cream px-4 py-[3px] text-[13px] font-medium text-head"
+              className="inline-flex items-center rounded-full bg-cream px-4 py-[3px] text-[13px] font-normal text-head"
             >
               Choose your planner
             </Link>
             <Link
               href="/shop/customised"
-              className="inline-flex items-center rounded-full border border-white/70 px-4 py-[3px] text-[13px] font-regular text-white"
+              className="inline-flex items-center rounded-full border border-white/70 px-4 py-[3px] text-[13px] font-normal text-white"
             >
               Upload your own design
             </Link>
@@ -136,7 +136,7 @@ export default function Hero() {
               </span>
             </span>
           </h1> */}
-          <div className="mt-[clamp(10px,1.2vw,16px)] hidden animate-rise justify-between gap-4 text-[11px] leading-[1.3] tracking-[0.005em] text-cream/82 [animation-delay:1.05s] md:flex">
+          <div className="mt-[clamp(10px,1.2vw,16px)] hidden animate-rise justify-between gap-4 text-[11px] leading-[1.3] text-cream/82 [animation-delay:1.05s] md:flex">
             <span>Â© 2026 Colour Press Stationery</span>
             <a href="#about">Scroll down</a>
           </div>

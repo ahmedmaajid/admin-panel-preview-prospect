@@ -19,7 +19,9 @@ export function addToBag(item) {
 
 // Check out this item on its own. The saved bag is left as it is.
 export function buyNow(item) {
-  window.dispatchEvent(new CustomEvent(BUY_NOW_EVENT, { detail: item }));
+  const line = { ...item, qty: item.qty > 0 ? item.qty : 1 };
+  sessionStorage.setItem("cp-buy-now", JSON.stringify([line]));
+  window.location.assign("/checkout?buy=1");
 }
 
 export function BagCount({ className = "" }) {

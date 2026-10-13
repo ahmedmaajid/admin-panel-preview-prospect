@@ -1,11 +1,13 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ADD_BAG_EVENT, BAG_COUNT_EVENT, BUY_NOW_EVENT, OPEN_BAG_EVENT } from "./bag";
 
-const DELIVERY = 450;
+import { calcLineTotal, DELIVERY_AREAS } from "@/config/pricing";
+import { site } from "@/lib/site";
 
 const money = new Intl.NumberFormat("en-LK", {
   style: "currency",
@@ -35,37 +37,49 @@ const emptyShops = [
   },
 ];
 
+// The saved bag lives in localStorage, which the server cannot read. Until React has
+// hydrated, render the bag as empty so the server HTML and the first client render match.
+const noopSubscribe = () => () => {};
+
 // Right-hand bag drawer from the Colour Press concept homepage.
 export default function CartDrawer() {
   const titleId = useId();
+  const router = useRouter();
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const notesRef = useRef(null);
   const lastFocus = useRef(null);
 
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem("cp-bag") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
   const [buyNow, setBuyNow] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState("");
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const savedItems = hydrated ? items : [];
 
-  const lines = buyNow ?? items;
-  const qty = items.reduce((sum, item) => sum + item.qty, 0);
-  const subtotal = lines.reduce((sum, item) => sum + item.qty * item.price, 0);
-  const total = lines.length ? subtotal + DELIVERY : 0;
+  const lines = buyNow ?? savedItems;
+  const qty = savedItems.reduce((sum, item) => sum + item.qty, 0);
+  const subtotal = lines.reduce((sum, item) => sum + calcLineTotal(item), 0);  // Delivery depends on the address, so it is added at checkout. The bag shows the lowest fee.
+  const deliveryFrom = Math.min(...DELIVERY_AREAS.map((a) => a.fee));
+  const total = subtotal;
   const empty = lines.length === 0;
 
-  // Load the saved bag once, then save it whenever it changes (survives refresh)
   const loaded = useRef(false);
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("cp-bag") || "[]");
-      if (Array.isArray(saved)) setItems(saved);
-    } catch {}
-    loaded.current = true;
-  }, []);
-  useEffect(() => {
-    if (loaded.current) localStorage.setItem("cp-bag", JSON.stringify(items));
+    if (!loaded.current) {
+      loaded.current = true;
+      return;
+    }
+    localStorage.setItem("cp-bag", JSON.stringify(items));
   }, [items]);
 
   useEffect(() => {
@@ -82,9 +96,10 @@ export default function CartDrawer() {
       if (!item?.key) return;
       setBuyNow(null);
       setItems((current) => {
+        const add = item.qty > 0 ? item.qty : 1;
         const existing = current.find((row) => row.key === item.key);
-        if (!existing) return [...current, { ...item, qty: 1 }];
-        return current.map((row) => (row.key === item.key ? { ...row, qty: row.qty + 1 } : row));
+        if (!existing) return [...current, { ...item, qty: add }];
+        return current.map((row) => (row.key === item.key ? { ...row, qty: row.qty + add } : row));
       });
     };
     const onBuy = (event) => {
@@ -93,10 +108,15 @@ export default function CartDrawer() {
       setBuyNow([{ ...item, qty: item.qty > 0 ? item.qty : 1 }]);
       setOpen(true);
     };
+    const onSync = (event) => {
+      if (Array.isArray(event.detail)) setItems(event.detail);
+    };
+    window.addEventListener("bag:sync", onSync);
     window.addEventListener(OPEN_BAG_EVENT, onOpen);
     window.addEventListener(ADD_BAG_EVENT, onAdd);
     window.addEventListener(BUY_NOW_EVENT, onBuy);
     return () => {
+      window.removeEventListener("bag:sync", onSync);
       window.removeEventListener(OPEN_BAG_EVENT, onOpen);
       window.removeEventListener(ADD_BAG_EVENT, onAdd);
       window.removeEventListener(BUY_NOW_EVENT, onBuy);
@@ -170,8 +190,9 @@ export default function CartDrawer() {
 
   const message = [
     "Hi Colour Press, I'd like to order:",
-    ...lines.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(item.price * item.qty)}`),
-    `Total: ${rs(total)} incl. delivery`,
+    ...lines.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(calcLineTotal(item))}`),
+    `Subtotal: ${rs(total)}`,
+    "Delivery: fee to be confirmed for my address",
     notes.trim() ? `Notes: ${notes.trim()}` : "",
   ]
     .filter(Boolean)
@@ -205,7 +226,7 @@ export default function CartDrawer() {
         }`}
       >
         <header className="flex items-center justify-between border-b border-hair px-6 py-5">
-          <h2 id={titleId} className="text-[18px] font-medium tracking-[-0.02em]">
+          <h2 id={titleId} className="text-[18px] font-medium">
             {buyNow ? "Checkout" : "Your Cart"}
           </h2>
           <button
@@ -227,7 +248,7 @@ export default function CartDrawer() {
             <div className="pt-8">
               <p className="text-[15px] text-mid">Your cart is empty.</p>
               <div className="mt-8 bg-tint p-4">
-                <p className="text-[16px] font-medium tracking-[-0.02em] text-ink">Explore Our Collections</p>
+                <p className="text-[16px] font-medium text-ink">Explore Our Collections</p>
                 <ul className="mt-4 grid grid-cols-2 gap-3">
                   {emptyShops.map((shop) => (
                     <li key={shop.href}>
@@ -235,7 +256,7 @@ export default function CartDrawer() {
                         <span className="relative block aspect-[4/5] overflow-hidden bg-bg">
                           <Image src={shop.src} alt={shop.alt} fill sizes="180px" className="object-cover" />
                         </span>
-                        <span className="mt-2.5 block text-[12px] font-medium tracking-[0.04em] text-ink uppercase">
+                        <span className="mt-2.5 block text-[12px] font-medium text-ink uppercase">
                           {shop.label}
                         </span>
                       </Link>
@@ -246,7 +267,7 @@ export default function CartDrawer() {
               <Link
                 href="/shop"
                 onClick={() => setOpen(false)}
-                className="mt-6 flex w-full items-center justify-center bg-head px-6 py-3.5 text-[13px] font-medium tracking-[0.08em] text-cream uppercase"
+                className="mt-6 flex w-full items-center justify-center bg-head px-6 py-3.5 text-[13px] font-medium text-cream uppercase"
               >
                 Continue shopping
               </Link>
@@ -264,7 +285,7 @@ export default function CartDrawer() {
                     </div>
                     <div>
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[15px] font-medium tracking-[-0.015em]">{item.title}</p>
+                        <p className="text-[15px] font-medium">{item.title}</p>
                         <p className="text-[14.5px] whitespace-nowrap tabular-nums">{rs(item.price * item.qty)}</p>
                       </div>
                       <p className="mt-1 text-[13px] leading-normal text-subtle">{item.opts}</p>
@@ -355,15 +376,14 @@ export default function CartDrawer() {
         </div>
 
         {!empty && (
-          <footer className="px-6 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(42,36,32,0.06)]">
+          <div className="px-6 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(42,36,32,0.06)]">
             <dl>
               <div className="flex justify-between py-[3px] text-[14px] text-mid">
                 <dt>Subtotal</dt>
                 <dd className="tabular-nums">{rs(subtotal)}</dd>
               </div>
               <div className="flex justify-between py-[3px] text-[14px] text-mid">
-                <dt>Delivery</dt>
-                <dd className="tabular-nums">{rs(DELIVERY)}</dd>
+                <dt>Delivery {rs(deliveryFrom)}. Pickup is free.</dt>
               </div>
               <div className="flex justify-between pt-2 text-[16px] font-medium text-ink">
                 <dt>Total</dt>
@@ -372,13 +392,18 @@ export default function CartDrawer() {
             </dl>
             <button
               type="button"
-              className="mt-4 flex w-full items-center justify-center rounded-full bg-taupe px-[26px] py-[15px] text-[15px] font-medium tracking-[-0.005em] text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-taupe-dark active:scale-[0.98]"
+              onClick={() => {
+                if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines));
+                setOpen(false);
+                router.push(buyNow ? "/checkout?buy=1" : "/checkout");
+              }}
+              className="mt-4 flex w-full items-center justify-center rounded-full bg-taupe px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-taupe-dark active:scale-[0.98]"
             >
               Checkout
             </button>
             <a
-              className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[15px] text-[15px] font-medium tracking-[-0.005em] text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
-              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+              className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[6px] text-[14px] font-medium text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
+              href={`https://wa.me/${(site.contact.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -394,7 +419,7 @@ export default function CartDrawer() {
               </svg>
               Secure card payments via PayHere
             </p>
-          </footer>
+          </div>
         )}
       </aside>
     </div>

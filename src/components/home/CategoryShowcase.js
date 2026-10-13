@@ -115,7 +115,7 @@ export default function CategoryShowcase() {
     >
       <h2
         id="corporate-title"
-        className="mb-8 min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head md:mb-12"
+        className="mb-8 min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head md:mb-12"
       >
         <span className="block font-tight font-normal">
           Everything we make,
@@ -188,19 +188,9 @@ export default function CategoryShowcase() {
                   className={`inline-flex items-baseline text-left transition-colors duration-500 ease-smooth motion-reduce:transition-none ${
                     i === active
                       ? "text-black"
-                      : "text-[#8A8A85] hover:text-[#111]"
+                      : "text-mid hover:text-[#111]"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`inline-block overflow-hidden align-baseline transition-[width,opacity,margin] duration-500 ease-smooth motion-reduce:transition-none ${
-                      i === active
-                        ? "mr-[0.28em] w-[0.7em] opacity-100"
-                        : "mr-0 w-0 opacity-0"
-                    }`}
-                  >
-                    &mdash;
-                  </span>
                   {item.name}
                 </button>
               </li>

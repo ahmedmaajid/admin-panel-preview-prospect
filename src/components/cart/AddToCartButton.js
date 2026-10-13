@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { addToBag } from "./bag";
@@ -17,7 +17,7 @@ export default function AddToCartButton({ item, className = "" }) {
     <button
       type="button"
       onClick={add}
-      aria-label={`Add ${item.title} to cart`}
+      aria-label={`Add to cart: ${item.title}`}
       className={`inline-flex items-center gap-2 text-[13.5px] font-medium text-ink transition-opacity hover:opacity-60 ${className}`}
     >
       <svg viewBox="0 0 24 24" className="size-[17px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

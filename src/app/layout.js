@@ -25,21 +25,21 @@ const parisienne = localFont({
   display: "swap",
 });
 
+// Self-hosted (latin subset) instead of a render-blocking Google Fonts @import
+const interTight = localFont({
+  src: "./fonts/InterTight-Variable.woff2",
+  weight: "400 500",
+  style: "normal",
+  variable: "--font-inter-tight",
+  display: "swap",
+  preload: false,
+});
+
 const montreal = localFont({
+  // Only the weights the site uses (no bold or semibold), as woff2
   src: [
-    { path: "./fonts/PPNeueMontreal-Hairline.otf", weight: "100", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-HairlineItalic.otf", weight: "100", style: "italic" },
-    { path: "./fonts/PPNeueMontreal-Light.otf", weight: "300", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-LightItalic.otf", weight: "300", style: "italic" },
-    { path: "./fonts/PPNeueMontreal-Regular.otf", weight: "400", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-Italic.otf", weight: "400", style: "italic" },
-    { path: "./fonts/PPNeueMontreal-Medium.otf", weight: "500", style: "normal" },
-    { path: "./fonts/PPNeueMontrealText-BookItalic.otf", weight: "500", style: "italic" },
-    { path: "./fonts/PPNeueMontreal-Semibold.otf", weight: "600", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-SemiboldItalic.otf", weight: "600", style: "italic" },
-    { path: "./fonts/PPNeueMontreal-Bold.otf", weight: "700", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-Extrabold.otf", weight: "800", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-ExtraboldItalic.otf", weight: "800", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-Medium.woff2", weight: "500", style: "normal" },
   ],
   variable: "--font-pp-montreal",
   display: "swap",
@@ -121,14 +121,15 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable}`}
+      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable}`}
       suppressHydrationWarning
     >
       <head>
-        {/* Marks that JS is on, so scroll-reveal content can start hidden */}
-        <script
+        {/* Marks that JS is on, so scroll-reveal content can start hidden.
+            A template is used so React does not treat this as a component script. */}
+        <template
           dangerouslySetInnerHTML={{
-            __html: "document.documentElement.classList.add('js')",
+            __html: "<script>document.documentElement.classList.add('js')</script>",
           }}
         />
       </head>

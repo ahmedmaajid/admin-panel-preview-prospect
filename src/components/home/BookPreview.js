@@ -22,7 +22,7 @@ export const FOILS = [
 
 // Name styles. The client will supply 2-3 real fonts; these are stand-ins.
 export const FONT_STYLES = {
-  Classic: { family: '"Inter Tight", ui-sans-serif, system-ui, sans-serif', upper: true },
+  Classic: { family: 'var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui, sans-serif', upper: true },
   Script: { family: "var(--font-parisienne), cursive", upper: false, scale: 1.5 },
   Modern: { family: "var(--font-switzer), ui-sans-serif, system-ui, sans-serif", upper: true },
 };

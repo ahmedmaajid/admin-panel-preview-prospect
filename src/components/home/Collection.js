@@ -28,7 +28,7 @@ export default async function Collection() {
       <div className="reveal flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="collection-title"
-          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head"
         >
           <span className="block font-tight font-normal whitespace-nowrap">
             The {year} planners

@@ -18,7 +18,7 @@ const slides = [
     tab: "Our Story",
     title: "Our Story",
     text: "Colour Press began with a slightly stubborn idea: the things you write on every day should feel as good as the thoughts you put in them. So we make planners, notebooks and gift sets with proper paper, honest binding and covers you will happily leave out on the desk. Mostly for you, occasionally for show.",
-    cta: { href: "/about", label: "Read more" },
+    cta: { href: "/about", label: "Read our story" },
     image: "/images/corporate/bulk-pricing.webp",
     video: "https://res.cloudinary.com/drfbnlxpf/video/upload/v1791880510/SnapReels.Net_AQNEJM1iJcuIFoUsc1OrIrBIhBlTXdvkZ9NQDyuOCkRALFfAczT9AwbZ9mdwbSvP1B-BauLbp4ZMlSgAVOaqPxS5jDua9VlGVEg1CWo_jaeluk.mp4",
     alt: "Stack of linen bound notebooks in warm colours",
@@ -113,7 +113,7 @@ function Tab({ slide, active, onClick, mobile }) {
       onClick={onClick}
       aria-current={active ? "true" : undefined}
       className={`relative flex items-center font-montreal text-[12px] leading-[12px] font-medium whitespace-nowrap text-head transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
-        active ? "opacity-100" : "opacity-50"
+        active ? "opacity-100" : "opacity-75"
       } ${mobile ? (active ? "pl-[27px]" : "pl-0") : "gap-16"}`}
     >
       <span

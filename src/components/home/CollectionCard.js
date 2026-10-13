@@ -3,7 +3,10 @@ import Link from "next/link";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 import { productHref, productHrefForLayout } from "@/lib/products";
 
-const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rupees = new Intl.NumberFormat("en-LK", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export default function CollectionCard({ product }) {
   const { slug, name, shortDescription, basePrice, image, layout } = product;
@@ -23,8 +26,10 @@ export default function CollectionCard({ product }) {
         </div>
 
         <div className="mt-auto px-4 pt-4 md:px-5">
-          <h3 className="w-fit max-w-[16rem] text-[15px] leading-[1.25] font-normal whitespace-normal text-[#111] md:text-[16px]">{name}</h3>
-          <p className="mt-1.5 line-clamp-2 max-w-[18rem] text-[11px] leading-[1.45] font-normal uppercase text-[#8A8A85] md:text-[12px]">
+          <h3 className="w-fit max-w-[16rem] text-[15px] leading-[1.25] font-normal whitespace-normal text-[#111] md:text-[16px]">
+            {name}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 max-w-[18rem]   text-[11px] leading-[1.45] font-medium font-montreal uppercase text-mid md:text-[12px]">
             {shortDescription}
           </p>
         </div>

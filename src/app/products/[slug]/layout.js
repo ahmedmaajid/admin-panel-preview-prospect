@@ -4,7 +4,7 @@ import Container from "@/components/ui/Container";
 export default function ProductLayout({ children }) {
   return (
     <main id="main" className="pt-[104px] pb-[clamp(96px,10vw,160px)] font-montreal">
-      <Container>{children}</Container>
+      <Container className="max-md:!px-3">{children}</Container>
     </main>
   );
 }

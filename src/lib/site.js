@@ -14,28 +14,24 @@ export const site = {
     "2027 Year Planners, made around your year. Choose your layout, cover and name.",
   locale: "en_LK",
   ogImage: "/og.jpg",
-  logo: "/images/logo/logo-colour.png",
+  logo: "/images/logo/logo-dark.png",
   keywords: [
     "personalised planners Sri Lanka",
-    "gratitude journal Sri Lanka",
-    "personalised notebooks Colombo",
+    "personalised notebooks Sri Lanka",
     "custom diary Sri Lanka",
-    "wedding planner book Sri Lanka",
     "foil name notebook",
-    "stationery Colombo",
+    "stationery Sri Lanka",
     "personalised gifts Sri Lanka",
     "Colour Press Stationery",
   ],
   social: {
     instagram: "https://www.instagram.com/colourpress_stationery/",
   },
-  // TODO: placeholder contact details, replace with the client's real address, phone and email
   contact: {
-    address: "[Studio address line 1]\n[Postcode, City]",
-    phone: "[+94 00 000 0000]",
+    address: "",
+    phone: "+94 77 878 7000",
     email: "hello@colourpress.lk",
-    // TODO: client WhatsApp number in international format, digits only (e.g. 94771234567)
-    whatsapp: "",
+    whatsapp: "94778787000",
   },
   collectionYear: 2027,
 };

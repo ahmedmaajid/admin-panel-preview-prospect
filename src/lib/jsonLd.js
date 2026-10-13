@@ -18,7 +18,6 @@ export function homeJsonLd() {
         description: site.description,
         address: {
           "@type": "PostalAddress",
-          addressLocality: "Colombo",
           addressCountry: "LK",
         },
         sameAs: [site.social.instagram],

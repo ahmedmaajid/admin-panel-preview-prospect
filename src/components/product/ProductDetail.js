@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import BookPreview, { COLOURS } from "@/components/home/BookPreview";
+import BookPreview from "@/components/home/BookPreview";
+import { orderText } from "@/lib/orderText";
 import { addToBag, buyNow, openBag } from "@/components/cart/bag";
-import { ADD_ONS, BINDINGS, FOIL_COLOURS, FULFILMENT } from "@/config/pricing";
+import CustomisePanel from "@/components/product/CustomisePanel";
+import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
+import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME } from "@/config/pricing";
 import { site } from "@/lib/site";
 
 const rupees = new Intl.NumberFormat("en-LK", {
@@ -116,11 +118,13 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     ? product.coverTypes
     : ["hardcover"];
   const coverDesigns = product.covers ?? [];
-  const bindings = (
-    product.bindings?.length ? product.bindings : BINDINGS.map((b) => b.value)
-  )
-    .slice()
-    .sort((a, b) => (a === "hardbound" ? -1 : b === "hardbound" ? 1 : 0));
+  const bindings = [
+    ...new Set(
+      (product.bindings?.length ? product.bindings : BINDINGS.map((b) => b.value)).map((b) =>
+        typeof b === "string" ? b : b.binding,
+      ),
+    ),
+  ].sort((a, b) => (a === "hardbound" ? -1 : b === "hardbound" ? 1 : 0));
   const pages = product.innerPages ?? [];
   const layouts = product.layouts?.length
     ? product.layouts
@@ -141,10 +145,19 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   );
   const [innerPage, setInnerPage] = useState(pages[0]?.value ?? "");
   const [layoutValue, setLayoutValue] = useState(layouts[0].value);
-  const [colour, setColour] = useState(COLOURS[0].id);
+  const colourList = product.colours?.length ? product.colours : [];
+  const [colour, setColour] = useState(colourList[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [shown, setShown] = useState(0);
   const [ownDesign, setOwnDesign] = useState("");
+  const [feesOpen, setFeesOpen] = useState(false);
+  // Personalisation and add-ons chosen in the customise panel, for the WhatsApp message
+  const [custom, setCustom] = useState(null);
+  useEffect(() => {
+    const onChange = (event) => setCustom(event.detail ?? null);
+    window.addEventListener("customise:change", onChange);
+    return () => window.removeEventListener("customise:change", onChange);
+  }, []);
   const [coin, setCoin] = useState(null);
   const [variantsOpen, setVariantsOpen] = useState(false);
   const [barOn, setBarOn] = useState(false);
@@ -167,20 +180,23 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     layout[`${cover}Price`] ??
     product.prices[cover] ??
     product.prices.hardcover;
+  const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
     const delta = nextPrice - price;
     if (delta <= 0) return;
-    const id = Date.now();
+    const id = coinSeq.current + 1;
+    coinSeq.current = id;
     setCoin({ id, amount: delta, target });
     setTimeout(
       () => setCoin((current) => (current?.id === id ? null : current)),
       1200,
     );
   };
-  const colourName = COLOURS.find((c) => c.id === colour)?.name ?? "";
   const pageLabel = pages.find((p) => p.value === innerPage)?.label;
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
+  const allowsColour = Boolean(chosenCover?.allowsColour);
+  const colourName = allowsColour ? colourList.find((c) => c.id === colour)?.name ?? "" : "";
   const opts = [
     layouts.length > 1 ? layout.label : null,
     ownDesign ? `Own design: ${ownDesign}` : chosenCover?.name,
@@ -194,7 +210,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const line = product.description || product.shortDescription;
 
   const lineItem = () => ({
-    key: `${product.slug}-${layout.value}-${ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${innerPage || "pages"}-${colour}`,
+    key: `${product.slug}-${layout.value}-${ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${innerPage || "pages"}-${allowsColour ? colour : ""}`,
     title: product.name,
     opts,
     price,
@@ -208,9 +224,19 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   // This product only. The saved bag is not changed.
   const purchaseNow = () => buyNow({ ...lineItem(), qty });
 
-  // TODO: set site.contact.whatsapp to the client's number; until then wa.me lets the customer pick a chat
   const waNumber = (site.contact?.whatsapp ?? "").replace(/\D/g, "");
-  const waText = `Hi Colour Press, I'd like to order ${qty} x ${product.name} (${opts}), ${rs(price)} each.\n${new URL(`/products/${product.slug}`, site.url)}`;
+  const waText = orderText({
+    name: product.name,
+    sku: product.sku || product.slug,
+    qty,
+    cover: ownDesign || chosenCover?.name,
+    binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}`,
+    colour: colourName,
+    pages: pageLabel,
+    personalisation: custom?.personalisation || "None",
+    addons: custom?.addons || "None",
+    total: (price + (custom?.extras || 0)) * qty,
+  });
   const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
 
   // Gallery: live cover, inside view, then catalogue images
@@ -294,7 +320,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
             : "pointer-events-none -translate-y-full opacity-0"
         }`}
       >
-        <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-[calc(var(--spacing-inset)+var(--spacing-fp))] sm:h-[76px] sm:gap-5">
+        <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-3 sm:h-[76px] sm:gap-5 md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
           <span className="relative grid size-10 shrink-0 place-items-center sm:size-12">
             <BookPreview {...preview} className="w-[80%]" />
           </span>
@@ -331,7 +357,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
             onClick={purchaseNow}
             className="inline-flex h-10 shrink-0 items-center gap-2 bg-head px-3 text-[13px] font-medium whitespace-nowrap text-cream tabular-nums transition-colors duration-300 hover:bg-ink sm:h-11 sm:px-4 sm:text-[14px]"
           >
-            <span className="hidden sm:inline">{rs(price)} — </span>Purchase now
+            <span className="hidden sm:inline">{rs(price)} </span>Purchase now
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
           </button>
         </div>
@@ -344,13 +370,13 @@ export default function ProductDetail({ product, breadcrumb, children }) {
           <div className="order-1 min-w-0 lg:order-none">
             <h1
               id="product-title"
-              className="text-[24px] leading-[1.2] font-normal tracking-tight"
+              className="text-[24px] leading-[1.2] font-normal"
               style={{ color: "#333333" }}
             >
               {product.name}
             </h1>
             <p
-              className="mt-1 text-[24px] font-normal tracking-tight lg:mt-2"
+              className="mt-1 text-[24px] font-normal lg:mt-2"
               style={{ color: "#333333" }}
               aria-live="polite"
             >
@@ -588,7 +614,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 </span>
               </legend>
               <div className="flex flex-wrap gap-3">
-                {COLOURS.map((c) => (
+                {colourList.map((c) => (
                   <label key={c.id} className="relative cursor-pointer">
                     <input
                       type="radio"
@@ -601,7 +627,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                     <span className="sr-only">{c.name}</span>
                     <span
                       aria-hidden="true"
-                      className={`block size-8 rounded-full ${colour === c.id ? "ring-2 ring-[#111] ring-offset-2 ring-offset-bg" : ""}`}
+                      className={`block size-8 rounded-none ${colour === c.id ? "ring-2 ring-[#111] ring-offset-2 ring-offset-bg" : ""}`}
                       style={{ background: c.hex }}
                     />
                   </label>
@@ -615,7 +641,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
 
             <div className="mt-6 flex items-center gap-4">
               <span className="text-[12px] font-normal text-mid">Quantity</span>
-              <div className="flex h-8 w-32 rounded-full items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head">
+              <div className="flex h-8 w-32 rounded-none items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
@@ -637,38 +663,61 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 </button>
               </div>
             </div>
+            {qty >= 10 && (
+              <a href={waHref} className="mt-3 block text-[13px] font-normal text-[#111] underline">
+                Buying 10 or more? Contact us for bulk pricing
+              </a>
+            )}
 
             <div ref={ctaRef} className="mt-5 grid gap-2.5">
               <button
                 type="button"
                 onClick={addToCart}
-                className="flex h-9 w-full items-center justify-center rounded-full bg-head px-4 text-[13px] font-medium text-cream transition-colors duration-300 hover:bg-ink"
+                className="flex h-9 w-full items-center justify-center rounded-full bg-head px-3 text-[13px] font-normal text-cream transition-colors duration-300 hover:bg-ink"
               >
                 Add to cart
               </button>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={sideCta}
+                  className={`${sideCta} px-2`}
                 >
                   <WhatsAppLogo />
-                  Order on WhatsApp
+                  <span>Order on WhatsApp</span>
                 </a>
-                {/* TODO: /customise/[slug] page is not built yet */}
-                <Link href={`/customise/${product.slug}`} className={sideCta}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.get("customise") !== "1") {
+                      url.searchParams.set("customise", "1");
+                      window.history.pushState(null, "", url);
+                    }
+                    window.dispatchEvent(new Event("customise:open"));
+                  }}
+                  className={`${sideCta} px-2`}
+                >
                   <CustomiseMark />
-                  Customise this
-                </Link>
+                  <span>Customise this</span>
+                </button>
               </div>
             </div>
 
             {/* Info band, like Aesop's promotion strip */}
-            <p className="mt-3 bg-[#EBE8DC] px-4 py-3 text-[13px] leading-[1.5] font-normal text-head">
-              Delivery to all areas, {rs(FULFILMENT.delivery.fee)} flat. Free
-              pickup, in person or by PickMe Flash.
-            </p>
+            <div className="mt-3 bg-[#EBE8DC] px-4 py-3 text-[13px] leading-[1.5] font-normal text-head">
+              <p>Delivery from {rs(DELIVERY_FROM)}. Processing: {PROCESSING_TIME}.</p>
+              <button
+                type="button"
+                onClick={() => setFeesOpen(true)}
+                aria-haspopup="dialog"
+                className="mt-1 text-[13px] font-normal text-head underline underline-offset-2"
+              >
+                Delivery fees
+              </button>
+            </div>
+            <DeliveryFeesDialog open={feesOpen} onClose={() => setFeesOpen(false)} />
 
             {/* Detail row with a small image, like Aesop's sample service row */}
             <div className="mt-8 flex gap-4">
@@ -706,14 +755,13 @@ export default function ProductDetail({ product, breadcrumb, children }) {
           </div>
           <div
             className="mt-3 flex gap-3 overflow-x-auto py-1 [scrollbar-width:none] w-full items-center justify-center"
-            role="list"
+            role="group"
             aria-label="Choose an image"
           >
             {gallery.map((g, i) => (
               <button
                 key={g.key}
                 type="button"
-                role="listitem"
                 aria-label={`Show ${g.label.toLowerCase()}`}
                 aria-current={i === shown}
                 onClick={() => setShown(i)}
@@ -731,9 +779,21 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       </div>
 
       {/* Tabbed details, full width under a hairline */}
-      <div className="mt-[clamp(56px,7vw,96px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] border-t border-[#D6D2C4] px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-[clamp(32px,4vw,56px)]">
+      <div className="mt-[clamp(56px,7vw,96px)] -mx-3 border-t border-[#D6D2C4] px-3 pt-[clamp(32px,4vw,56px)] md:mx-[calc((var(--spacing-inset)+var(--spacing-fp))*-1)] md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
         {children}
       </div>
+      <CustomisePanel
+        product={product}
+        qty={qty}
+        selection={{ coverId, colourId: allowsColour ? colour : "", cover, binding, innerPage, price }}
+        onSelect={(next) => {
+          if (next.coverId) setCoverId(next.coverId);
+          if (next.colourId) setColour(next.colourId);
+          if (next.cover) setCover(next.cover);
+          if (next.binding) setBinding(next.binding);
+        }}
+        onPageChange={setInnerPage}
+      />
     </>
   );
 }

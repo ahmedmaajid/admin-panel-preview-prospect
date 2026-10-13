@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { mainNav, howToOrder, site } from "@/lib/site";
 
 const heading = "text-[15px] font-normal text-[#111]";
 const quiet = "text-[13px] font-normal leading-[1.55] text-[#6f6b64]";
-const colLabel = "mb-4 text-[11px] font-normal uppercase text-[#8a857e]";
+const colLabel = "mb-4 text-[11px] font-normal uppercase text-mid";
 const item = "text-[14px] font-normal leading-[1.7] text-[#111] transition-opacity hover:opacity-60";
 
 const support = [
@@ -13,22 +16,29 @@ const support = [
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/checkout")) return null;
+
   return (
     <footer className="bg-[#f3f1ec] px-pad pt-16 pb-8 font-sans text-[#111]">
       <div className="grid gap-12 md:grid-cols-[minmax(0,1.4fr)_auto_auto] md:gap-x-20">
         <div>
           <p className={heading}>Customer Service</p>
-          <a href={`mailto:${site.contact.email}`} className={`mt-2 block ${quiet} hover:text-[#111]`}>
+          <a href={`mailto:${site.contact.email}`} className={`mt-2 block py-1.5 ${quiet} hover:text-[#111]`}>
             {site.contact.email}
           </a>
-          <a href={`tel:${site.contact.phone.replace(/[^+\d]/g, "")}`} className={`block ${quiet} hover:text-[#111]`}>
-            {site.contact.phone}
-          </a>
+          {site.contact.phone && !site.contact.phone.includes("[") && (
+            <a href={`tel:${site.contact.phone.replace(/[^\d+]/g, "")}`} className={`block py-1.5 ${quiet} hover:text-[#111]`}>
+              {site.contact.phone}
+            </a>
+          )}
 
-          <div className="mt-6 border-t border-[#ddd8d0] pt-6">
-            <p className={heading}>Our office</p>
-            <p className={`mt-2 whitespace-pre-line ${quiet}`}>{site.contact.address}</p>
-          </div>
+          {site.contact.address && !site.contact.address.includes("[") && (
+            <div className="mt-6 border-t border-[#ddd8d0] pt-6">
+              <p className={heading}>Our office</p>
+              <p className={`mt-2 whitespace-pre-line ${quiet}`}>{site.contact.address}</p>
+            </div>
+          )}
 
           <div className="mt-6 border-t border-[#ddd8d0] pt-6">
             <a

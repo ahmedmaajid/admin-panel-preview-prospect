@@ -9,15 +9,18 @@ import { LAYOUTS } from "@/config/pricing";
 export const PRODUCT_CATEGORIES = {
   planners: { label: "Planners", href: "/shop/planners" },
   notebooks: { label: "Notebooks", href: "/shop/notebooks" },
+  "gift-sets": { label: "Gift Sets", href: "/shop/gift-sets" },
 };
 
 // Add the Product-model price fields from pricing.js (never hard-coded)
 function withPricing(product) {
   const layout = LAYOUTS.find((l) => l.value === product.layout);
-  const layouts = layout
-    ? [{ label: layout.label, value: layout.value, hardcoverPrice: layout.hardcover, softcoverPrice: layout.softcover }]
+  const hardcover = product.prices?.hardcover ?? layout?.hardcover ?? null;
+  const softcover = product.prices?.softcover ?? layout?.softcover ?? null;
+  const layouts = hardcover != null || softcover != null
+    ? [{ label: layout?.label || product.name, value: layout?.value || product.layout || "default", hardcoverPrice: hardcover, softcoverPrice: softcover }]
     : [];
-  const prices = layouts.flatMap((l) => [l.hardcoverPrice, l.softcoverPrice]).filter((n) => n != null);
+  const prices = [hardcover, softcover].filter((n) => n != null);
   return {
     coverTypes: ["hardcover", "softcover"],
     bindings: ["spiral", "hardbound"],

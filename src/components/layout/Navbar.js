@@ -22,6 +22,7 @@ import { mainNav, howToOrder, site } from "@/lib/site";
 export default function Navbar() {
   const bagBump = useBagBump(); // replays the bag pop animation on every add
   const pathname = usePathname();
+  const checkout = pathname.startsWith("/checkout");
   const headerRef = useRef(null);
   const menuOpenRef = useRef(false);
 
@@ -112,7 +113,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header
+      {!checkout && <header
         ref={headerRef}
         data-nav=""
         data-ready={ready ? "" : undefined}
@@ -151,7 +152,15 @@ export default function Navbar() {
           aria-label="Colour Press home"
           className="col-start-2 lg:col-start-1"
         >
-          <Image src={site.logo} alt="Colour Press" width={120} height={36} className="h-8 w-auto lg:h-9" priority />
+          <Image
+            src={site.logo}
+            alt="Colour Press"
+            width={84}
+            height={65}
+            priority
+            className="h-7 w-auto"
+            style={{ height: 28, width: "auto" }}
+          />
         </Link>
 
         {/* Desktop links */}
@@ -206,9 +215,9 @@ export default function Navbar() {
             type="button"
             onClick={openBag}
             aria-controls="cart"
-            aria-label="Open bag"
             className="relative inline-grid size-10 place-items-center rounded-full"
           >
+            <span className="sr-only">Open bag, items:</span>
             {/* Little dot drops into the bag, then the bag and badge pop */}
             {bagBump > 0 && (
               <span
@@ -240,11 +249,11 @@ export default function Navbar() {
             </span>
           </button>
         </div>
-      </header>
+      </header>}
 
-      <MobileMenu open={menuOpen} onNavigate={closeMenu} />
+      {!checkout && <MobileMenu open={menuOpen} onNavigate={closeMenu} />}
       <CartDrawer />
-      <SearchOverlay open={searchOpen} onClose={closeSearch} />
+      {!checkout && <SearchOverlay open={searchOpen} onClose={closeSearch} />}
     </>
   );
 }
