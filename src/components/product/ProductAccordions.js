@@ -30,7 +30,11 @@ function sectionsFor(product) {
       title: "Description",
       body: (
         <>
-          <p>{product.description}</p>
+          <div className="space-y-3">
+            {product.description.split(/\n\n+/).map((paragraph) => (
+              <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+            ))}
+          </div>
           <ul className="mt-5 grid gap-1">
             {lines.map(([label, value]) => (
               <li key={label}>

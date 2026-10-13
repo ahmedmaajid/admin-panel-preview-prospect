@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ADD_BAG_EVENT, BAG_COUNT_EVENT, OPEN_BAG_EVENT } from "./bag";
+import { ADD_BAG_EVENT, BAG_COUNT_EVENT, BUY_NOW_EVENT, OPEN_BAG_EVENT } from "./bag";
 
 const DELIVERY = 450;
 
@@ -45,13 +45,15 @@ export default function CartDrawer() {
 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
+  const [buyNow, setBuyNow] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState("");
 
+  const lines = buyNow ?? items;
   const qty = items.reduce((sum, item) => sum + item.qty, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
-  const total = items.length ? subtotal + DELIVERY : 0;
-  const empty = items.length === 0;
+  const subtotal = lines.reduce((sum, item) => sum + item.qty * item.price, 0);
+  const total = lines.length ? subtotal + DELIVERY : 0;
+  const empty = lines.length === 0;
 
   // Load the saved bag once, then save it whenever it changes (survives refresh)
   const loaded = useRef(false);
@@ -71,21 +73,33 @@ export default function CartDrawer() {
   }, [qty]);
 
   useEffect(() => {
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      setBuyNow(null);
+      setOpen(true);
+    };
     const onAdd = (event) => {
       const item = event.detail;
       if (!item?.key) return;
+      setBuyNow(null);
       setItems((current) => {
         const existing = current.find((row) => row.key === item.key);
         if (!existing) return [...current, { ...item, qty: 1 }];
         return current.map((row) => (row.key === item.key ? { ...row, qty: row.qty + 1 } : row));
       });
     };
+    const onBuy = (event) => {
+      const item = event.detail;
+      if (!item?.key) return;
+      setBuyNow([{ ...item, qty: item.qty > 0 ? item.qty : 1 }]);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_BAG_EVENT, onOpen);
     window.addEventListener(ADD_BAG_EVENT, onAdd);
+    window.addEventListener(BUY_NOW_EVENT, onBuy);
     return () => {
       window.removeEventListener(OPEN_BAG_EVENT, onOpen);
       window.removeEventListener(ADD_BAG_EVENT, onAdd);
+      window.removeEventListener(BUY_NOW_EVENT, onBuy);
     };
   }, []);
 
@@ -138,18 +152,25 @@ export default function CartDrawer() {
   }, [open]);
 
   const changeQty = (index, delta) => {
-    setItems((current) =>
+    const update = (current) =>
       current.flatMap((item, i) => {
         if (i !== index) return [item];
         const next = item.qty + delta;
         return next < 1 ? [] : [{ ...item, qty: next }];
-      }),
-    );
+      });
+    if (buyNow) {
+      setBuyNow((current) => {
+        const next = update(current ?? []);
+        return next.length ? next : null;
+      });
+      return;
+    }
+    setItems(update);
   };
 
   const message = [
     "Hi Colour Press, I'd like to order:",
-    ...items.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(item.price * item.qty)}`),
+    ...lines.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(item.price * item.qty)}`),
     `Total: ${rs(total)} incl. delivery`,
     notes.trim() ? `Notes: ${notes.trim()}` : "",
   ]
@@ -185,7 +206,7 @@ export default function CartDrawer() {
       >
         <header className="flex items-center justify-between border-b border-hair px-6 py-5">
           <h2 id={titleId} className="text-[18px] font-medium tracking-[-0.02em]">
-            Your Cart
+            {buyNow ? "Checkout" : "Your Cart"}
           </h2>
           <button
             ref={closeRef}
@@ -233,7 +254,7 @@ export default function CartDrawer() {
           ) : (
             <>
               <ul>
-                {items.map((item, index) => (
+                {lines.map((item, index) => (
                   <li key={item.key} className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 py-4">
                     <div className="grid aspect-[4/5] place-items-center rounded-[2px] bg-tint">
                       {item.img ? (

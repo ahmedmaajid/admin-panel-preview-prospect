@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 export const OPEN_BAG_EVENT = "bag:open";
 export const BAG_COUNT_EVENT = "bag:count";
 export const ADD_BAG_EVENT = "bag:add";
+export const BUY_NOW_EVENT = "bag:buy";
 
 export function openBag() {
   window.dispatchEvent(new Event(OPEN_BAG_EVENT));
@@ -14,6 +15,11 @@ export function openBag() {
 
 export function addToBag(item) {
   window.dispatchEvent(new CustomEvent(ADD_BAG_EVENT, { detail: item }));
+}
+
+// Check out this item on its own. The saved bag is left as it is.
+export function buyNow(item) {
+  window.dispatchEvent(new CustomEvent(BUY_NOW_EVENT, { detail: item }));
 }
 
 export function BagCount({ className = "" }) {

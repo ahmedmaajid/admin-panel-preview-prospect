@@ -204,7 +204,7 @@ export default function OurStory() {
           contentRef.current.style.paddingBottom = `${mediaRef.current.offsetHeight / 2 + 160}px`;
         if (wrapRef.current) wrapRef.current.style.height = "";
       } else if (wrapRef.current && pinRef.current && !rm.matches) {
-        wrapRef.current.style.height = `${slides.length * 100}svh`;
+        wrapRef.current.style.height = `${slides.length * 100}dvh`;
         pinRef.current.style.top = "";
       }
     };
@@ -321,8 +321,8 @@ export default function OurStory() {
           ))}
         </div>
       ) : (
-        <div ref={wrapRef} className="relative lg:hidden" style={{ height: `${slides.length * 100}svh` }}>
-          <div ref={pinRef} className="sticky top-0 z-[12] flex h-svh flex-col overflow-hidden">
+        <div ref={wrapRef} className="relative lg:hidden" style={{ height: `${slides.length * 100}dvh` }}>
+          <div ref={pinRef} className="sticky top-0 z-[12] flex h-dvh flex-col overflow-hidden">
             <div className="flex-none bg-stage px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6">
               <nav aria-label="Our story sections" className="flex gap-8 overflow-x-auto [scrollbar-width:none]">
                 {slides.map((s, i) => (
@@ -334,7 +334,7 @@ export default function OurStory() {
                   <div
                     key={s.id}
                     aria-hidden={active !== i}
-                    className={`col-start-1 row-start-1 min-h-[257px] pt-8 pb-14 ${
+                    className={`col-start-1 row-start-1 pt-6 pb-6 ${
                       active === i ? "visible opacity-100" : "invisible opacity-0"
                     }`}
                   >
