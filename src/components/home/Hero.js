@@ -101,12 +101,12 @@ export default function Hero() {
           </nav>
         </div>
 
-        <div className="flex flex-1 flex-col items-start justify-center gap-4 text-left">
+        <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left md:justify-center">
           <p className="max-w-[16em] animate-rise text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal text-white [animation-delay:0.5s]">
             <span className="block">2027 Year Planners,</span>
             <span className="block">made around your year.</span>
           </p>
-          <p className="max-w-[360px] animate-rise eading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] text-regular md:max-w-[380px] md:text-[14px]">
+          <p className="max-w-[360px] animate-rise font-montreal text-[14px] leading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
             Choose your layout, pick a cover and add your name. Or send us your
             own design.
           </p>
@@ -136,7 +136,7 @@ export default function Hero() {
               </span>
             </span>
           </h1> */}
-          <div className="mt-[clamp(10px,1.2vw,16px)] flex animate-rise justify-between gap-4 text-[11px] leading-[1.3] tracking-[0.005em] text-cream/82 [animation-delay:1.05s]">
+          <div className="mt-[clamp(10px,1.2vw,16px)] hidden animate-rise justify-between gap-4 text-[11px] leading-[1.3] tracking-[0.005em] text-cream/82 [animation-delay:1.05s] md:flex">
             <span>Â© 2026 Colour Press Stationery</span>
             <a href="#about">Scroll down</a>
           </div>

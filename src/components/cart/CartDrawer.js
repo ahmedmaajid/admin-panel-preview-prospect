@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ADD_BAG_EVENT, BAG_COUNT_EVENT, OPEN_BAG_EVENT } from "./bag";
@@ -19,15 +20,20 @@ function rs(amount) {
 
 const icon = "block fill-none stroke-current [stroke-width:1.5] [stroke-linecap:round] [stroke-linejoin:round]";
 
-function BagIcon({ className }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-      <path d="M3 6h18" />
-      <path d="M16 10a4 4 0 0 1-8 0" />
-    </svg>
-  );
-}
+const emptyShops = [
+  {
+    href: "/shop?category=year-planners",
+    label: "Shop planners",
+    src: "/images/corporate/teams-offices.webp",
+    alt: "Open planner on a wooden desk",
+  },
+  {
+    href: "/shop?category=notebooks",
+    label: "Shop notebooks",
+    src: "/images/corporate/logo-printing.webp",
+    alt: "Notebook with a name pressed into the cover",
+  },
+];
 
 // Right-hand bag drawer from the Colour Press concept homepage.
 export default function CartDrawer() {
@@ -177,9 +183,9 @@ export default function CartDrawer() {
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <header className="flex items-center justify-between pt-3 pr-3 pb-2 pl-6">
+        <header className="flex items-center justify-between border-b border-hair px-6 py-5">
           <h2 id={titleId} className="text-[18px] font-medium tracking-[-0.02em]">
-            Your bag <span className="font-normal text-subtle">({qty})</span>
+            Your Cart
           </h2>
           <button
             ref={closeRef}
@@ -197,20 +203,31 @@ export default function CartDrawer() {
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6">
           {empty ? (
-            <div className="flex flex-col items-center px-3 pt-20 pb-10 text-center">
-              <span className="mb-5 grid size-16 place-items-center rounded-full bg-tint text-mid">
-                <BagIcon className={`size-[22px] ${icon}`} />
-              </span>
-              <p className="text-[17px] font-medium tracking-[-0.02em]">Your bag is empty</p>
-              <p className="mt-1.5 mb-[18px] max-w-[260px] text-[14px] text-mid">
-                Choose a journal, make it yours, and it will appear here.
-              </p>
+            <div className="pt-8">
+              <p className="text-[15px] text-mid">Your cart is empty.</p>
+              <div className="mt-8 bg-tint p-4">
+                <p className="text-[16px] font-medium tracking-[-0.02em] text-ink">Explore Our Collections</p>
+                <ul className="mt-4 grid grid-cols-2 gap-3">
+                  {emptyShops.map((shop) => (
+                    <li key={shop.href}>
+                      <Link href={shop.href} onClick={() => setOpen(false)} className="block">
+                        <span className="relative block aspect-[4/5] overflow-hidden bg-bg">
+                          <Image src={shop.src} alt={shop.alt} fill sizes="180px" className="object-cover" />
+                        </span>
+                        <span className="mt-2.5 block text-[12px] font-medium tracking-[0.04em] text-ink uppercase">
+                          {shop.label}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <Link
                 href="/shop"
                 onClick={() => setOpen(false)}
-                className="relative pb-[3px] text-[15px] font-medium text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-right after:bg-current after:transition-transform after:duration-500 after:ease-smooth hover:after:origin-left hover:after:scale-x-100"
+                className="mt-6 flex w-full items-center justify-center bg-head px-6 py-3.5 text-[13px] font-medium tracking-[0.08em] text-cream uppercase"
               >
-                Shop the collection
+                Continue shopping
               </Link>
             </div>
           ) : (

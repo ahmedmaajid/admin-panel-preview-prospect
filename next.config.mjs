@@ -13,6 +13,7 @@ const nextConfig = {
     // Serve AVIF where supported, WebP otherwise
     formats: ["image/avif", "image/webp"],
     qualities: [75],
+    remotePatterns: [{ protocol: "https", hostname: "images.pexels.com" }],
   },
 };
 

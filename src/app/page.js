@@ -2,11 +2,13 @@ import Preloader from "@/components/home/Preloader";
 import Hero from "@/components/home/Hero";
 import About from "@/components/home/About";
 import OurStory from "@/components/home/OurStory";
+import InstaRow from "@/components/home/InstaRow";
 // import Marquee from "@/components/home/Marquee";
 import BrandType from "@/components/home/BrandType";
 import Collection from "@/components/home/Collection";
 import ShopMix from "@/components/home/ShopMix";
 import CategoryShowcase from "@/components/home/CategoryShowcase";
+import GiftBanner from "@/components/home/GiftBanner";
 import Customise from "@/components/home/Customise";
 // import TypeArt from "@/components/home/TypeArt";
 import ScrollReveal from "@/components/ui/ScrollReveal";
@@ -25,12 +27,14 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         {/* <Marquee /> */}
-        <BrandType />
+        {/* <BrandType /> */}
         <Collection />
         <CategoryShowcase />
+        <GiftBanner />
         <ShopMix />
         {/* <Customise /> */}
         <OurStory />
+        <InstaRow />
         <About />
         {/* <TypeArt /> */}
         {/* Next sections (categories, details, personalise...) go here */}

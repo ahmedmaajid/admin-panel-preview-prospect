@@ -333,6 +333,41 @@
 .badge-pop {
   animation: badge-pop 0.7s cubic-bezier(0.22, 0.7, 0.2, 1);
 }
+
+/* Gift banner: photo is taller than the frame. The extra height is the
+   travel distance, driven by how far the banner has moved through the view. */
+.gift-banner {
+  view-timeline-name: --gift-banner;
+  view-timeline-axis: block;
+}
+.gift-banner-photo {
+  top: -20%;
+  height: 140%;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gift-banner-photo {
+      top: 0;
+      animation: gift-banner-parallax linear both;
+      animation-timeline: --gift-banner;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes gift-banner-parallax {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    /* 40 / 140 of the photo = the overflow past the frame */
+    transform: translate3d(0, -28.571%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-banner-photo {
+    top: -20%;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .hero-bob,
   .bag-drop,

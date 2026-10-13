@@ -29,6 +29,8 @@ export default function Navbar() {
   const [ready, setReady] = useState(false); // true once we have measured the page
   const [overHero, setOverHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [away, setAway] = useState(false);
+  const lastY = useRef(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
@@ -47,6 +49,11 @@ export default function Navbar() {
 
       setOverHero(over);
       setScrolled(!over && y > 12);
+      const delta = y - lastY.current;
+      if (menuOpenRef.current || y < 8) setAway(false);
+      else if (delta > 4) setAway(true);
+      else if (delta < -1) setAway(false);
+      lastY.current = y;
       ticking = false;
     };
 
@@ -100,6 +107,7 @@ export default function Navbar() {
   let state = "";
   if (menuOpen) state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
+  else if (away && !searchOpen) state = "bg-bg -translate-y-full";
   else if (scrolled) state = "bg-bg";
 
   return (
@@ -108,7 +116,7 @@ export default function Navbar() {
         ref={headerRef}
         data-nav=""
         data-ready={ready ? "" : undefined}
-        className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-[60px] grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-[68px] lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
+        className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
       >
         {/* Menu / Close toggle (phones and tablets) */}
         <button
@@ -143,7 +151,7 @@ export default function Navbar() {
           aria-label="Colour Press home"
           className="col-start-2 lg:col-start-1"
         >
-          <Image src={site.logo} alt="Colour Press" width={160} height={52} className="h-[46px] w-auto lg:h-[52px]" priority />
+          <Image src={site.logo} alt="Colour Press" width={120} height={36} className="h-8 w-auto lg:h-9" priority />
         </Link>
 
         {/* Desktop links */}

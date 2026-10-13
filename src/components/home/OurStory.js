@@ -20,15 +20,18 @@ const slides = [
     text: "Colour Press began with a slightly stubborn idea: the things you write on every day should feel as good as the thoughts you put in them. So we make planners, notebooks and gift sets with proper paper, honest binding and covers you will happily leave out on the desk. Mostly for you, occasionally for show.",
     cta: { href: "/about", label: "Read more" },
     image: "/images/corporate/bulk-pricing.webp",
+    video: "https://res.cloudinary.com/drfbnlxpf/video/upload/v1791880510/SnapReels.Net_AQNEJM1iJcuIFoUsc1OrIrBIhBlTXdvkZ9NQDyuOCkRALFfAczT9AwbZ9mdwbSvP1B-BauLbp4ZMlSgAVOaqPxS5jDua9VlGVEg1CWo_jaeluk.mp4",
     alt: "Stack of linen bound notebooks in warm colours",
   },
   {
-    id: "our-process",
-    tab: "Our Process",
-    title: "Our Process",
-    text: "Nothing here sits on a shelf waiting for you. Every piece is made to order: we print, foil, bind and check it by hand, then wrap it like it is going somewhere important. Because it usually is. Add a name, a logo or a date and we will take it from there, minus the small print.",
+    id: "meet-the-founder",
+    tab: "Meet the founder",
+    title: "Meet the founder",
+    // PLACEHOLDER COPY: sample founder text, to be replaced by the client.
+    text: "Behind every notebook is one person who has strong opinions about paper weight and has never once owned too many pens. What started at a kitchen table with a borrowed printer is now a small studio, but the rule has not changed: if it is not good enough for the founder's own desk, it does not leave the building.",
     image: "/images/corporate/logo-printing.webp",
-    alt: "Personalised leather notebook with a debossed logo",
+    video: "https://res.cloudinary.com/drfbnlxpf/video/upload/v1791880507/SnapReels.Net_AQNVSu335jmV6dMxXwUoZWgbND3gG6BpZHesLOV7rYEX_DAgdAmEMWSn3vNKQ9JwFJU4iDPJTzFs_Ygw9CNDRd-HUejUnePlhC6WNZw_ha6bpj.mp4",
+    alt: "The Colour Press founder at work in the studio",
   },
   {
     id: "our-paper",
@@ -43,6 +46,65 @@ const slides = [
 
 const LG = "(min-width: 62.5rem)";
 const fade = "transition-opacity duration-500 ease-smooth motion-reduce:transition-none";
+// Cloudinary: insert transformations right after /video/upload/
+const CLD = "/video/upload/";
+const cld = (url, tr) => url.replace(CLD, `${CLD}${tr}/`);
+const posterOf = (url) => cld(url, "so_0,f_auto,q_auto,w_900").replace(/\.mp4$/, ".jpg");
+
+// Image, or a lazy video that only plays while it is the active slide AND on screen
+function Media({ s, sizes, active, reduced, sound, setSound }) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (ref.current) ref.current.muted = !sound;
+  }, [sound]);
+  const play = active && inView && !reduced;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (play) {
+      v.preload = "auto";
+      v.play().catch(() => {});
+    } else v.pause();
+  }, [play]);
+
+  if (!s.video) return <Image src={s.image} alt={s.alt} fill sizes={sizes} className="object-cover" />;
+  return (
+    <>
+      <video
+        ref={ref}
+        muted
+        loop
+        playsInline
+        preload="none"
+        poster={posterOf(s.video)}
+        controls={reduced}
+        aria-label={s.alt}
+        className="absolute inset-0 h-full w-full object-cover"
+      >
+        <source media="(max-width: 999px)" src={cld(s.video, "f_auto,q_auto,vc_auto,w_600,c_limit")} />
+        <source src={cld(s.video, "f_auto,q_auto,vc_auto,w_900,c_limit")} />
+      </video>
+      {!reduced && (
+        <button
+          type="button"
+          onClick={() => setSound((x) => !x)}
+          aria-pressed={sound}
+          className="absolute top-4 right-4 z-[5] rounded-full border border-white bg-black/25 px-3 py-1.5 backdrop-blur-sm font-montreal text-[12px] leading-none font-medium text-white uppercase"
+        >
+          {sound ? "Sound off" : "Sound on"}
+        </button>
+      )}
+    </>
+  );
+}
 
 function Tab({ slide, active, onClick, mobile }) {
   return (
@@ -50,7 +112,7 @@ function Tab({ slide, active, onClick, mobile }) {
       href={`#${slide.id}`}
       onClick={onClick}
       aria-current={active ? "true" : undefined}
-      className={`relative flex items-center font-montreal text-[12px] leading-[12px] font-medium whitespace-nowrap text-head uppercase transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
+      className={`relative flex items-center font-montreal text-[12px] leading-[12px] font-medium whitespace-nowrap text-head transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
         active ? "opacity-100" : "opacity-50"
       } ${mobile ? (active ? "pl-[27px]" : "pl-0") : "gap-16"}`}
     >
@@ -102,6 +164,7 @@ function Copy({ slide, mobile }) {
 export default function OurStory() {
   const [active, setActive] = useState(0);
   const [reduced, setReduced] = useState(false);
+  const [sound, setSound] = useState(false);
   const textRefs = useRef([]);
   const mediaRef = useRef(null);
   const contentRef = useRef(null);
@@ -141,10 +204,8 @@ export default function OurStory() {
           contentRef.current.style.paddingBottom = `${mediaRef.current.offsetHeight / 2 + 160}px`;
         if (wrapRef.current) wrapRef.current.style.height = "";
       } else if (wrapRef.current && pinRef.current && !rm.matches) {
-        const h = pinRef.current.offsetHeight;
-        wrapRef.current.style.height = `${h * slides.length}px`;
-        // keep the bottom of the photo on screen if the block is taller than the viewport
-        pinRef.current.style.top = `${Math.min(0, window.innerHeight - h)}px`;
+        wrapRef.current.style.height = `${slides.length * 100}svh`;
+        pinRef.current.style.top = "";
       }
     };
 
@@ -210,6 +271,7 @@ export default function OurStory() {
 
   return (
     <section ref={sectionRef} id="about" aria-label="Our story" className="relative z-[2] bg-stage">
+      <link rel="preconnect" href="https://res.cloudinary.com" />
       {/* ===== Desktop (lg+) ===== */}
       <div className="hidden lg:grid lg:grid-cols-2">
         <div className="grid grid-cols-[1fr_0.91489fr] max-[74.999rem]:grid-cols-[auto_1fr]">
@@ -235,7 +297,7 @@ export default function OurStory() {
                   active === i ? "visible opacity-100" : "invisible opacity-0"
                 }`}
               >
-                <Image src={s.image} alt={s.alt} fill sizes="(min-width: 1000px) 613px, 100vw" className="object-cover" />
+                <Media s={s} sizes="(min-width: 1000px) 613px, 100vw" active={active === i} reduced={reduced} sound={sound} setSound={setSound} />
               </div>
             ))}
           </div>
@@ -246,22 +308,22 @@ export default function OurStory() {
       {reduced ? (
         // Reduced motion: no pinning, slides simply stack
         <div className="lg:hidden">
-          {slides.map((s) => (
+          {slides.map((s, i) => (
             <div key={s.id} id={`${s.id}-m`}>
               <div className="px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-8 pb-14">
-                <p className="mb-6 font-montreal text-[12px] leading-[12px] font-medium text-head uppercase">{s.tab}</p>
+                <p className="mb-6 font-montreal text-[12px] leading-[12px] font-medium text-head">{s.tab}</p>
                 <Copy slide={s} mobile />
               </div>
               <div className="relative aspect-[393/513] w-full overflow-hidden">
-                <Image src={s.image} alt={s.alt} fill sizes="100vw" className="object-cover" />
+                <Media s={s} sizes="100vw" active={active === i} reduced={reduced} sound={sound} setSound={setSound} />
               </div>
             </div>
           ))}
         </div>
       ) : (
         <div ref={wrapRef} className="relative lg:hidden" style={{ height: `${slides.length * 100}svh` }}>
-          <div ref={pinRef} className="sticky top-0 z-[12]">
-            <div className="bg-stage px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6">
+          <div ref={pinRef} className="sticky top-0 z-[12] flex h-svh flex-col overflow-hidden">
+            <div className="flex-none bg-stage px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6">
               <nav aria-label="Our story sections" className="flex gap-8 overflow-x-auto [scrollbar-width:none]">
                 {slides.map((s, i) => (
                   <Tab key={s.id} slide={s} active={active === i} onClick={goMobile(i)} mobile />
@@ -281,15 +343,15 @@ export default function OurStory() {
                 ))}
               </div>
             </div>
-            <div className="grid">
+            <div className="relative grid min-h-0 flex-1">
               {slides.map((s, i) => (
                 <div
                   key={s.id}
-                  className={`relative col-start-1 row-start-1 aspect-[393/513] w-full overflow-hidden md:aspect-[4/3] ${fade} ${
+                  className={`relative col-start-1 row-start-1 h-full w-full overflow-hidden ${fade} ${
                     active === i ? "visible opacity-100" : "invisible opacity-0"
                   }`}
                 >
-                  <Image src={s.image} alt={s.alt} fill sizes="100vw" className="object-cover" />
+                  <Media s={s} sizes="100vw" active={active === i} reduced={reduced} sound={sound} setSound={setSound} />
                 </div>
               ))}
             </div>

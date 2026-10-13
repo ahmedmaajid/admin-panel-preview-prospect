@@ -86,7 +86,7 @@ export default function ShopMix() {
             All sorts of lovely things
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium uppercase leading-[1.45] md:text-[13px] lg:max-w-[20rem]">
+        <p className="max-w-[24rem] shrink-0 font-montreal text-[11px] font-medium leading-[1.45] md:text-[13px] lg:max-w-[20rem]">
           Best sellers, new arrivals and a few quiet favourites, all made to
           order.
         </p>

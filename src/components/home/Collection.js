@@ -23,7 +23,7 @@ export default async function Collection() {
       as="section"
       id="collection"
       aria-labelledby="collection-title"
-      className="relative pt-[clamp(112px,13vw,180px)] pb-[clamp(48px,6vw,96px)]"
+      className="relative pt-[clamp(48px,6vw,96px)] pb-[clamp(48px,6vw,96px)]"
     >
       <div className="reveal flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
@@ -53,7 +53,7 @@ export default async function Collection() {
             made to live in.
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium uppercase leading-[1.45] md:text-[13px] lg:max-w-[20rem]">
+        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium  leading-[1.45] md:text-[13px] lg:max-w-[20rem] font-montreal ">
           Planners, diaries and journals for the year ahead. Choose your layout,
           cover and binding, then add your name in foil. Made to order for you.
         </p>
