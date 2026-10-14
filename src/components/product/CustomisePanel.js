@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { addToBag, openBag } from "@/components/cart/bag";
 import { ADD_ONS } from "@/config/pricing";
-import { orderText } from "@/lib/orderText";
 import { site } from "@/lib/site";
+
 import CustomPreview from "@/components/product/CustomPreview";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -30,19 +30,6 @@ const PLACES = [
 ];
 
 const readParams = () => new URLSearchParams(window.location.search);
-
-function Group({ label, value, open, onToggle, children }) {
-  return (
-    <div className="border-t border-[#e7e4de] py-3">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-baseline gap-3 text-left">
-        <span className="text-[13px] font-normal text-[#111] uppercase">{label}</span>
-        <span className="ml-auto truncate text-[12px] font-normal text-[#111]">{value}</span>
-        <span className="text-[13px] font-normal text-[#111]">{open ? "−" : "+"}</span>
-      </button>
-      {open && <div className="pt-3">{children}</div>}
-    </div>
-  );
-}
 
 // Cover, binding and cover colour are chosen on the product page ("Choose variants").
 // The panel reads them from `selection` and only adds personalisation, pages and add-ons.
@@ -69,7 +56,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const [foilId, setFoilId] = useState(FOILS[0].id);
   const [picked, setPicked] = useState([]);
   const [cardNote, setCardNote] = useState("");
-  const [opened, setOpened] = useState("name");
+  const [step, setStep] = useState(0);
+  const [previewLarge, setPreviewLarge] = useState(false);
   const [view, setView] = useState("cover");
   const closing = useRef(false);
   const closeRef = useRef(() => {});
@@ -265,23 +253,15 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     );
   }, [personalisationText, addonsText, extras]);
 
-  const waText = orderText({
-    name: product.name,
-    sku: product.sku || product.slug,
-    qty,
-    cover: ownFile || cover?.name || "",
-    binding: isGift ? "" : binding?.name,
-    colour: showColour ? colour?.name : "",
-    pages: isGift ? "" : page?.name ?? page?.label,
-    personalisation: personalisationText,
-    addons: addonsText,
-    total: total * qty,
-  });
-  const waNumber = (site.contact?.whatsapp ?? "").replace(/\D/g, "");
-  const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
-
-  const toggle = (id) => setOpened((current) => (current === id ? "" : id));
   const choice = (on) => `grid size-10 place-items-center border bg-white text-[12px] font-normal text-[#111] ${on ? "border-[#111]" : "border-[#e7e4de]"}`;
+  const steps = [
+    !isGift ? { id: "design", label: "Own design" } : null,
+    !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
+    { id: "name", label: "Personalisation" },
+    addons.length > 0 ? { id: "addons", label: "Add-ons" } : null,
+  ].filter(Boolean);
+  const currentStep = steps[Math.min(step, steps.length - 1)] || steps[0];
+  const lastStep = step >= steps.length - 1;
 
   return (
     <div className={`fixed inset-0 z-[80] font-montreal ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
@@ -294,7 +274,21 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           open ? "translate-y-0" : "max-md:translate-y-full md:translate-x-full"
         }`}
       >
-        <div className="h-[45dvh] shrink-0 overflow-hidden md:sticky md:top-0 md:h-full md:w-[55%]">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setPreviewLarge((value) => !value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setPreviewLarge((value) => !value);
+            }
+          }}
+          className={`relative shrink-0 cursor-pointer overflow-hidden transition-[width,height] duration-500 ease-smooth ${previewLarge ? "h-[78dvh] md:h-full md:w-full" : "h-[38dvh] md:h-full md:w-[42%]"}`}
+        >
+          <p className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 text-[11px] font-normal text-[#111]">
+            {previewLarge ? "Click to shrink" : "Click to expand"}
+          </p>
           <CustomPreview
             preview={product.preview || {}}
             colour={showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
@@ -309,7 +303,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             onView={setView}
           />
         </div>
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col bg-white md:w-[45%]">
+        <div className={`relative z-10 min-h-0 flex-1 flex-col bg-white md:w-[58%] ${previewLarge ? "hidden" : "flex"}`}>
         <header className="flex items-center justify-between px-5 py-3">
           <p className="text-[15px] font-normal text-[#111]">Customise</p>
           <button type="button" onClick={close} className="text-[13px] font-normal text-[#111] underline">
@@ -332,6 +326,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <div className="min-w-0">
               <p className="text-[14px] font-normal text-[#111]">{product.name}</p>
               <p className="mt-1 text-[14px] font-normal text-[#111]">{rs(total)}</p>
+              <p className="mt-2 text-[11px] leading-[1.35] font-normal text-[#5c5951]">
+                The live preview might not be accurate.{" "}
+                <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="underline">
+                  WhatsApp us
+                </a>{" "}
+                if you need any assistance.
+              </p>
             </div>
           </div>
 
@@ -339,9 +340,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             {[ownFile ? `Own design: ${ownFile}` : cover?.name, showColour ? colour?.name : null, isGift ? null : binding?.name].filter(Boolean).join(", ")}
           </p>
 
-          {!isGift && (
-            <Group label="Own design" value={ownFile || "None"} open={opened === "design"} onToggle={() => toggle("design")}>
-            <div className="text-[13px] font-normal text-[#111]">
+          <p className="py-4 text-[13px] font-normal text-[#111]">
+            {step + 1} of {steps.length}. {currentStep?.label}
+          </p>
+
+          {currentStep?.id === "design" && (
+            <div className="text-[15px] font-normal text-[#111]">
               {ownFile ? (
                 <p>
                   {ownFile}{" "}
@@ -356,12 +360,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 </label>
               )}
             </div>
-            </Group>
           )}
 
-          {!isGift && pages.length > 0 && (
-            <Group label="Pages" value={page?.name ?? page?.label ?? ""} open={opened === "format"} onToggle={() => toggle("format")}>
-                <div className="mt-3 grid grid-cols-3 gap-2">
+          {currentStep?.id === "pages" && (
+                <div className="grid grid-cols-3 gap-4">
                   {pages.map((item) => {
                     const id = item.id ?? item.value;
                     const on = pageId === id;
@@ -380,11 +382,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     );
                   })}
                 </div>
-            </Group>
           )}
 
-          <Group label="Personalisation" value={name.trim() || "None"} open={opened === "name"} onToggle={() => toggle("name")}>
-            <div className="flex items-center gap-3">
+          {currentStep?.id === "name" && (
+            <div>
+            <div className="flex flex-wrap items-center gap-3">
               <input
                 value={name}
                 maxLength={18}
@@ -427,11 +429,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 </div>
               </div>
             )}
-          </Group>
+            </div>
+          )}
 
-          {addons.length > 0 && (
-            <Group label="Add-ons" value={picked.length ? `${picked.length} selected` : "None"} open={opened === "addons"} onToggle={() => toggle("addons")}>
-              <div className="grid grid-cols-2 gap-2">
+          {currentStep?.id === "addons" && (
+            <div>
+              <div className="grid gap-3">
                 {addons.map((item) => {
                   const on = picked.includes(item.id);
                   return (
@@ -440,11 +443,15 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                       type="button"
                       aria-pressed={on}
                       onClick={() => setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
-                      className={`flex min-h-24 flex-col items-start rounded-none p-2 text-left ${on ? "border border-[#111] bg-[#FAF7F0]" : "border border-[#e7e4de] bg-white"}`}
+                      className={`flex min-h-16 items-center gap-4 rounded-none px-4 py-3 text-left ${on ? "border border-[#111] bg-[#FAF7F0]" : "border border-[#e7e4de] bg-white"}`}
                     >
-                      <span className={`size-3.5 border border-[#111] ${on ? "bg-[#111]" : "bg-white"}`} />
-                      <span className="mt-2 text-[12px] font-normal text-[#111] uppercase">{item.name}</span>
-                      {item.price > 0 && <span className="mt-auto text-[12px] font-normal text-[#111]">{rs(item.price)}</span>}
+                      <span className={`grid size-5 shrink-0 place-items-center border border-[#111] ${on ? "bg-[#111] text-white" : "bg-white text-transparent"}`}>
+                        <svg viewBox="0 0 15 15" className="size-3.5" aria-hidden="true">
+                          <path d="M3.5 7.6 6.1 10.2 11.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                        </svg>
+                      </span>
+                      <span className="text-[14px] font-normal text-[#111]">{item.name}</span>
+                      {item.price > 0 && <span className="ml-auto text-[14px] font-normal text-[#111]">{rs(item.price)}</span>}
                     </button>
                   );
                 })}
@@ -459,20 +466,26 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   />
                 )}
               </div>
-            </Group>
+            </div>
           )}
         </div>
 
         <footer className="border-t border-[#e7e4de] bg-white px-5 py-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[14px] font-normal text-[#111]">{rs(total)}</p>
-            <button type="button" onClick={add} className="h-10 rounded-none border border-[#111] bg-white px-4 text-[13px] font-normal text-[#111]">
-              {name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
+            <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="text-[13px] font-normal text-[#111] underline disabled:opacity-30">
+              Back
             </button>
+            <p className="text-[14px] font-normal text-[#111]">{rs(total)}</p>
+            {lastStep ? (
+              <button type="button" onClick={add} className="h-10 rounded-full bg-[#111] px-4 text-[13px] font-normal text-white">
+                {name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-[#111] px-4 text-[13px] font-normal text-white">
+                Next
+              </button>
+            )}
           </div>
-          <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-[12px] font-normal text-[#111] underline">
-            or order on WhatsApp
-          </a>
         </footer>
         </div>
       </aside>

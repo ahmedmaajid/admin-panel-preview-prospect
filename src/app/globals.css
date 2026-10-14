@@ -86,10 +86,10 @@
 @theme inline {
   --font-sans:
     var(--font-switzer), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+    sans-serif !important;
   --font-tight:
     var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+    -apple-system, "Segoe UI", sans-serif !important;
   --font-montreal:
     var(--font-pp-montreal), "PP Neue Montreal", ui-sans-serif, system-ui,
     sans-serif;

@@ -1,37 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { mainNav, howToOrder } from "@/lib/site";
 
-const items = [...mainNav, howToOrder];
+const pages = [
+  { label: "Shop", href: "/shop", shop: true },
+  { label: "About", href: "/about" },
+  { label: "Corporate Gifting", href: "/corporate" },
+  howToOrder,
+  { label: "Contact", href: "/contact" },
+];
 
-// Full-screen menu used on phones and tablets. Opened by the Navbar.
+const tiles = [
+  { href: "/shop/planners", label: "2027 Year Planners", image: "/images/home/hero.webp" },
+  { href: "/about", label: "About", image: "/images/home/gift-banner.jpg" },
+];
+
 export default function MobileMenu({ open, onNavigate }) {
+  const [shop, setShop] = useState(false);
+
   return (
     <div
       id="menu"
       inert={!open}
-      className={`fixed inset-0 z-40 flex flex-col justify-between bg-bg px-pad pt-[112px] pb-10 transition-[opacity,visibility] duration-500 ease-smooth ${
+      className={`fixed inset-0 z-40 overflow-y-auto bg-bg px-pad pt-20 pb-8 font-montreal transition-[opacity,visibility] duration-500 ease-smooth lg:hidden ${
         open ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >
-      <nav aria-label="Mobile" className="flex flex-col gap-1.5">
-        {items.map((item, i) => (
-          <Link
-            key={item.href + item.label}
-            href={item.href}
-            onClick={onNavigate}
-            className={`flex items-start gap-3.5 text-[34px] leading-[1.25] font-normal  transition-[opacity,translate] duration-[500ms,700ms] ease-expo ${
-              open ? "translate-y-0 opacity-100" : "translate-y-[18px] opacity-0"
-            }`}
-            style={{ transitionDelay: open ? `${i * 0.04}s` : "0s" }}
-          >
-            <span className="mt-[11px] min-w-[18px] text-[12px] leading-none tracking-normal text-subtle tabular-nums">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span>{item.menuLabel ?? item.label}</span>
+      {shop ? (
+        <nav aria-label="Shop" className="flex flex-col gap-2 text-[16px] font-normal text-ink">
+          <button type="button" onClick={() => setShop(false)} className="mb-1 inline-flex items-center gap-1.5 text-left">
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M10 3 5 8l5 5" />
+            </svg>
+            Back
+          </button>
+          {mainNav.map((item) => (
+            <Link key={item.href} href={item.href} onClick={onNavigate}>
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/shop" onClick={onNavigate} className="mt-2">
+            Shop all
           </Link>
-        ))}
-      </nav>
-      <p className="text-[15px] text-mid">Order on WhatsApp or pay by card.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {tiles.map((tile) => (
+              <Link key={tile.href} href={tile.href} onClick={onNavigate}>
+                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
+                  <Image src={tile.image} alt="" fill className="object-cover" sizes="45vw" />
+                </span>
+                <span className="mt-2 block text-[14px]">{tile.label}</span>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      ) : (
+        <nav aria-label="Mobile" className="flex flex-col gap-2 text-[16px] font-normal text-ink">
+          {pages.map((item) =>
+            item.shop ? (
+              <button key={item.label} type="button" onClick={() => setShop(true)} className="w-fit text-left">
+                {item.label}
+              </button>
+            ) : (
+              <Link key={item.href} href={item.href} onClick={onNavigate}>
+                {item.label}
+              </Link>
+            ),
+          )}
+        </nav>
+      )}
     </div>
   );
 }

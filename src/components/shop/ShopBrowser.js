@@ -1,0 +1,456 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import CollectionCard from "@/components/home/CollectionCard";
+
+const PRICE_BANDS = [
+  { id: "under-2500", label: "Under Rs 2,500", match: (price) => price < 2500 },
+  { id: "2500-3000", label: "Rs 2,500 to 3,000", match: (price) => price >= 2500 && price <= 3000 },
+  { id: "above-3000", label: "Above Rs 3,000", match: (price) => price > 3000 },
+];
+
+const SORTS = [
+  { id: "bestsellers", label: "Best sellers" },
+  { id: "new", label: "New arrivals" },
+  { id: "price-asc", label: "Price low to high" },
+  { id: "price-desc", label: "Price high to low" },
+];
+
+const list = (params, key) => (params.get(key) || "").split(",").filter(Boolean);
+
+function countFilters(params) {
+  return ["category", "layout", "cover", "binding", "pages", "colour", "price"].reduce((sum, key) => sum + list(params, key).length, 0) + (params.get("personal") === "1" ? 1 : 0);
+}
+
+export default function ShopBrowser({ products, categories }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({});
+  const [openedGroup, setOpenedGroup] = useState("category");
+  const queryKey = params.toString();
+  const [seen, setSeen] = useState(queryKey);
+  const [shown, setShown] = useState(12);
+  if (seen !== queryKey) {
+    setSeen(queryKey);
+    setShown(12);
+  }
+  const [compact, setCompact] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef(null);
+  const panelRef = useRef(null);
+
+  const groups = useMemo(() => buildGroups(products, categories), [products, categories]);
+  const activeCount = countFilters(params);
+  const sort = params.get("sort") || "bestsellers";
+
+  const visible = useMemo(() => {
+    const filtered = products.filter((product) => matches(product, params));
+    const ranked = [...filtered].sort((a, b) => compare(a, b, sort));
+    return ranked;
+  }, [products, params, sort]);
+
+  useEffect(() => {
+    if (!sortOpen) return undefined;
+    const onPointer = (event) => {
+      if (!sortRef.current?.contains(event.target)) setSortOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setSortOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sortOpen]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const root = panelRef.current;
+    const focusable = () =>
+      [...root.querySelectorAll('button, input, select, a, [tabindex]:not([tabindex="-1"])')].filter((node) => !node.disabled);
+    focusable()[0]?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const scrollY = window.scrollY;
+    const previous = document.body.style.cssText;
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.cssText = previous;
+      window.scrollTo(0, scrollY);
+    };
+  }, [open]);
+
+  const write = (next) => {
+    const query = new URLSearchParams(params.toString());
+    Object.entries(next).forEach(([key, value]) => {
+      if (!value) query.delete(key);
+      else query.set(key, value);
+    });
+    const text = query.toString();
+    router.push(text ? `${pathname}?${text}` : pathname, { scroll: false });
+  };
+
+  const openPanel = () => {
+    setDraft({
+      category: list(params, "category"),
+      layout: list(params, "layout"),
+      cover: list(params, "cover"),
+      binding: list(params, "binding"),
+      pages: list(params, "pages"),
+      colour: list(params, "colour"),
+      price: list(params, "price"),
+      personal: params.get("personal") === "1",
+    });
+    setOpenedGroup(groups[0]?.id || "category");
+    setOpen(true);
+  };
+
+  const toggleDraft = (group, id) => {
+    setDraft((current) => {
+      const values = current[group] || [];
+      return { ...current, [group]: values.includes(id) ? values.filter((item) => item !== id) : [...values, id] };
+    });
+  };
+
+  const apply = () => {
+    write({
+      category: (draft.category || []).join(","),
+      layout: (draft.layout || []).join(","),
+      cover: (draft.cover || []).join(","),
+      binding: (draft.binding || []).join(","),
+      pages: (draft.pages || []).join(","),
+      colour: (draft.colour || []).join(","),
+      price: (draft.price || []).join(","),
+      personal: draft.personal ? "1" : "",
+    });
+    setOpen(false);
+  };
+
+  const clear = () => {
+    setDraft({ category: [], layout: [], cover: [], binding: [], pages: [], colour: [], price: [], personal: false });
+  };
+
+  const draftCount =
+    ["category", "layout", "cover", "binding", "pages", "colour", "price"].reduce((sum, key) => sum + (draft[key]?.length || 0), 0) +
+    (draft.personal ? 1 : 0);
+  const categoryOn = list(params, "category");
+  const selected = groups.flatMap((group) => {
+    if (group.id === "personal") return params.get("personal") === "1" ? [group.options[0]?.label || "Personalisable"] : [];
+    return list(params, group.id).map((id) => group.options.find((option) => option.id === id)?.label).filter(Boolean);
+  });
+
+  return (
+    <div className="mt-6 font-montreal text-[#111] mb-20">
+      <header className="px-5 pt-16 pb-10 md:px-10 md:pt-24 md:pb-14">
+        <h1 className="font-montreal text-2xl sm:text-[40px] leading-[1.15] font-normal">Shop all</h1>
+        <p className="mt-4 max-w-[22rem] font-montreal text-[14px] leading-[1.5] font-normal">
+          Planners, notebooks and gifts for the year ahead. Choose a layout, a cover and a binding, then add your name in foil. Each one is made to order and personalised for you.
+        </p>
+      </header>
+
+      <div className="flex items-center justify-between gap-4 mb-[2px] bg-[#f6f5f2] px-5 py-4 md:px-10">
+        <div className="hidden min-[700px]:flex min-w-0 gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => write({ category: "" })}
+            className={`shrink-0 text-[14px] font-normal ${categoryOn.length ? "" : "underline"}`}
+          >
+            All
+          </button>
+          {categories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => write({ category: category.id })}
+              className={`shrink-0 text-[14px] font-normal ${categoryOn.length === 1 && categoryOn[0] === category.id ? "underline" : ""}`}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex w-full items-center justify-between text-[14px] font-normal min-[700px]:w-auto min-[700px]:shrink-0 min-[700px]:justify-start min-[700px]:gap-4">
+          <button type="button" onClick={openPanel} className="inline-flex items-center gap-2" aria-haspopup="dialog">
+            <FilterIcon />
+            Filter{activeCount ? ` (${activeCount})` : ""}
+          </button>
+          <div ref={sortRef} className="relative">
+            <button
+              type="button"
+              aria-label="Sort"
+              aria-haspopup="listbox"
+              aria-expanded={sortOpen}
+              onClick={() => setSortOpen((open) => !open)}
+              className="font-montreal text-[14px] font-normal"
+            >
+              {SORTS.find((option) => option.id === sort)?.label || "Best sellers"}
+            </button>
+            {sortOpen && (
+              <ul role="listbox" aria-label="Sort" className="absolute top-full right-0 z-30 mt-2 min-w-44 bg-[#f6f5f2] py-1">
+                {SORTS.map((option) => {
+                  const on = option.id === sort;
+                  return (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={on}
+                        onClick={() => {
+                          write({ sort: option.id === "bestsellers" ? "" : option.id });
+                          setSortOpen(false);
+                        }}
+                        className={`block w-full px-3 py-2 text-left font-montreal text-[13px] font-normal ${on ? "underline" : ""}`}
+                      >
+                        {option.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+          <div className="flex items-center gap-1" role="group" aria-label="View">
+            <button type="button" aria-label="Wider grid" aria-pressed={!compact} onClick={() => setCompact(false)} className="p-1">
+              <GridIcon cells={4} on={!compact} />
+            </button>
+            <button type="button" aria-label="Narrower grid" aria-pressed={compact} onClick={() => setCompact(true)} className="p-1">
+              <GridIcon cells={2} on={compact} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {selected.length > 0 && (
+        <div className="mb-[2px] flex items-center justify-between gap-4 bg-[#f6f5f2] px-5 py-2.5 md:px-10">
+          <p className="font-montreal text-[12px] leading-[1.4] font-normal text-[#5c5951]">
+            {selected.length} selected. {selected.join(", ")}
+          </p>
+          <button
+            type="button"
+            onClick={() => write({ category: "", layout: "", cover: "", binding: "", pages: "", colour: "", price: "", personal: "" })}
+            className="shrink-0 font-montreal text-[12px] font-normal text-[#5c5951] underline"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        <div className="px-5 py-24 text-center md:px-10">
+          <p className="text-[16px] font-normal">Nothing matches these filters.</p>
+          <button type="button" onClick={() => router.push(pathname)} className="mt-4 text-[14px] underline">
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <>
+          <ul className={`grid gap-[2px] ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
+            {visible.slice(0, shown).map((product) => (
+              <li key={product.slug}>
+                <CollectionCard product={product} listing />
+              </li>
+            ))}
+          </ul>
+          {shown < visible.length && (
+            <div className="flex justify-center py-12">
+              <button type="button" onClick={() => setShown((count) => count + 12)} className="h-11 rounded-full border border-[#111] px-6 text-[14px] font-normal">
+                Load more
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      <div
+        className={`fixed inset-0 z-[70] transition-all duration-500 ease-in-out ${open ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}
+        aria-hidden={!open}
+      >
+        <button type="button" aria-label="Close filters" tabIndex={open ? 0 : -1} className="fixed inset-0 bg-[#fbf7ef]/50" onClick={() => setOpen(false)} />
+      </div>
+      <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filter"
+        aria-hidden={!open}
+        inert={!open}
+        className={`fixed right-0 top-0 z-[71] flex h-dvh w-full max-w-[596px] flex-col gap-12 bg-[#f7f5f2] px-4 pt-5 pb-4  text-black shadow-[-4px_0_60px_rgba(0,0,0,0.03)] transition-all duration-500 ease-in-out md:gap-8 md:px-8 md:pt-[31px] md:pb-10 ${open ? "visible translate-x-0" : "invisible translate-x-full"} font-tight`}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-montreal text-2xl leading-[29px] font-normal">Filter</h2>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex size-6 items-center justify-center">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M18 6L6 18" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M6 6L18 18" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 scroll-smooth overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#c9c3b8_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#c9c3b8] hover:[&::-webkit-scrollbar-thumb]:bg-[#a39d93]">
+          <div className="grid gap-5">
+            {groups.map((group) => {
+              const expanded = openedGroup === group.id;
+              return (
+                <section key={group.id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between p-0 text-left  text-sm leading-[1.3] font-medium"
+                    aria-expanded={expanded}
+                    onClick={() => setOpenedGroup(expanded ? "" : group.id)}
+                  >
+                    {group.label}
+                    <span aria-hidden="true" className="relative flex size-4 items-center justify-center">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="absolute">
+                        <path d="M2.5 8H13.5" stroke="black" strokeWidth="1" />
+                      </svg>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className={`absolute transition-transform duration-300 ease-[cubic-bezier(0.22,0.7,0.2,1)] motion-reduce:transition-none ${expanded ? "scale-y-0" : "scale-y-100"}`}>
+                        <path d="M8 2.5V13.5" stroke="black" strokeWidth="1" />
+                      </svg>
+                    </span>
+                  </button>
+                  <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,0.7,0.2,1)] motion-reduce:transition-none ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                    <ul className={`min-h-0 overflow-hidden transition-opacity duration-300 motion-reduce:transition-none ${expanded ? "pt-5 opacity-100" : "pt-0 opacity-0"}`}>
+                      {group.options.map((option) => {
+                        const checked = group.id === "personal" ? Boolean(draft.personal) : (draft[group.id] || []).includes(option.id);
+                        return (
+                          <li key={option.id}>
+                            <label className="flex cursor-pointer items-center gap-3 border-b border-[#e4e0da] py-3 text-[12px] leading-none font-medium text-mid uppercase">
+                              <span className="relative size-[15px] shrink-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => (group.id === "personal" ? setDraft((current) => ({ ...current, personal: !current.personal })) : toggleDraft(group.id, option.id))}
+                                  className="size-[15px] appearance-none border border-[#3a3a3a] bg-transparent checked:border-[#111] checked:bg-[#111]"
+                                />
+                                <svg viewBox="0 0 15 15" aria-hidden="true" className={`pointer-events-none absolute inset-0 text-white transition-opacity duration-150 ${checked ? "opacity-100" : "opacity-0"}`}>
+                                  <path d="M3.5 7.6 6.1 10.2 11.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                                </svg>
+                              </span>
+                              {option.hex ? <span className="size-[15px] shrink-0 border border-[#d5d0c8]" style={{ background: option.hex }} /> : null}
+                              {option.label}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-3">
+          <button type="button" onClick={apply} className="h-[52px] whitespace-nowrap rounded-full bg-black px-7 font-montreal text-[12px] leading-none font-medium text-white uppercase">
+            {draftCount ? `Apply ${draftCount} filters` : "Apply"}
+          </button>
+          <button type="button" onClick={clear} className="h-[52px] whitespace-nowrap rounded-full border border-black bg-transparent px-7 font-montreal text-[12px] leading-none font-medium text-black uppercase">
+            Clear
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function buildGroups(products, categories) {
+  const present = (pick) => {
+    const map = new Map();
+    products.forEach((product) => {
+      pick(product).forEach((option) => {
+        if (option?.id) map.set(option.id, option);
+      });
+    });
+    return [...map.values()];
+  };
+  const groups = [
+    { id: "category", label: "Category", options: categories },
+    { id: "layout", label: "Layout", options: present((product) => [{ id: product.layout, label: product.layoutLabel }]) },
+    { id: "cover", label: "Cover type", options: present((product) => product.covers) },
+    { id: "binding", label: "Binding", options: present((product) => product.bindings) },
+    { id: "pages", label: "Inside pages", options: present((product) => product.pages) },
+    { id: "colour", label: "Cover colour", options: present((product) => product.colours) },
+    {
+      id: "price",
+      label: "Price",
+      options: PRICE_BANDS.filter((band) => products.some((product) => band.match(product.basePrice))),
+    },
+  ];
+  if (products.some((product) => product.personal)) {
+    groups.push({ id: "personal", label: "Personalisable", options: [{ id: "yes", label: "Personalisable" }] });
+  }
+  return groups.filter((group) => group.options.length);
+}
+
+function matches(product, params) {
+  const has = (key, value) => {
+    const chosen = list(params, key);
+    return !chosen.length || chosen.includes(value);
+  };
+  const covers = list(params, "cover");
+  const bindings = list(params, "binding");
+  const pages = list(params, "pages");
+  const colours = list(params, "colour");
+  const prices = list(params, "price");
+  return (
+    has("category", product.category) &&
+    has("layout", product.layout) &&
+    (!covers.length || covers.some((id) => product.covers.some((item) => item.id === id))) &&
+    (!bindings.length || bindings.some((id) => product.bindings.some((item) => item.id === id))) &&
+    (!pages.length || pages.some((id) => product.pages.some((item) => item.id === id))) &&
+    (!colours.length || colours.some((id) => product.colours.some((item) => item.id === id))) &&
+    (!prices.length || prices.some((id) => PRICE_BANDS.find((band) => band.id === id)?.match(product.basePrice))) &&
+    (params.get("personal") === "1" ? product.personal : true)
+  );
+}
+
+function compare(a, b, sort) {
+  if (sort === "price-asc") return a.basePrice - b.basePrice;
+  if (sort === "price-desc") return b.basePrice - a.basePrice;
+  if (sort === "new") return Number(b.isNew) - Number(a.isNew);
+  return Number(b.bestseller) - Number(a.bestseller);
+}
+
+function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 4h12M4 8h8M6 12h4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function GridIcon({ cells, on }) {
+  const cols = cells === 4 ? 2 : 1;
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={on ? "text-[#111]" : "text-[#bdbdbd]"}>
+      {Array.from({ length: cells }, (_, index) => (
+        <rect key={index} x={2 + (index % cols) * 7} y={2 + Math.floor(index / cols) * 7} width="5" height="5" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}

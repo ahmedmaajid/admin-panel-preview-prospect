@@ -254,7 +254,10 @@ export default function CustomPreview({
             <button
               key={item}
               type="button"
-              onClick={() => onView?.(item)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onView?.(item);
+              }}
               className={`h-8 rounded-none border px-3 text-[12px] font-normal uppercase ${view === item ? "border-[#111] bg-[#FAF7F0] text-[#111]" : "border-[#e7e4de] bg-white text-[#111]"}`}
             >
               {item}
