@@ -29,8 +29,8 @@ export default function MobileMenu({ open, onNavigate }) {
         open ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >
-      {shop ? (
-        <nav aria-label="Shop" className="flex flex-col gap-2 text-[16px] font-normal text-ink">
+      <div className="grid overflow-x-hidden">
+        <nav aria-label="Shop" inert={!shop} className={`col-start-1 row-start-1 transition-[translate,opacity] duration-500 ease-smooth flex flex-col gap-1 text-[16px] font-medium text-ink ${shop ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}>
           <button type="button" onClick={() => setShop(false)} className="mb-1 inline-flex items-center gap-1.5 text-left">
             <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <path d="M10 3 5 8l5 5" />
@@ -56,8 +56,7 @@ export default function MobileMenu({ open, onNavigate }) {
             ))}
           </div>
         </nav>
-      ) : (
-        <nav aria-label="Mobile" className="flex flex-col gap-2 text-[16px] font-normal text-ink">
+        <nav aria-label="Mobile" inert={shop} className={`col-start-1 row-start-1 transition-[translate,opacity] duration-500 ease-smooth flex flex-col gap-1 text-[16px] font-medium text-ink ${shop ? "-translate-x-1/3 opacity-0" : "translate-x-0 opacity-100"}`}>
           {pages.map((item) =>
             item.shop ? (
               <button key={item.label} type="button" onClick={() => setShop(true)} className="w-fit text-left">
@@ -70,7 +69,7 @@ export default function MobileMenu({ open, onNavigate }) {
             ),
           )}
         </nav>
-      )}
+      </div>
     </div>
   );
 }

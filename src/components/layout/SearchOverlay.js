@@ -99,13 +99,12 @@ export default function SearchOverlay({ open, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Search the shop"
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f6f3ee] text-[#111]"
+      className="fixed inset-0 top-11 lg:top-12 z-[60] overflow-y-auto overscroll-contain bg-bg text-[#111]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="min-h-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-8 pb-16 md:pt-10">
+      <div className="min-h-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6 pb-16 md:pt-10">
         <form role="search" action="/shop" className="flex items-center gap-6 border-b border-[#ddd8d0] pb-4">
           <label htmlFor={inputId} className="sr-only">Search</label>
-          <span aria-hidden="true" className="h-9 w-px shrink-0 bg-[#c9c3ba] md:h-12" />
           <input
             ref={inputRef}
             id={inputId}
@@ -116,7 +115,7 @@ export default function SearchOverlay({ open, onClose }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
-            className="min-w-0 flex-1 bg-transparent text-[clamp(36px,5vw,64px)] leading-none font-normal text-[#111] outline-none placeholder:text-[#b7b2aa] [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent text-[clamp(36px,5vw,64px)] leading-none font-normal text-[#111] outline-none placeholder:text-[#c9c5be] [&::-webkit-search-cancel-button]:hidden"
           />
           <button type="button" onClick={onClose} aria-label="Close search" className="grid size-10 shrink-0 place-items-center text-[#111]">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -127,11 +126,11 @@ export default function SearchOverlay({ open, onClose }) {
 
         {!q ? (
           <div className="mt-6 max-w-sm">
-            <p className="text-[12px] font-medium uppercase text-[#8a8a85]">Explore collections</p>
+            <p className="text-[14px] font-normal text-[#111]">Explore collections</p>
             <ul className="mt-3 flex flex-col">
               {COLLECTIONS.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} onClick={onClose} className="block py-0.5 text-[15px] font-medium text-[#111]">
+                  <Link href={item.href} onClick={onClose} className="block py-0.5 text-[15px] font-normal text-[#111]">
                     {item.label}
                   </Link>
                 </li>
@@ -141,22 +140,22 @@ export default function SearchOverlay({ open, onClose }) {
         ) : results.length > 0 ? (
           <div className="mt-6">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[12px] font-medium uppercase text-[#8a8a85]">{results.length} products</p>
-              <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="text-[12px] font-medium uppercase text-[#111]">
+              <p className="text-[12px] font-normal text-[#8a8a85]">{results.length} products</p>
+              <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="text-[12px] font-normal text-[#111]">
                 All results
               </Link>
             </div>
             <ul className="mt-4 flex flex-wrap gap-2">
               {results.map((r) => (
-                <li key={r.key} className="w-[168px] bg-[#f3f0ea] sm:w-[210px]">
+                <li key={r.key} className="w-[168px] bg-bg sm:w-[210px]">
                   <Link href={r.href} onClick={onClose} className="block px-3 pt-3 pb-4">
                     <div className="relative aspect-square">
                       <Image src={r.image} alt="" fill sizes="210px" className="object-contain p-[16%]" />
                     </div>
-                    <p className="mt-3 text-[14px] font-medium text-[#111]">{r.label}</p>
+                    <p className="mt-3 text-[14px] font-normal text-[#111]">{r.label}</p>
                     <div className="mt-1 flex items-end justify-between gap-2">
-                      <p className="text-[10px] font-medium uppercase leading-[1.35] text-[#8a8a85]">{r.sub}</p>
-                      <p className="shrink-0 text-[12px] font-medium text-[#111] tabular-nums">LKR {rupees.format(r.price)}</p>
+                      <p className="text-[10px] font-normal leading-[1.35] text-[#8a8a85]">{r.sub}</p>
+                      <p className="shrink-0 text-[12px] font-normal text-[#111] tabular-nums">LKR {rupees.format(r.price)}</p>
                     </div>
                   </Link>
                 </li>

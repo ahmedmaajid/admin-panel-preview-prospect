@@ -36,10 +36,18 @@ const interTight = localFont({
 });
 
 const montreal = localFont({
-  // Only the weights the site uses (no bold or semibold), as woff2
+  // PP Neue Montreal OTF weights and italics from the supplied font package.
   src: [
-    { path: "./fonts/PPNeueMontreal-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-Hairline.otf", weight: "100", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-HairlineItalic.otf", weight: "100", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Light.otf", weight: "300", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-LightItalic.otf", weight: "300", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Regular.otf", weight: "400", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-Italic.otf", weight: "400", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Semibold.otf", weight: "600", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-SemiboldItalic.otf", weight: "600", style: "italic" },
+    { path: "./fonts/PPNeueMontreal-Extrabold.otf", weight: "800", style: "normal" },
+    { path: "./fonts/PPNeueMontreal-ExtraboldItalic.otf", weight: "800", style: "italic" },
   ],
   variable: "--font-pp-montreal",
   display: "swap",
