@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { PRODUCT_CATEGORIES } from "@/lib/products";
 
 // One list for the shop-by-category showcase. Swap this for a database read later.
 // const items = [
@@ -55,13 +56,13 @@ import Link from "next/link";
 
 const items = [
   {
-    id: "year-planners",
+    id: "planners",
     name: "2027 Year Planners",
     image: "/images/corporate/teams-offices.webp",
     alt: "Open planner on a wooden desk in morning light",
     text: "A place for the plans, the little details and everything the year has in store. Choose a daily, weekly or dated layout, find a cover you love, and make it yours with your name or your own design.",
     cta: "Shop 2027 Year Planners",
-    href: "/shop?category=year-planners",
+    href: PRODUCT_CATEGORIES.planners.href,
   },
   {
     id: "notebooks",
@@ -70,7 +71,7 @@ const items = [
     alt: "Notebook with a name pressed into the cover",
     text: "For passing thoughts, big ideas, lists that keep growing and everything in between. Choose ruled, blank or dotted pages, with a softcover or hardcover made to order.",
     cta: "Shop Notebooks",
-    href: "/shop?category=notebooks",
+    href: PRODUCT_CATEGORIES.notebooks.href,
   },
   {
     id: "personalised-stationery",
@@ -79,7 +80,7 @@ const items = [
     alt: "Personalised stationery laid out on a table",
     text: "The little details make something feel like yours. Add a name or monogram in foil to notebooks, planners and stationery sets, and give everyday essentials a more personal touch.",
     cta: "Shop Personalised Stationery",
-    href: "/shop?category=personalised-stationery",
+    href: PRODUCT_CATEGORIES["personalised-stationery"].href,
   },
   {
     id: "gift-sets",
@@ -88,7 +89,7 @@ const items = [
     alt: "A wrapped gift tied with a black velvet ribbon",
     text: "For birthdays, thoughtful gestures and the people who deserve something a little more personal. Discover planners and notebooks thoughtfully put together in gift boxes, ready for the moment you hand them over.",
     cta: "Shop Gift Sets",
-    href: "/shop?category=gift-sets",
+    href: PRODUCT_CATEGORIES["gift-sets"].href,
   },
   {
     id: "corporate",
@@ -203,7 +204,7 @@ export default function CategoryShowcase() {
           >
             <p
               key={current.id}
-              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-montreal text-[15px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
+              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-sans text-[14px] tracking-[-0.3px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
             >
               {current.text}
             </p>

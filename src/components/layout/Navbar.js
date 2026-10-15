@@ -213,7 +213,7 @@
 //               setMenuOpen(false);
 //               setSearchOpen(true);
 //             }}
-//             className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] font-medium text-ink"
+//             className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] font-medium"
 //           >
 //             <span className="hidden lg:inline">Search</span>
 //             <svg
@@ -347,7 +347,12 @@ export default function Navbar() {
   const lastY = useRef(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [shopPath, setShopPath] = useState(pathname);
   const shopTimer = useRef(null);
+  if (shopPath !== pathname) {
+    setShopPath(pathname);
+    setShopOpen(false);
+  }
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   const showShop = () => {
     clearTimeout(shopTimer.current);
@@ -364,12 +369,6 @@ export default function Navbar() {
 
   const openMenu = () => setMenuOpen(true);
   const closeMenu = () => setMenuOpen(false);
-
-  // Close the mega menu on route change
-  useEffect(() => {
-    clearTimeout(shopTimer.current);
-    setShopOpen(false);
-  }, [pathname]);
 
   // Scroll states
   useEffect(() => {
@@ -448,7 +447,9 @@ export default function Navbar() {
 
   // Pick the header look for the current state
   let state = "";
-  if (menuOpen) state = "bg-transparent";
+  if (searchOpen) state = "pointer-events-none invisible opacity-0";
+  else if (menuOpen) state = "bg-transparent";
+  else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";
   else if (away && !searchOpen) state = "bg-bg -translate-y-full";
@@ -459,9 +460,11 @@ export default function Navbar() {
       {!checkout && (
         <header
           ref={headerRef}
+          inert={searchOpen}
+          aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
+          className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button
@@ -470,7 +473,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="relative justify-self-start py-2.5 text-[14px] font-medium text-ink lg:hidden"
+            className="relative justify-self-start py-2.5 text-[14px] font-medium lg:hidden"
           >
             <span
               className={`inline-block transition-[opacity,translate] duration-350 ease-smooth ${
@@ -502,7 +505,7 @@ export default function Navbar() {
               width={84}
               height={65}
               priority
-              className="h-7 w-auto"
+              className={`h-7 w-auto ${pathname === "/corporate" && overHero ? "brightness-0 invert" : ""}`}
               style={{ height: 28, width: "auto" }}
             />
           </Link>
@@ -510,7 +513,7 @@ export default function Navbar() {
           {/* Desktop links */}
           <nav
             aria-label="Primary"
-            className="hidden justify-center gap-[34px] text-[14px] font-normal text-ink lg:flex"
+            className={`hidden justify-center gap-6 text-[14px] leading-[17px] font-medium tracking-[0.02em] lg:flex ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
           >
             <Link
               href="/shop"
@@ -536,11 +539,11 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className="-mr-[9px] flex items-center gap-0.5 justify-self-end text-ink">
+          <div className={`-mr-[9px] flex items-center gap-0.5 justify-self-end ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}>
             <Link
               href={howToOrder.href}
               onMouseEnter={hideShop}
-              className="relative mr-3.5 hidden text-[14px] font-medium transition-colors duration-300 lg:inline"
+              className="relative mr-3.5 hidden text-[14px] leading-[17px] font-medium tracking-[0.02em] transition-colors duration-300 lg:inline"
             >
               {howToOrder.label}
             </Link>
@@ -553,7 +556,7 @@ export default function Navbar() {
                 setShopOpen(false);
                 setSearchOpen(true);
               }}
-              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] font-medium text-ink"
+              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] leading-[17px] font-medium tracking-[0.02em]"
             >
               <span className="hidden lg:inline">Search</span>
               <svg
@@ -621,14 +624,14 @@ export default function Navbar() {
         >
           <nav
             aria-label="Shop"
-            className="flex w-fit flex-col text-[15px] font-normal leading-[24px] font-montreal"
+            className="flex w-fit flex-col font-montreal text-[14px] leading-[17px] font-medium tracking-[0.02em] text-ink"
           >
             {mainNav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setShopOpen(false)}
-                className="block w-fit font-medium  text-black text-[14px] "
+                className="block w-fit"
               >
                 {item.label}
               </Link>

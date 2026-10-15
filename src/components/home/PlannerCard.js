@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { addToBag } from "@/components/cart/bag";
+import { productHref } from "@/lib/products";
 
 const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function PlannerCard({ product, year }) {
   const img = `/images/covers/${product.cover}-thumb.webp`;
-  const href = `/shop/planners/${product.slug}`;
+  const href = productHref(product.slug);
 
   const add = () =>
     addToBag({ key: product.slug, title: product.name, opts: `${year}, made to order`, price: product.price, img });
@@ -44,7 +45,7 @@ export default function PlannerCard({ product, year }) {
 
       <Link href={href} className="mt-2.5 block min-w-0">
         <h3 className="truncate text-[13.5px] leading-snug font-normal whitespace-nowrap text-head">{product.name}</h3>
-        <p className="mt-1 truncate text-[13.5px] leading-none font-medium whitespace-nowrap tabular-nums text-black">LKR {rupees.format(product.price)}</p>
+        <p className="mt-1 truncate font-montreal text-[13.5px] leading-none font-medium whitespace-nowrap tabular-nums text-black">LKR {rupees.format(product.price)}</p>
       </Link>
     </article>
   );

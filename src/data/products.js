@@ -8,8 +8,10 @@ import { ADD_ONS, LAYOUTS } from "../config/pricing.js";
 const coverImage = (file) => `/images/covers/${file}`;
 
 export const products = [
+  // Seed creation dates; the admin panel will supply these for new products.
   {
     slug: "weekly-planner",
+    createdAt: "2026-10-01T00:00:00.000Z",
     name: "Weekly planner",
     type: "planner",
     category: "planners",
@@ -44,6 +46,7 @@ export const products = [
   },
   {
     slug: "daily-planner",
+    createdAt: "2026-10-02T00:00:00.000Z",
     name: "Daily planner",
     type: "planner",
     category: "planners",
@@ -77,6 +80,7 @@ export const products = [
   },
   {
     slug: "notebook-planner",
+    createdAt: "2026-10-03T00:00:00.000Z",
     name: "Notebook planner",
     type: "planner",
     category: "planners",
@@ -110,6 +114,7 @@ export const products = [
   },
   {
     slug: "dated-diary-full-day",
+    createdAt: "2026-10-04T00:00:00.000Z",
     name: "Dated diary, one day per page",
     type: "planner",
     category: "planners",
@@ -142,6 +147,7 @@ export const products = [
   },
   {
     slug: "dated-diary-half-day",
+    createdAt: "2026-10-05T00:00:00.000Z",
     name: "Dated diary, half a day per page",
     type: "planner",
     category: "planners",
@@ -171,6 +177,7 @@ export const products = [
   },
   {
     slug: "notebook",
+    createdAt: "2026-10-06T00:00:00.000Z",
     name: "Notebook",
     type: "notebook",
     category: "notebooks",
@@ -208,6 +215,7 @@ export const products = [
   },
   {
     slug: "planner-gift-set",
+    createdAt: "2026-10-07T00:00:00.000Z",
     name: "Planner gift set",
     type: "gift-set",
     category: "gift-sets",

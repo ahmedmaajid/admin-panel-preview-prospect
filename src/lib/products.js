@@ -9,8 +9,10 @@ import { LAYOUTS } from "@/config/pricing";
 export const PRODUCT_CATEGORIES = {
   planners: { label: "Planners", href: "/shop/planners" },
   notebooks: { label: "Notebooks", href: "/shop/notebooks" },
+  "personalised-stationery": { label: "Personalised Stationery", href: "/shop/personalised-stationery" },
   "gift-sets": { label: "Gift Sets", href: "/shop/gift-sets" },
 };
+export const CATEGORY_ALIASES = { customised: "personalised-stationery" };
 
 // Add the Product-model price fields from pricing.js (never hard-coded)
 function withPricing(product) {
@@ -21,10 +23,13 @@ function withPricing(product) {
     ? [{ label: layout?.label || product.name, value: layout?.value || product.layout || "default", hardcoverPrice: hardcover, softcoverPrice: softcover }]
     : [];
   const prices = [hardcover, softcover].filter((n) => n != null);
+  const personal = (product.addons || []).some((addon) => addon.slug === "custom-foiling" || addon.id === "foiling");
   return {
     coverTypes: ["hardcover", "softcover"],
     bindings: ["spiral", "hardbound"],
     ...product,
+    personal,
+    categoryIds: [...new Set([product.category, ...(personal ? ["personalised-stationery"] : [])])],
     layouts,
     basePrice: prices.length ? Math.min(...prices) : 0,
     maxPrice: prices.length ? Math.max(...prices) : 0,

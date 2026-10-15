@@ -8,6 +8,7 @@ import { ADD_BAG_EVENT, BAG_COUNT_EVENT, BUY_NOW_EVENT, OPEN_BAG_EVENT } from ".
 
 import { calcLineTotal, DELIVERY_AREAS } from "@/config/pricing";
 import { site } from "@/lib/site";
+import { PRODUCT_CATEGORIES } from "@/lib/products";
 
 const money = new Intl.NumberFormat("en-LK", {
   style: "currency",
@@ -24,13 +25,13 @@ const icon = "block fill-none stroke-current [stroke-width:1.5] [stroke-linecap:
 
 const emptyShops = [
   {
-    href: "/shop?category=year-planners",
+    href: PRODUCT_CATEGORIES.planners.href,
     label: "Shop planners",
     src: "/images/corporate/teams-offices.webp",
     alt: "Open planner on a wooden desk",
   },
   {
-    href: "/shop?category=notebooks",
+    href: PRODUCT_CATEGORIES.notebooks.href,
     label: "Shop notebooks",
     src: "/images/corporate/logo-printing.webp",
     alt: "Notebook with a name pressed into the cover",

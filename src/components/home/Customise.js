@@ -435,7 +435,7 @@ export default function Customise() {
                 <p className="text-[12px] font-medium text-black tabular-nums">
                   {String(i + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
                 </p>
-                <h3 className="mt-1.5 text-[17px] leading-tight font-semibold text-black">{t.title}</h3>
+                <h3 className="mt-1.5 text-[15px] leading-tight font-semibold text-black">{t.title}</h3>
                 <p className="mt-0.5 text-[14px] font-medium text-black">{t.line}</p>
               </div>
               <div className="flex-1 rounded-[12px] bg-bg p-3.5">{controls[t.id]}</div>

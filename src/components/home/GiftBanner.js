@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PRODUCT_CATEGORIES } from "@/lib/products";
 
 export default function GiftBanner() {
   return (
@@ -27,11 +28,11 @@ export default function GiftBanner() {
             <span className="block">Something for</span>
             <span className="block">someone lovely.</span>
           </h2>
-          <p className="mt-4 max-w-[334px] text-[12px] leading-[16px] font-normal lg:max-w-[368px] lg:text-[14px] lg:leading-[18px]">
+          <p className="mt-4 max-w-[334px] font-sans text-[14px] tracking-[-0.3px] leading-[18px] font-normal lg:max-w-[368px]">
             Planners, notebooks and pens, wrapped and ready to hand over.
           </p>
           <Link
-            href="/shop?category=gift-sets"
+            href={PRODUCT_CATEGORIES["gift-sets"].href}
             className="mt-8 inline-flex h-[28px] items-center justify-center rounded-full border border-[#F3F0EA] bg-transparent px-[27px] pt-[8px] pb-[6px] text-[12px] leading-[12px] font-normal uppercase text-[#F3F0EA]"
           >
             Shop gift sets

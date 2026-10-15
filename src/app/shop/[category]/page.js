@@ -1,40 +1,26 @@
-import Link from "next/link";
+import ShopPage from "../page";
+import { notFound, permanentRedirect } from "next/navigation";
+import { CATEGORY_ALIASES, PRODUCT_CATEGORIES } from "@/lib/products";
 
-const KNOWN = ["planners", "notebooks", "personalised-stationery", "gift-sets", "customised"];
-
-function categoryName(slug) {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
+// Cache Components disables dynamicParams; validate against the same category data below.
 export function generateStaticParams() {
-  return KNOWN.map((category) => ({ category }));
+  return [...Object.keys(PRODUCT_CATEGORIES), ...Object.keys(CATEGORY_ALIASES)].map((category) => ({ category }));
 }
 
 export async function generateMetadata({ params }) {
   const { category } = await params;
-  const name = categoryName(category);
+  if (Object.hasOwn(CATEGORY_ALIASES, category)) permanentRedirect(PRODUCT_CATEGORIES[CATEGORY_ALIASES[category]].href);
+  if (!Object.hasOwn(PRODUCT_CATEGORIES, category)) notFound();
+  const name = PRODUCT_CATEGORIES[category].label;
   return {
     title: name,
-    description: "This page is being built. Check back soon.",
-    robots: { index: false },
+    description: `Shop ${name.toLowerCase()} at Colour Press. Browse available products and refine your selection.`,
   };
 }
 
 export default async function ShopCategoryPage({ params }) {
   const { category } = await params;
-  const name = categoryName(category);
-
-  return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center bg-white px-6 text-center text-black">
-      <h1 className="text-[32px] font-medium">{name}</h1>
-      <p className="mt-3 text-[15px] font-normal">This page is being built. Check back soon.</p>
-      <Link href="/" className="mt-8 border border-[#D6D2C4] px-5 py-3 text-[14px] font-medium text-black">
-        Back to home
-      </Link>
-    </section>
-  );
+  if (Object.hasOwn(CATEGORY_ALIASES, category)) permanentRedirect(PRODUCT_CATEGORIES[CATEGORY_ALIASES[category]].href);
+  if (!Object.hasOwn(PRODUCT_CATEGORIES, category)) notFound();
+  return <ShopPage initialCategory={category} />;
 }

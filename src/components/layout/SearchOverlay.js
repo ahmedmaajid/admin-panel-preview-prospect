@@ -99,7 +99,7 @@ export default function SearchOverlay({ open, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Search the shop"
-      className="fixed inset-0 top-11 lg:top-12 z-[60] overflow-y-auto overscroll-contain bg-bg text-[#111]"
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bg text-[#111]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="min-h-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6 pb-16 md:pt-10">
@@ -138,24 +138,27 @@ export default function SearchOverlay({ open, onClose }) {
             </ul>
           </div>
         ) : results.length > 0 ? (
-          <div className="mt-6">
+          <div className="mt-6 font-sans">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[12px] font-normal text-[#8a8a85]">{results.length} products</p>
-              <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="text-[12px] font-normal text-[#111]">
+              <p className="text-[12px] leading-5 font-normal uppercase text-[#625f59]">{results.length} {results.length === 1 ? "product" : "products"}</p>
+              <Link href={`/shop?q=${encodeURIComponent(query)}`} onClick={onClose} className="flex items-center gap-2 text-[12px] leading-5 font-normal uppercase text-[#111]">
                 All results
+                <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
+                  <path d="m6 3 5 5-5 5" />
+                </svg>
               </Link>
             </div>
-            <ul className="mt-4 flex flex-wrap gap-2">
+            <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,220px)]">
               {results.map((r) => (
-                <li key={r.key} className="w-[168px] bg-bg sm:w-[210px]">
-                  <Link href={r.href} onClick={onClose} className="block px-3 pt-3 pb-4">
+                <li key={r.key} className="min-w-0 bg-[#f2f0eb]">
+                  <Link href={r.href} onClick={onClose} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#111]">
                     <div className="relative aspect-square">
-                      <Image src={r.image} alt="" fill sizes="210px" className="object-contain p-[16%]" />
+                      <Image src={r.image} alt="" fill sizes="(max-width: 639px) 45vw, 220px" className="object-contain p-[16%] transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
                     </div>
-                    <p className="mt-3 text-[14px] font-normal text-[#111]">{r.label}</p>
-                    <div className="mt-1 flex items-end justify-between gap-2">
-                      <p className="text-[10px] font-normal leading-[1.35] text-[#8a8a85]">{r.sub}</p>
-                      <p className="shrink-0 text-[12px] font-normal text-[#111] tabular-nums">LKR {rupees.format(r.price)}</p>
+                    <div className="flex flex-1 flex-col px-3 pt-2 pb-5 sm:px-4">
+                      <p className="text-[16px] leading-[1.3] font-normal tracking-[-0.02em] text-[#111]">{r.label}</p>
+                      <p className="mt-1.5 text-[12px] leading-[1.5] font-normal uppercase text-[#8a8881]">{r.sub}</p>
+                      <p className="mt-auto pt-3 text-right font-montreal text-[13px] leading-[1.5] font-medium tracking-[-0.02em] text-[#393732]">From LKR {rupees.format(r.price)}</p>
                     </div>
                   </Link>
                 </li>

@@ -1,19 +1,23 @@
-import Link from "next/link";
+import CorporateHero from "@/components/corporate/CorporateHero";
+import WhatWeMake from "@/components/corporate/WhatWeMake";
+import Customise from "@/components/corporate/Customise";
+import HowItWorks from "@/components/corporate/HowItWorks";
+import QuoteForm from "@/components/corporate/QuoteForm";
 
 export const metadata = {
-  title: "Corporate gifting",
-  description: "Corporate gifting page coming soon.",
-  robots: { index: false },
+  title: { absolute: "Corporate gifting | Colour Press" },
+  description:
+    "Notebooks, planners and desk stationery finished with your logo, made to order for teams, clients and events.",
 };
 
 export default function CorporatePage() {
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center bg-white px-6 text-center text-black">
-      <h1 className="text-[32px] font-medium">Corporate gifting page coming soon</h1>
-      <p className="mt-3 text-[15px] font-normal">This page is being built. Check back soon.</p>
-      <Link href="/" className="mt-8 border border-[#D6D2C4] px-5 py-3 text-[14px] font-medium text-black">
-        Back to home
-      </Link>
-    </section>
+    <main id="main" className="font-montreal text-[13px] font-normal leading-[1.55] text-ink">
+      <CorporateHero />
+      <WhatWeMake />
+      <Customise />
+      <HowItWorks />
+      <QuoteForm />
+    </main>
   );
 }

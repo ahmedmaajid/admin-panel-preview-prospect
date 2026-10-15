@@ -150,8 +150,8 @@ function Copy({ slide, mobile }) {
         {slide.title}
       </h2>
       <p
-        className={`font-montreal font-normal text-ink ${
-          mobile ? "max-w-[345px] text-[12px] leading-[16px] md:text-[14px] md:leading-[18px]" : "text-[14px] leading-[18px]"
+        className={`font-sans text-[14px] tracking-[-0.3px] font-normal text-ink ${
+          mobile ? "max-w-[345px] leading-[18px]" : "leading-[18px]"
         }`}
       >
         {slide.text}

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { BINDINGS, COVER_TYPES, LAYOUTS } from "@/config/pricing";
 import ShopBrowser from "@/components/shop/ShopBrowser";
-import { getAllProducts } from "@/lib/products";
+import { getAllProducts, PRODUCT_CATEGORIES } from "@/lib/products";
 
 export const metadata = {
   title: "Shop",
@@ -9,29 +9,30 @@ export const metadata = {
     "Planners, notebooks and gifts, made to order and personalised for you.",
 };
 
-const CATEGORY_LABELS = {
-  planners: "2027 Year Planners",
-  notebooks: "Notebooks",
-  "gift-sets": "Gift Sets",
-  "personalised-stationery": "Personalised Stationery",
-};
-
-export default async function ShopPage() {
+export default async function ShopPage({ initialCategory = null } = {}) {
   const products = await getAllProducts();
-  const cards = products.map((product) => ({
+  const cards = products.map((product) => {
+    const layoutLabel = LAYOUTS.find((layout) => layout.value === product.layout)?.label ||
+      product.layoutLabel || PRODUCT_CATEGORIES[product.category]?.label || product.name;
+    return {
     slug: product.slug,
     name: product.name,
+    cardName: product.name.split(",")[0],
+    cardMeta: product.name.includes(",")
+      ? layoutLabel.slice(layoutLabel.indexOf(",") + 1).trim()
+      : PRODUCT_CATEGORIES[product.category]?.label || layoutLabel,
     category: product.category,
+    categoryIds: product.categoryIds,
+    categoryLabel: PRODUCT_CATEGORIES[product.category]?.label || "",
     layout: product.layout,
-    layoutLabel:
-      LAYOUTS.find((layout) => layout.value === product.layout)?.label ||
-      product.name,
-    meta: product.shortDescription || CATEGORY_LABELS[product.category] || "",
+    layoutLabel,
     basePrice: product.basePrice,
     image: product.images?.[0]?.url || product.covers?.[0]?.image || "",
     isNew: Boolean(product.isNew),
+    createdAt: product.createdAt,
     bestseller: Boolean(product.bestseller),
     shortDescription: product.shortDescription || "",
+    description: product.description || "",
     covers: COVER_TYPES.filter((cover) =>
       product.coverTypes?.includes(cover.value),
     ).map((cover) => ({ id: cover.value, label: cover.label })),
@@ -52,20 +53,20 @@ export default async function ShopPage() {
       label: colour.name,
       hex: colour.hex,
     })),
-    personal: (product.addons || []).some(
-      (addon) => addon.slug === "custom-foiling" || addon.id === "foiling",
-    ),
-  }));
-  const categories = [
-    ...new Set(cards.map((product) => product.category).filter(Boolean)),
-  ].map((id) => ({
-    id,
-    label: CATEGORY_LABELS[id] || id,
+    personal: product.personal,
+  };
+  });
+  const categories = Object.entries(PRODUCT_CATEGORIES).map(([id, category]) => ({
+    id, ...category,
   }));
 
   return (
     <Suspense fallback={<div className="min-h-screen " />}>
-      <ShopBrowser products={cards} categories={categories} />
+      <ShopBrowser
+        products={cards}
+        categories={categories}
+        initialCategory={initialCategory}
+      />
     </Suspense>
   );
 }

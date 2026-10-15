@@ -106,7 +106,7 @@ export default function Hero() {
             <span className="block">2027 Year Planners,</span>
             <span className="block">made around your year.</span>
           </p>
-          <p className="max-w-[360px] animate-rise font-montreal text-[14px] leading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
+          <p className="max-w-[360px] animate-rise font-sans text-[14px] tracking-[-0.3px] leading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
             Choose your layout, pick a cover and add your name. Or send us your
             own design.
           </p>

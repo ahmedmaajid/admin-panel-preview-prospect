@@ -16,8 +16,8 @@ export default function CollectionCard({ product, listing = false }) {
   }).format(basePrice || 0);
 
   return (
-    <article className="flex h-full flex-col bg-[#f6f5f2] text-[#111]">
-      <Link href={href} className="flex flex-1 flex-col">
+    <article className="flex h-full w-full min-w-0 flex-col bg-[#f6f5f2] text-[#111]">
+      <Link href={href} className="flex min-w-0 flex-1 flex-col">
         <div className="relative aspect-[6/7] overflow-hidden">
           {listing && product.isNew ? (
             <span className="absolute top-3 left-3 z-[1] text-[12px] font-normal text-[#111]">
@@ -33,17 +33,17 @@ export default function CollectionCard({ product, listing = false }) {
           />
         </div>
 
-        <div className="mt-auto px-4 pt-4 md:px-5">
-          <h3 className="w-fit max-w-[16rem] text-sm leading-[1.25] font-normal whitespace-normal text-[#111] ">
-            {name}
+        <div className="mt-auto min-w-0 px-4 pt-4 md:px-5">
+          <h3 title={name} className={`max-w-full text-[16px] font-montreal font-medium leading-[1.25] text-[#111] ${listing ? "truncate" : "max-w-[16rem] whitespace-normal"}`}>
+            {listing ? product.cardName || name : name}
           </h3>
           {listing ? (
-            <p className="mt-1.5 flex flex-col gap-1 text-[12px] leading-[1.35]  text-[#111] md:text-[13px] font-medium">
-              <span className="line-clamp-2 hidden md:block">{product.meta}</span>
-              <span className="shrink-0 tabular-nums">From Rs {from}</span>
+            <p className="mt-1.5 flex min-w-0 flex-col gap-1 text-[12px] leading-[1.35] text-[#111] md:text-[13px] font-normal">
+              <span title={product.cardMeta} className="block truncate">{product.cardMeta || product.layoutLabel || product.categoryLabel}</span>
+              <span className="shrink-0 font-montreal">From Rs {from}</span>
             </p>
           ) : (
-            <p className="mt-1.5 line-clamp-2 max-w-[18rem] text-[10px] leading-[1.45] font-medium font-montreal uppercase text-mid md:text-[11px] text-ellipsis hidden">
+            <p className="mt-1.5 line-clamp-2 max-w-[18rem] text-[10px] leading-[1.45] font-normal font-montreal text-[#111] md:text-[11px] text-ellipsis hidden">
               {shortDescription}
             </p>
           )}
@@ -64,7 +64,7 @@ export default function CollectionCard({ product, listing = false }) {
               img: image,
             }}
           />
-          <p className="shrink-0 text-[13px] leading-none font-medium whitespace-nowrap tabular-nums text-[#111] md:text-[14px]">
+          <p className="shrink-0 font-montreal text-[13px] leading-none font-normal whitespace-nowrap text-[#111] md:text-[14px]">
             LKR {rupees.format(basePrice)}
           </p>
         </div>

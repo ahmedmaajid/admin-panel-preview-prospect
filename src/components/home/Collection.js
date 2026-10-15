@@ -53,7 +53,7 @@ export default async function Collection() {
             made to live in.
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 text-[11px] font-medium  leading-[1.45] md:text-[13px] lg:max-w-[20rem] font-montreal ">
+        <p className="max-w-[24rem] shrink-0 font-sans text-[14px] tracking-[-0.3px] font-medium leading-[1.45] lg:max-w-[20rem]">
           Planners, diaries and journals for the year ahead. Choose your layout,
           cover and binding, then add your name in foil. Made to order for you.
         </p>
