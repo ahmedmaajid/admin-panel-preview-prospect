@@ -1,10 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    agentFeedback: true,
-  },
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false,
   // This folder is the project root (ignores a stray package-lock.json one level up)
   turbopack: {
     root: import.meta.dirname,

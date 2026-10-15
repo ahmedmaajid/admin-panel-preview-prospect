@@ -1,6 +1,7 @@
 import localFont from "next/font/local";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import StorefrontOnly from "@/components/layout/StorefrontOnly";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -147,9 +148,9 @@ export default function RootLayout({ children }) {
         >
           Skip to content
         </a>
-        <Navbar />
+        <StorefrontOnly><Navbar /></StorefrontOnly>
         {children}
-        <Footer />
+        <StorefrontOnly><Footer /></StorefrontOnly>
       </body>
     </html>
   );

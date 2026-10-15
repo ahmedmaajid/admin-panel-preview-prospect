@@ -2,6 +2,7 @@ import { ADD_ONS, calcLineTotal, DELIVERY_AREAS, FULFILMENT, PROCESSING_TIME } f
 import { products } from "@/data/products";
 import { orderText, rupees } from "@/lib/orderText";
 import { site } from "@/lib/site";
+export { validateCheckoutForm as validateForm } from "./checkout-inputs.js";
 
 export const CHECKOUT_FORM_KEY = "cp-checkout-form";
 export const ORDER_KEY = "cp-orders";
@@ -228,28 +229,3 @@ export const EMPTY_FORM = {
   billDistrict: "",
   billPostal: "",
 };
-
-const PHONE = /^(?:\+94|0)?7\d{8}$/;
-
-export function validateForm(form) {
-  const errors = {};
-  if (!form.firstName.trim()) errors.firstName = "Add a first name";
-  if (!form.lastName.trim()) errors.lastName = "Add a last name";
-  if (!PHONE.test(form.phone.replace(/[\s-]/g, ""))) errors.phone = "Use a Sri Lankan mobile number";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = "Add a valid email";
-  if (!form.area) errors.area = "Choose a delivery method";
-  const pickup = form.area === "pickup";
-  if (!pickup) {
-    if (!form.address.trim()) errors.address = "Add a delivery address";
-    if (!form.city.trim()) errors.city = "Add a city or town";
-    if (!form.district.trim()) errors.district = "Add a district";
-    if (!/^\d{5}$/.test(form.postal.trim())) errors.postal = "Add a 5 digit postal code";
-  }
-  if (form.billingDifferent) {
-    if (!form.billAddress.trim()) errors.billAddress = "Add a billing address";
-    if (!form.billCity.trim()) errors.billCity = "Add a billing city";
-    if (!form.billDistrict.trim()) errors.billDistrict = "Add a billing district";
-    if (!/^\d{5}$/.test(form.billPostal.trim())) errors.billPostal = "Add a 5 digit postal code";
-  }
-  return errors;
-}

@@ -1,0 +1,140 @@
+import { ADD_ONS, DELIVERY_AREAS } from "../config/pricing.js";
+import { products } from "../data/products.js";
+
+export const CHECKOUT_FIELD_RULES = {
+  firstName: { required: true, maxLength: 80 },
+  lastName: { required: true, maxLength: 80 },
+  phone: { required: true, type: "tel", inputMode: "tel", maxLength: 32, pattern: "(?:\\+94|0094|94|0)?7[0-9]{8}", title: "Use 0771234567 or +94771234567" },
+  email: { required: true, type: "email", inputMode: "email", maxLength: 254, autoCapitalize: "none", spellCheck: false },
+  company: { maxLength: 120 },
+  address: { required: true, maxLength: 240 },
+  city: { required: true, maxLength: 100 },
+  district: { required: true, maxLength: 100 },
+  postal: { required: true, inputMode: "numeric", maxLength: 5, pattern: "[0-9]{5}" },
+  billAddress: { required: true, maxLength: 240 },
+  billCity: { required: true, maxLength: 100 },
+  billDistrict: { required: true, maxLength: 100 },
+  billPostal: { required: true, inputMode: "numeric", maxLength: 5, pattern: "[0-9]{5}" },
+  giftMessage: { maxLength: 180 },
+  notes: { maxLength: 500 },
+};
+
+// Plain-text cleanup, not HTML sanitisation. Render these values as text, never HTML.
+export function cleanCheckoutText(value, multiline = false) {
+  if (typeof value !== "string") return "";
+  const text = value.normalize("NFC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return (multiline ? text.replace(/\r\n?/g, "\n") : text.replace(/\s+/g, " ")).trim();
+}
+
+export function normalizeSriLankanMobile(value) {
+  const text = cleanCheckoutText(value);
+  const compact = text.replace(/[\s().-]/g, "");
+  if (!/^(?:\+94|0094|94|0)?7\d{8}$/.test(compact)) return text;
+  return `+94${compact.slice(-9)}`;
+}
+
+export function sanitizeCheckoutField(key, value) {
+  if (key === "phone") return normalizeSriLankanMobile(value);
+  const text = cleanCheckoutText(value, key === "notes" || key === "giftMessage");
+  if (key !== "email") return text;
+  const at = text.lastIndexOf("@");
+  return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at + 1).toLowerCase()}`;
+}
+
+export function sanitizeCheckoutForm(input = {}) {
+  const form = Object.fromEntries(Object.keys(CHECKOUT_FIELD_RULES).map((key) => [key, sanitizeCheckoutField(key, input?.[key])]));
+  form.area = cleanCheckoutText(input?.area);
+  for (const key of ["showCompany", "showNotes", "gift", "billingDifferent"]) form[key] = input?.[key] === true;
+  return form;
+}
+
+function validEmail(value) {
+  const parts = value.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local)) return false;
+  const labels = domain.split(".");
+  return labels.length > 1 && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
+
+export function validateCheckoutForm(input) {
+  const form = sanitizeCheckoutForm(input);
+  const errors = {};
+  for (const key of ["firstName", "lastName"]) {
+    if (!form[key] || !/\p{L}/u.test(form[key])) errors[key] = `Add a valid ${key === "firstName" ? "first" : "last"} name`;
+  }
+  if (!/^\+947\d{8}$/.test(form.phone)) errors.phone = "Use a Sri Lankan mobile number, such as 0771234567";
+  if (!validEmail(form.email)) errors.email = "Add a valid email address";
+  if (form.area !== "pickup" && !DELIVERY_AREAS.some((area) => area.id === form.area)) errors.area = "Choose a delivery method";
+  if (form.area !== "pickup") {
+    for (const key of ["address", "city", "district"]) if (!form[key]) errors[key] = `Add a delivery ${key}`;
+    if (!/^\d{5}$/.test(form.postal)) errors.postal = "Add a 5 digit postal code";
+  }
+  if (form.billingDifferent) {
+    for (const key of ["billAddress", "billCity", "billDistrict"]) if (!form[key]) errors[key] = "Add your billing address details";
+    if (!/^\d{5}$/.test(form.billPostal)) errors.billPostal = "Add a 5 digit billing postal code";
+  }
+  for (const [key, rule] of Object.entries(CHECKOUT_FIELD_RULES)) {
+    if ((!form.showCompany && key === "company") || (!form.showNotes && key === "notes") || (!form.gift && key === "giftMessage")) continue;
+    if ((form.area === "pickup" && ["address", "city", "district", "postal"].includes(key)) || (!form.billingDifferent && key.startsWith("bill"))) continue;
+    if (form[key].length > rule.maxLength) errors[key] = `Keep this to ${rule.maxLength} characters or fewer`;
+  }
+  return errors;
+}
+
+// Frontend contract for the future POST /api/orders/create endpoint.
+// Deliberately excludes prices, totals, payment status and card details.
+export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
+  const form = sanitizeCheckoutForm(input);
+  const errors = validateCheckoutForm(form);
+  const lines = [];
+  if (!Array.isArray(items) || !items.length || items.length > 50) errors.items = "Your bag must contain between 1 and 50 items";
+  const addOnSlug = (row) => ADD_ONS.find((addon) => addon.slug === row?.slug || addon.name === row?.name)?.slug;
+  for (const item of Array.isArray(items) ? items : []) {
+    const key = typeof item?.key === "string" ? item.key : "";
+    const product = products.filter((row) => row.isActive !== false && (key === row.slug || key.startsWith(`${row.slug}|`) || key.startsWith(`${row.slug}-`)))
+      .sort((a, b) => b.slug.length - a.slug.length)[0];
+    if (!product || !Number.isInteger(item?.qty) || item.qty < 1 || item.qty > 20) {
+      errors.items = "Check your bag: each product needs a quantity between 1 and 20";
+      continue;
+    }
+    const config = item.config && typeof item.config === "object" ? item.config : {};
+    const text = (value) => cleanCheckoutText(value);
+    const names = Array.isArray(config.addons) ? config.addons : [];
+    const extras = Array.isArray(item.lineAddons) ? item.lineAddons : [];
+    const addOns = [...names.map((name) => addOnSlug({ name })), ...extras.map(addOnSlug)];
+    if (addOns.some((slug) => !slug)) errors.items = "An item in your bag has an unrecognised add-on";
+    const selection = {
+      cover: text(config.cover), colour: text(config.colour), binding: text(config.binding),
+      pages: product.type === "notebook" ? text(config.pages) : "",
+    };
+    const personalisation = {
+      name: text(config.name), initials: text(config.initials), font: text(config.font),
+      placement: text(config.place), foil: text(config.foil),
+    };
+    if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.note).length > 500) {
+      errors.items = "An item in your bag has details that are too long";
+    }
+    lines.push({
+      productSlug: product.slug, quantity: item.qty, selection, personalisation,
+      addOnSlugs: [...new Set(addOns.filter(Boolean))],
+      designFileName: text(config.file), note: text(config.note),
+    });
+  }
+  const orderSlugs = (Array.isArray(orderAddons) ? orderAddons : []).map(addOnSlug);
+  if (orderSlugs.some((slug) => !slug)) errors.orderAddons = "An order add-on is no longer available";
+  if (Object.keys(errors).length) return { errors, payload: null };
+  return {
+    errors: {},
+    payload: {
+      currency: "LKR", paymentMethod: "payhere",
+      customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone, company: form.showCompany ? form.company : "" },
+      fulfilment: { method: form.area === "pickup" ? "pickup" : "delivery", areaId: form.area,
+        address: form.area === "pickup" ? null : { line1: form.address, city: form.city, district: form.district, postalCode: form.postal, country: "LK" } },
+      billingAddress: form.billingDifferent ? { line1: form.billAddress, city: form.billCity, district: form.billDistrict, postalCode: form.billPostal, country: "LK" } : null,
+      gift: { isGift: form.gift, message: form.gift ? form.giftMessage : "" },
+      note: form.showNotes ? form.notes : "", items: lines, orderAddOnSlugs: [...new Set(orderSlugs)],
+    },
+  };
+}

@@ -9,6 +9,16 @@
   }
 }
 
+@keyframes admin-step-right {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes admin-step-left {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 /* ===== Brand tokens =====
    Every value here becomes a Tailwind class, e.g. bg-bg, text-ink, text-foil-dark,
    px-pad, font-sans. Values match the Colour Press concept home page. */

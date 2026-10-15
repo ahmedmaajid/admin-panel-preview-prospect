@@ -2,12 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { calcLineTotal, DELIVERY_AREAS, FULFILMENT } from "@/config/pricing";
 import {
   CHECKOUT_FORM_KEY,
-  createOrder,
   deliveryChoice,
   EMPTY_FORM,
   estimateText,
@@ -23,6 +22,7 @@ import {
   whatsAppHref,
 } from "@/lib/checkout";
 import { site } from "@/lib/site";
+import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
@@ -33,17 +33,20 @@ function Field({ id, label, value, onChange, error, autoComplete, type = "text" 
       <label htmlFor={id} className={`${fieldClass} block ${error ? "border-[#CFCFCF]" : ""}`}>
         <span className="block text-[11px] font-normal text-[#111]">{label}</span>
         <input
+          {...CHECKOUT_FIELD_RULES[id]}
           id={id}
           name={id}
-          type={type}
+          type={CHECKOUT_FIELD_RULES[id]?.type || type}
           value={value}
           autoComplete={autoComplete}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={(event) => onChange(sanitizeCheckoutField(id, event.target.value))}
           className="mt-0.5 w-full bg-transparent text-[15px] font-normal text-[#111] outline-none"
         />
       </label>
-      {error && <p className="mt-1 text-[12px] font-normal text-[#111]">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 text-[12px] font-normal text-[#111]">{error}</p>}
     </div>
   );
 }
@@ -94,7 +97,7 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
                     -
                   </button>
                   <span>{item.qty}</span>
-                  <button type="button" aria-label={`Increase ${item.title}`} onClick={() => onQty(index, 1)} className="size-6">
+                  <button type="button" aria-label={`Increase ${item.title}`} disabled={item.qty >= 20} onClick={() => onQty(index, 1)} className="size-6 disabled:cursor-not-allowed">
                     +
                   </button>
                 </div>
@@ -183,13 +186,17 @@ export default function CheckoutView() {
 }
 
 function CheckoutForm({ buy, initial }) {
-  const router = useRouter();
   const [items, setItems] = useState(initial.items);
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...(initial.form || {}) });
+  const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(1);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [orderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [createdOrderId, setCreatedOrderId] = useState("");
+  const submissionLock = useRef(false);
+  const submissionRequest = useRef(null);
 
   useEffect(() => {
     sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify(form));
@@ -205,7 +212,11 @@ function CheckoutForm({ buy, initial }) {
     }
   };
 
-  const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key) => (value) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setSubmissionMessage("");
+  };
   const pickup = form.area === "pickup";
   const totals = orderTotals(items, orderAddons, form.area);
   const customer = { name: `${form.firstName} ${form.lastName}`.trim(), phone: form.phone };
@@ -214,31 +225,65 @@ function CheckoutForm({ buy, initial }) {
     setErrors(next);
     const first = Object.keys(next)[0];
     if (!first) return;
-    document.getElementById(first)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const field = first === "area" ? document.querySelector('input[name="delivery"]') : document.getElementById(first);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const continueToPay = () => {
-    const next = validateForm(form);
+    const cleaned = sanitizeCheckoutForm(form);
+    const next = validateForm(cleaned);
     if (Object.keys(next).length) {
       goErrors(next);
       return;
     }
     setErrors({});
+    setForm(cleaned);
     setStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const pay = () => {
-    const next = validateForm(form);
+  const pay = async () => {
+    if (submissionLock.current || createdOrderId) return;
+    const { payload, errors: next } = buildCheckoutPayload({ items, orderAddons, form });
     if (Object.keys(next).length) {
       setStep(1);
       goErrors(next);
       return;
     }
-    const order = createOrder({ items, orderAddons, form, areaId: form.area });
-    sessionStorage.setItem("cp-last-order", order.number);
-    sessionStorage.setItem("cp-last-order-buy", buy ? "1" : "0");
-    router.push(`/checkout/confirmed?order=${order.number}`);
+    setForm(sanitizeCheckoutForm(form));
+    setErrors({});
+    submissionLock.current = true;
+    setSubmitting(true);
+    setSubmissionMessage("");
+    try {
+      const body = JSON.stringify(payload);
+      // Keep the same key when retrying the same order after a network error.
+      if (submissionRequest.current?.body !== body) {
+        submissionRequest.current = { body, key: crypto.randomUUID() };
+      }
+      // Your backend receives the validated checkout details at this endpoint.
+      const response = await fetch("/api/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": submissionRequest.current.key },
+        body,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(typeof data?.message === "string" ? data.message : "We could not submit your order. Please try again.");
+      }
+      // Expected backend response: { orderId: "CP..." }. Saving is not payment.
+      if (typeof data?.orderId !== "string" || !data.orderId.trim()) {
+        throw new Error("We could not read the order confirmation. Please contact us before trying again.");
+      }
+      setCreatedOrderId(data.orderId);
+      setSubmissionMessage(`Order ${data.orderId} saved. Payment has not been completed yet.`);
+    } catch (error) {
+      setSubmissionMessage(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
+    } finally {
+      submissionLock.current = false;
+      setSubmitting(false);
+    }
   };
 
   if (!items.length) {
@@ -254,7 +299,7 @@ function CheckoutForm({ buy, initial }) {
     );
   }
 
-  const payLabel = `Pay ${lkr(totals.total)}`;
+  const payLabel = submitting ? "Submitting…" : createdOrderId ? "Order saved" : `Pay ${lkr(totals.total)}`;
 
   return (
     <main className="min-h-screen bg-white font-montreal text-[#111]">
@@ -299,8 +344,13 @@ function CheckoutForm({ buy, initial }) {
             <p className={`border-b pb-2 ${step === 2 ? "border-[#111]" : "border-[#E5E5E5]"}`}>2 Payment</p>
           </div>
 
+          {(submissionMessage || errors.items || errors.orderAddons) && (
+            <p role={createdOrderId ? "status" : "alert"} className="mt-4 text-[14px] text-[#111]">{submissionMessage || errors.items || errors.orderAddons}</p>
+          )}
+
           {step === 1 ? (
             <form
+              noValidate
               className="mt-6 space-y-3 pb-28 md:pb-0"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -318,7 +368,7 @@ function CheckoutForm({ buy, initial }) {
                 <Field id="email" label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" />
               </div>
               {form.showCompany ? (
-                <Field id="company" label="Company name" value={form.company} onChange={set("company")} autoComplete="organization" />
+                <Field id="company" label="Company name" value={form.company} onChange={set("company")} error={errors.company} autoComplete="organization" />
               ) : (
                 <button type="button" className="text-[14px] underline" onClick={() => set("showCompany")(true)}>
                   Add company name
@@ -372,20 +422,25 @@ function CheckoutForm({ buy, initial }) {
                 <label className={`${fieldClass} block`}>
                   <span className="block text-[11px]">Gift message</span>
                   <textarea
+                    id="giftMessage"
                     value={form.giftMessage}
                     maxLength={GIFT_LIMIT}
+                    aria-invalid={errors.giftMessage ? true : undefined}
+                    aria-describedby={errors.giftMessage ? "giftMessage-error" : undefined}
                     onChange={(event) => set("giftMessage")(event.target.value)}
                     className="mt-1 min-h-20 w-full resize-y bg-transparent outline-none"
                   />
                   <span className="text-[12px]">
                     {form.giftMessage.length}/{GIFT_LIMIT}
                   </span>
+                  {errors.giftMessage && <span id="giftMessage-error" className="block text-[12px]">{errors.giftMessage}</span>}
                 </label>
               )}
               {form.showNotes ? (
                 <label className={`${fieldClass} block`}>
                   <span className="block text-[11px]">Delivery note</span>
-                  <textarea value={form.notes} onChange={(event) => set("notes")(event.target.value)} className="mt-1 min-h-16 w-full bg-transparent outline-none" />
+                  <textarea id="notes" value={form.notes} maxLength={CHECKOUT_FIELD_RULES.notes.maxLength} aria-invalid={errors.notes ? true : undefined} aria-describedby={errors.notes ? "notes-error" : undefined} onChange={(event) => set("notes")(event.target.value)} className="mt-1 min-h-16 w-full bg-transparent outline-none" />
+                  {errors.notes && <span id="notes-error" className="block text-[12px]">{errors.notes}</span>}
                 </label>
               ) : (
                 <button type="button" className="text-[14px] underline" onClick={() => set("showNotes")(true)}>
@@ -429,7 +484,7 @@ function CheckoutForm({ buy, initial }) {
                   </p>
                 )}
                 <p className="mt-2">{deliveryChoice(form.area)?.label}</p>
-                <button type="button" className="mt-3 underline" onClick={() => setStep(1)}>
+                <button type="button" className="mt-3 p-.5  bg-mid text-white rounded-full px-6 " onClick={() => setStep(1)}>
                   Edit
                 </button>
               </div>
@@ -437,7 +492,7 @@ function CheckoutForm({ buy, initial }) {
                 <legend className="mb-3 text-[14px] font-normal">Card and online payments, processed by PayHere.</legend>
                 <RadioRow name="pay" checked title="Online card payment with PayHere" onChange={() => {}} />
               </fieldset>
-              <button type="button" onClick={pay} className="hidden h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white md:block">
+              <button type="button" onClick={pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="hidden h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white md:block">
                 {payLabel}
               </button>
               <a href={whatsAppHref(items, orderAddons, form.area, customer)} className="block text-center text-[14px] underline">
@@ -462,7 +517,7 @@ function CheckoutForm({ buy, initial }) {
             onRemoveAddon={(slug) => setOrderAddons((current) => current.filter((row) => row.slug !== slug))}
           />
           {step === 2 && (
-            <button type="button" onClick={pay} className="mt-5 h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
+            <button type="button" onClick={pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="mt-5 h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
               {payLabel}
             </button>
           )}
@@ -470,7 +525,7 @@ function CheckoutForm({ buy, initial }) {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-[#EFEFEF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-        <button type="button" onClick={step === 1 ? continueToPay : pay} className="h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
+        <button type="button" onClick={step === 1 ? continueToPay : pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
           {step === 1 ? "Continue to payment" : payLabel}
         </button>
       </div>
