@@ -2,6 +2,9 @@ import ShopPage from "../page";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CATEGORY_ALIASES, PRODUCT_CATEGORIES } from "@/lib/products";
 
+// Validate the slug before streaming so invalid category requests keep their 404 status.
+export const instant = false;
+
 // Cache Components disables dynamicParams; validate against the same category data below.
 export function generateStaticParams() {
   return [...Object.keys(PRODUCT_CATEGORIES), ...Object.keys(CATEGORY_ALIASES)].map((category) => ({ category }));

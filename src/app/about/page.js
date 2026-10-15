@@ -1,19 +1,20 @@
-import Link from "next/link";
+import AboutText from "@/components/about/AboutText";
+import AboutMedia from "@/components/about/AboutMedia";
+import AboutSlider from "@/components/about/AboutSlider";
+import AboutClosing from "@/components/about/AboutClosing";
+import { aboutMeta, opening, second } from "@/data/about";
 
-export const metadata = {
-  title: "About",
-  description: "This page is being built. Check back soon.",
-  robots: { index: false },
-};
+export const metadata = aboutMeta;
 
 export default function AboutPage() {
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center bg-white px-6 text-center text-black">
-      <h1 className="text-[32px] font-medium">About</h1>
-      <p className="mt-3 text-[15px] font-normal">This page is being built. Check back soon.</p>
-      <Link href="/" className="mt-8 border border-[#D6D2C4] px-5 py-3 text-[14px] font-medium text-black">
-        Back to home
-      </Link>
-    </section>
+    <main id="main" className="font-montreal text-ink">
+      <h1 className="sr-only">About Colour Press</h1>
+      <AboutText lines={opening} id="about-opening" />
+      <AboutMedia />
+      <AboutText lines={second} id="about-second" />
+      <AboutSlider />
+      <AboutClosing />
+    </main>
   );
 }

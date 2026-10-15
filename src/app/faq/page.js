@@ -1,19 +1,10 @@
-import Link from "next/link";
+import FaqView from "@/components/faq/FaqView";
 
 export const metadata = {
-  title: "FAQ",
-  description: "This page is being built. Check back soon.",
-  robots: { index: false },
+  title: "Questions, answered",
+  description: "How ordering, personalisation, delivery, pickup and corporate orders work at Colour Press.",
 };
 
 export default function FaqPage() {
-  return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center bg-white px-6 text-center text-black">
-      <h1 className="text-[32px] font-medium">FAQ</h1>
-      <p className="mt-3 text-[15px] font-normal">This page is being built. Check back soon.</p>
-      <Link href="/" className="mt-8 border border-[#D6D2C4] px-5 py-3 text-[14px] font-medium text-black">
-        Back to home
-      </Link>
-    </section>
-  );
+  return <FaqView />;
 }

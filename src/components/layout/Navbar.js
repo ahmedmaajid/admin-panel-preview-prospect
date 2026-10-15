@@ -121,8 +121,8 @@
 //   let state = "";
 //   if (menuOpen) state = "bg-transparent";
 //   else if (overHero) state = "pointer-events-none invisible opacity-0";
-//   else if (away && !searchOpen) state = "bg-bg -translate-y-full";
-//   else if (scrolled) state = "bg-bg";
+//   else if (away && !searchOpen) state = `${scrolled ? "bg-[#f6f3ee]" : "bg-bg"} -translate-y-full`;
+//   else if (scrolled) state = "bg-[#f6f3ee]";
 
 //   return (
 //     <>
@@ -130,7 +130,7 @@
 //         ref={headerRef}
 //         data-nav=""
 //         data-ready={ready ? "" : undefined}
-//         className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
+//         className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-ink transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${state}`}
 //       >
 //         {/* Menu / Close toggle (phones and tablets) */}
 //         <button
@@ -365,6 +365,7 @@ export default function Navbar() {
   const topLinks = [
     { label: "About", href: "/about" },
     { label: "Corporate Gifting", href: "/corporate" },
+    { label: "FAQ", href: "/faq" },
   ];
 
   const openMenu = () => setMenuOpen(true);
@@ -452,8 +453,8 @@ export default function Navbar() {
   else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";
-  else if (away && !searchOpen) state = "bg-bg -translate-y-full";
-  else if (scrolled) state = "bg-bg";
+  else if (away && !searchOpen) state = `${scrolled ? "bg-[#f6f3ee]" : "bg-bg"} -translate-y-full`;
+  else if (scrolled) state = "bg-[#f6f3ee]";
 
   return (
     <>
@@ -464,7 +465,7 @@ export default function Navbar() {
           aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,450ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
+          className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button

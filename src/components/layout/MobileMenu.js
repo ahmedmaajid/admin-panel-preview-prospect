@@ -9,6 +9,7 @@ const pages = [
   { label: "Shop", href: "/shop", shop: true },
   { label: "About", href: "/about" },
   { label: "Corporate Gifting", href: "/corporate" },
+  { label: "FAQ", href: "/faq" },
   howToOrder,
   { label: "Contact", href: "/contact" },
 ];
@@ -63,7 +64,7 @@ export default function MobileMenu({ open, onNavigate }) {
                 {item.label}
               </button>
             ) : (
-              <Link key={item.href} href={item.href} onClick={onNavigate}>
+              <Link key={item.label} href={item.href} onClick={onNavigate}>
                 {item.label}
               </Link>
             ),
