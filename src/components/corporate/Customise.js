@@ -71,7 +71,7 @@ export default function Customise() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-start justify-between gap-4">
-                    <h3 className="text-sm font-normal text-ink">{item.title}</h3>
+                    <h3 className="text-sm font-medium text-ink">{item.title}</h3>
                     <button type="button" aria-expanded={on} aria-label={`About ${item.title}`} onClick={() => setOpen(on ? null : i)} className="relative hidden size-4 shrink-0 text-ink lg:block">
                       <span className="absolute top-1/2 left-[2px] h-px w-[12px] bg-ink" />
                       <span className={`absolute top-1/2 left-[2px] h-px w-[12px] bg-ink transition-transform duration-300 ease-smooth ${on ? "rotate-0" : "rotate-90"}`} />

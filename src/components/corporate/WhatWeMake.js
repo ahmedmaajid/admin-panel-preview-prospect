@@ -13,17 +13,17 @@ export default function WhatWeMake() {
   return (
     <section className="py-16 lg:py-[120px]" aria-labelledby="make-title">
       <div className={`${wrap} grid gap-10 lg:grid-cols-[1fr_.977fr] lg:gap-16`}>
-        <div className="order-2 grid w-[75%] grid-cols-[1fr_32px] gap-1 lg:order-1 lg:w-full lg:max-w-[396px] lg:justify-self-center">
+        <div className="order-2 grid w-full grid-cols-[1fr_40px] gap-1 lg:grid-cols-[1fr_32px] lg:order-1 lg:w-full lg:max-w-[396px] lg:justify-self-center">
           <div className="relative aspect-[448/648] overflow-hidden" aria-live="polite">
             {services.map((s, i) => (
-              <Image key={s.id} src={s.image} alt={i === active ? s.name : ""} fill sizes="(min-width:1024px) 360px, 75vw"
+              <Image key={s.id} src={s.image} alt={i === active ? s.name : ""} fill sizes="(min-width:1024px) 360px, 90vw"
                 className={`object-cover ${fade} ${i === active ? "opacity-100" : "opacity-0"}`} />
             ))}
           </div>
           <div className="flex flex-col justify-end gap-1">
             {services.map((s, i) => (
               <button key={s.id} type="button" aria-label={s.name} aria-pressed={i === active} onClick={() => setActive(i)}
-                className={`relative h-[45px] w-8 overflow-hidden ${fade} ${i === active ? "opacity-100" : "opacity-30 hover:opacity-60"}`}>
+                className={`relative h-14 w-10 overflow-hidden lg:h-[45px] lg:w-8 ${fade} ${i === active ? "opacity-100" : "opacity-30 hover:opacity-60"}`}>
                 <Image src={s.image} alt="" fill sizes="40px" className="object-cover" />
               </button>
             ))}

@@ -30,8 +30,8 @@ function Card({ step, i, className = "", style, stacked }) {
         {image ? <Image src={image} alt="" fill sizes="320px" className="object-cover" /> : <span className="absolute bottom-2 left-2.5 text-[11px] text-ink opacity-60">{step.placeholder}</span>}
       </div>
       <div data-text className="shrink-0 bg-bg pb-1 transition-opacity duration-300 ease-smooth"><p className="mt-3 text-[11px] text-ink opacity-50">{step.num}</p>
-      <h3 className="mt-0.5 text-[13px] font-medium text-ink">{step.title}</h3>
-      <p className="text-[12px] leading-[1.4] text-ink opacity-60">{step.text}</p></div>
+      <h3 className="mt-0.5 text-[18px] leading-[22px] font-medium text-ink">{step.title}</h3>
+      <p className="text-[18px] leading-[22px] text-ink opacity-60">{step.text}</p></div>
     </article>
   );
 }
@@ -120,7 +120,7 @@ export default function HowItWorks() {
         <div className="sticky top-0 flex h-screen items-center overflow-hidden">
           <div className={`${wrap} grid items-center gap-8 lg:grid-cols-[4fr_7fr] lg:gap-20`}>
             <Intro progress={progress} showProgress />
-            <div className="relative mt-6 h-[46vh] w-full max-w-[340px] lg:mt-0 lg:h-[340px] lg:max-w-[280px]">
+            <div className="relative mt-6 h-[54vh] w-full max-w-[340px] lg:mt-0 lg:h-[420px] lg:max-w-[280px]">
               {steps.map((s, i) => (
                 <div key={s.num} ref={(el) => { cardRefs.current[i] = el; }} className="absolute inset-0 origin-top bg-bg will-change-transform" style={{ transform: i ? "translate3d(0,240%,0)" : undefined }}>
                   <Card step={s} i={i} stacked />
