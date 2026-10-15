@@ -45,6 +45,28 @@ export default function AboutSlider() {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
+    const wrap = wrapRef.current;
+    let frame = 0;
+    const update = () => {
+      const bounds = wrap.getBoundingClientRect();
+      wrap.toggleAttribute("data-about-pinned", bounds.top <= 0 && bounds.bottom >= (reduced ? 76 : window.innerHeight));
+      frame = 0;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      wrap.removeAttribute("data-about-pinned");
+    };
+  }, [reduced]);
+
+  useEffect(() => {
     if (reduced) return undefined;
     const wrap = wrapRef.current;
     const track = trackRef.current;
@@ -101,8 +123,8 @@ export default function AboutSlider() {
   return (
     <section ref={wrapRef} className="relative" aria-labelledby="about-slides-title">
       <h2 id="about-slides-title" className="sr-only">What we care about</h2>
-      <div className={reduced ? "" : "sticky top-0 flex h-screen flex-col overflow-hidden pt-11 lg:pt-12"}>
-        <nav aria-label="Themes" className="sticky top-11 z-10 h-[76px] shrink-0 overflow-x-auto bg-bg [scrollbar-width:none] lg:top-12 [&::-webkit-scrollbar]:hidden">
+      <div className={reduced ? "" : "sticky top-0 flex h-screen flex-col overflow-hidden lg:pt-12"}>
+        <nav aria-label="Themes" className="sticky top-0 z-10 h-[76px] shrink-0 overflow-x-auto bg-bg [scrollbar-width:none] lg:top-12 [&::-webkit-scrollbar]:hidden">
           <ul className="flex h-full w-max items-center gap-8 px-8 py-4">
             {slides.map((s, i) => {
               const on = i === active;

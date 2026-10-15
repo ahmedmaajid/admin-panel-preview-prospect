@@ -6,10 +6,10 @@ import Link from "next/link";
 import { mainNav, howToOrder } from "@/lib/site";
 
 const pages = [
+  { label: "Home", href: "/" },
   { label: "Shop", href: "/shop", shop: true },
   { label: "About", href: "/about" },
   { label: "Corporate Gifting", href: "/corporate" },
-  { label: "FAQ", href: "/faq" },
   howToOrder,
   { label: "Contact", href: "/contact" },
 ];

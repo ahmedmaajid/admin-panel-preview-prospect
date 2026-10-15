@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { mainNav, howToOrder, site } from "@/lib/site";
 
-const heading = "text-[15px] font-normal text-[#111]";
-const quiet = "text-[13px] font-normal leading-[1.55] text-[#6f6b64]";
-const colLabel = "mb-4 text-[11px] font-normal uppercase text-mid";
-const item = "text-[14px] font-normal leading-[1.7] text-[#111] transition-opacity hover:opacity-60";
+const heading = "text-[15px] font-medium text-[#111]";
+const quiet = "text-[13px] font-medium leading-[1.55] text-[#6f6b64]";
+const colLabel = "mb-4 text-[11px] font-medium text-mid";
+const item = "text-[14px] font-medium leading-[1.7] text-[#111] transition-opacity hover:opacity-60";
 
 const support = [
   howToOrder,
@@ -20,7 +20,7 @@ export default function Footer() {
   if (pathname.startsWith("/checkout")) return null;
 
   return (
-    <footer className="bg-[#f3f1ec] px-pad pt-16 pb-8 font-sans text-[#111]">
+    <footer className="bg-[#f3f1ec] px-pad pt-16 pb-8 font-sans font-medium tracking-tight text-[#111]">
       <div className="grid gap-12 md:grid-cols-[minmax(0,1.4fr)_auto_auto] md:gap-x-20">
         <div>
           <p className={heading}>Customer Service</p>
@@ -75,7 +75,7 @@ export default function Footer() {
         </nav>
       </div>
 
-      <div className="mt-20 flex flex-col gap-3 text-[13px] font-normal text-[#6f6b64] sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-20 flex flex-col gap-3 text-[13px] font-medium text-[#6f6b64] sm:flex-row sm:items-center sm:justify-between">
         <p>© 2026 {site.name}. All rights reserved.</p>
         <p className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/privacy" className="transition-opacity hover:opacity-60">Privacy Policy</Link>

@@ -1,19 +1,33 @@
-import Link from "next/link";
+import LegalPage from "@/components/legal/LegalPage";
+import { privacyPage } from "@/data/privacy";
+import { site } from "@/lib/site";
+
+const description = "How Colour Press uses your order details, personalisation information and browser storage, explained in plain English.";
 
 export const metadata = {
-  title: "Privacy",
-  description: "This page is being built. Check back soon.",
-  robots: { index: false },
+  title: "Privacy policy",
+  description,
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: `Privacy policy | ${site.shortName}`,
+    description,
+    url: "/privacy",
+    type: "website",
+    siteName: site.name,
+    images: [{ url: site.ogImage }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Privacy policy | ${site.shortName}`,
+    description,
+    images: [site.ogImage],
+  },
 };
 
 export default function PrivacyPage() {
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center bg-white px-6 text-center text-black">
-      <h1 className="text-[32px] font-medium">Privacy</h1>
-      <p className="mt-3 text-[15px] font-normal">This page is being built. Check back soon.</p>
-      <Link href="/" className="mt-8 border border-[#D6D2C4] px-5 py-3 text-[14px] font-medium text-black">
-        Back to home
-      </Link>
-    </section>
+    <main id="main" className="[&_h2]:text-ink/60">
+      <LegalPage data={privacyPage} />
+    </main>
   );
 }

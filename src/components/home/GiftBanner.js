@@ -28,7 +28,7 @@ export default function GiftBanner() {
             <span className="block">Something for</span>
             <span className="block">someone lovely.</span>
           </h2>
-          <p className="mt-4 max-w-[334px] font-sans text-[14px] tracking-[-0.3px] leading-[18px] font-normal lg:max-w-[368px]">
+          <p className="mt-4 max-w-[334px] font-sans text-[14px] lg:text-[16px] tracking-[-0.3px] leading-[18px] lg:leading-[1.45] font-normal sm:font-medium lg:max-w-[368px]">
             Planners, notebooks and pens, wrapped and ready to hand over.
           </p>
           <Link

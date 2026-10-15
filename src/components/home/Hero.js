@@ -65,7 +65,7 @@ export default function Hero() {
     <section
       data-hero=""
       aria-label="Introduction"
-      className="relative flex min-h-[100svh] flex-col bg-bg p-inset font-montreal text-cream md:block md:min-h-0"
+      className="relative flex flex-col bg-bg p-inset font-montreal text-cream md:block md:min-h-0"
     >
       <div className="relative isolate flex h-[calc(90vh_-_2*var(--spacing-inset))] max-h-[760px] min-h-[520px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(90svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
         {/* Photo + soft dark gradient so the text stays readable */}
@@ -106,7 +106,7 @@ export default function Hero() {
             <span className="block">2027 Year Planners,</span>
             <span className="block">made around your year.</span>
           </p>
-          <p className="max-w-[360px] animate-rise font-sans text-[14px] tracking-[-0.3px] leading-[1.45] font-normal text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
+          <p className="max-w-[360px] animate-rise font-sans text-[14px] lg:text-[16px] tracking-[-0.3px] leading-[1.45] font-normal sm:font-medium text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
             Choose your layout, pick a cover and add your name. Or send us your
             own design.
           </p>

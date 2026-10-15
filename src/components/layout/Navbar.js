@@ -365,7 +365,7 @@ export default function Navbar() {
   const topLinks = [
     { label: "About", href: "/about" },
     { label: "Corporate Gifting", href: "/corporate" },
-    { label: "FAQ", href: "/faq" },
+    { label: "Contact", href: "/contact" },
   ];
 
   const openMenu = () => setMenuOpen(true);

@@ -13,20 +13,21 @@ function Group({ copy }) {
   return (
     <div
       aria-hidden={copy ? true : undefined}
-      className="flex items-center gap-[clamp(22px,3vw,44px)] pr-[clamp(22px,3vw,44px)]"
+      className={`flex shrink-0 items-center gap-6 pr-6 sm:gap-10 sm:pr-10 motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-5 motion-reduce:px-5 ${copy ? "motion-reduce:hidden" : ""}`}
     >
       {items.map((item, i) => (
-        <div key={item.label} className="contents">
-          <span className="text-[clamp(40px,7vw,96px)] leading-[1.1] font-normal tracking-[-0.04em] whitespace-nowrap text-[#2a2522]">
+        <div key={item.label} className="flex shrink-0 items-center gap-6 py-2 sm:gap-10">
+          <span className="text-[clamp(30px,5.8vw,80px)] leading-[1.1] font-normal tracking-[-0.035em] whitespace-nowrap text-ink motion-reduce:text-[22px]">
             {item.label}
           </span>
           <Image
             src={`/images/covers/${item.cover}-thumb.webp`}
             width={161}
             height={240}
-            sizes="(min-width: 1387px) 70px, 5vw"
-            alt={copy ? "" : item.alt}
-            className={`h-[clamp(52px,7.5vw,104px)] w-auto ${i % 2 ? "rotate-5" : "-rotate-4"}`}
+            sizes="(min-width: 1000px) 72px, (min-width: 640px) 56px, 42px"
+            alt=""
+            aria-hidden="true"
+            className={`h-[62px] w-auto shrink-0 object-contain sm:h-[84px] lg:h-[108px] motion-reduce:h-10 ${i % 2 ? "rotate-3" : "-rotate-3"}`}
           />
         </div>
       ))}
@@ -38,11 +39,13 @@ export default function Marquee() {
   return (
     <section
       aria-label="What we make"
-      className="mx-auto w-[95%] overflow-hidden pt-[clamp(12px,3vw,28px)] sm:pt-[clamp(40px,5vw,72px)] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
+      className="w-full min-w-0 overflow-hidden py-4 font-montreal sm:py-9 lg:py-11"
     >
-      <div className="flex w-max animate-marquee motion-reduce:animate-none">
-        <Group />
-        <Group copy />
+      <div className="[mask-image:linear-gradient(90deg,transparent,#000_24px,#000_calc(100%-24px),transparent)] sm:[mask-image:linear-gradient(90deg,transparent,#000_48px,#000_calc(100%-48px),transparent)] motion-reduce:[mask-image:none]">
+        <div className="flex w-max animate-marquee [animation-duration:56s] hover:[animation-play-state:paused] sm:[animation-duration:72s] motion-reduce:w-full motion-reduce:animate-none">
+          <Group />
+          <Group copy />
+        </div>
       </div>
     </section>
   );

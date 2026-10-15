@@ -16,7 +16,9 @@ const proof = steps.find((s) => s.title === "Proof");
 const top = Math.max(...LAYOUTS.map((l) => l.hardcover));
 
 export const faqIntro = {
-  title: "Questions, answered",
+  code: "CP / 03",
+  number: "03",
+  title: { plain: "Questions,", accent: "answered" },
   text: "How ordering, personalisation and delivery work at Colour Press.",
   more: "Still have a question?",
   whatsappLabel: "Ask via WhatsApp",
@@ -77,3 +79,8 @@ export const faqGroups = [
 ];
 
 export const faqContact = { whatsapp: site.contact.whatsapp, email: site.contact.email };
+
+export const faqMeta = [
+  { label: "Topics", value: String(faqGroups.length) },
+  { label: "Last updated", value: "October 2026" },
+];

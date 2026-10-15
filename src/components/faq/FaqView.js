@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { faqContact, faqGroups, faqIntro } from "@/data/faq";
+import { LegalHeader, LegalMeta, Reveal } from "@/components/legal/LegalPage";
+import { faqContact, faqGroups, faqIntro, faqMeta } from "@/data/faq";
 
 // Navbar header (data-nav) slides up while the mobile pill bar is stuck, unless the menu is open.
 const HIDE_NAV = "@media (max-width: 1023.98px) { html[data-faq-stuck]:not(.menu-open) header[data-nav] { translate: 0 -100% !important; transition: translate 300ms var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) !important; } }";
@@ -13,7 +14,7 @@ function Row({ id, item, open, onToggle }) {
     <li className="border-b border-ink/15">
       <h3>
         <button type="button" id={`${id}-q`} aria-expanded={open} aria-controls={`${id}-a`} onClick={onToggle}
-          className="flex w-full items-center justify-between gap-6 py-5 text-left text-[16px] leading-[22px] font-medium text-ink lg:text-[17px]">
+          className="flex w-full items-center justify-between gap-6 py-5 text-left text-[16px] leading-[22px] font-medium text-ink">
           {item.q}
           <span aria-hidden="true" className="relative size-3 shrink-0">
             <span className="absolute top-1/2 left-0 h-px w-3 bg-ink" />
@@ -24,7 +25,7 @@ function Row({ id, item, open, onToggle }) {
       <div id={`${id}-a`} role="region" aria-labelledby={`${id}-q`}
         className={`grid transition-[grid-template-rows] duration-300 ease-smooth ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
         <div className="overflow-hidden">
-          <p className="max-w-[560px] pb-6 text-[15px] leading-[22px] text-ink/70">{item.a}</p>
+          <p className="max-w-[560px] pb-6 text-[15px] leading-[22px] text-ink/80">{item.a}</p>
         </div>
       </div>
     </li>
@@ -95,13 +96,14 @@ export default function FaqView() {
   const toggle = (key) => setOpen((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
 
   return (
-    <main id="main" className="font-montreal text-ink">
+    <main id="main" className="bg-bg font-montreal text-ink">
       <style>{HIDE_NAV}</style>
       <div className="mx-auto w-full max-w-[1280px] px-pad pt-28 pb-16 lg:pt-40 lg:pb-[120px]">
-        <header className="max-w-[640px]">
-          <h1 className="text-[30px] leading-[32px] font-normal lg:text-[40px] lg:leading-[44px]">{faqIntro.title}</h1>
-          <p className="mt-4 text-[16px] leading-[21px] text-ink/70">{faqIntro.text}</p>
-        </header>
+        <div className="relative">
+          <LegalHeader code={faqIntro.code} number={faqIntro.number} title={faqIntro.title} numberClassName="right-0 -top-6 lg:-top-10" headingClassName="text-[40px] leading-[44px] md:text-[62px] md:leading-[66px]">
+            <p className="mt-4 max-w-[560px] text-[16px] leading-[22px] text-ink/80">{faqIntro.text}</p>
+          </LegalHeader>
+        </div>
 
         <div ref={sentinelRef} aria-hidden="true" className="mt-10 h-px lg:hidden" />
         <nav ref={pillsRef} aria-label="Question groups" className={`sticky top-0 z-30 -mx-pad overflow-x-auto bg-bg px-pad py-2.5 [scrollbar-width:none] transition-[border-color] duration-200 lg:hidden [&::-webkit-scrollbar]:hidden border-b ${stuck ? "border-ink/10" : "border-transparent"}`}>
@@ -117,9 +119,11 @@ export default function FaqView() {
           </ul>
         </nav>
 
-        <div className="mt-6 grid lg:mt-20 lg:grid-cols-12 lg:gap-x-8">
-          <nav aria-label="Question groups" className="hidden lg:col-span-3 lg:block">
-            <ul className="sticky top-28 space-y-2.5">
+        <div className="mt-6 grid lg:mt-20 lg:grid-cols-12 lg:gap-x-6">
+          <div className="hidden lg:col-span-3 lg:block">
+            <div className="sticky top-28">
+          <nav aria-label="Question groups">
+            <ul className="space-y-2.5">
               {faqGroups.map((g) => {
                 const on = active === g.id;
                 return (
@@ -134,17 +138,22 @@ export default function FaqView() {
               })}
             </ul>
           </nav>
+              <LegalMeta items={faqMeta} className="mt-10 flex flex-col gap-5" />
+            </div>
+          </div>
 
-          <div className="lg:col-span-8 lg:col-start-5">
+          <div className="lg:col-span-6 lg:col-start-5">
             {faqGroups.map((g, gi) => (
-              <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`} className={`scroll-mt-[60px] lg:scroll-mt-28 ${gi ? "mt-14 lg:mt-20" : ""}`}>
-                <h2 id={`${g.id}-title`} className="text-[18px] leading-[22px] font-medium">{g.title}</h2>
+              <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`} className={`max-w-[560px] scroll-mt-[60px] lg:scroll-mt-28 ${gi ? "mt-14 lg:mt-20" : ""}`}>
+                <Reveal>
+                <h2 id={`${g.id}-title`} className="text-[22px] leading-[28px] font-normal text-ink">{g.title}</h2>
                 <ul className="mt-4 border-t border-ink/15">
                   {g.items.map((item, i) => {
                     const key = `${g.id}-${i}`;
                     return <Row key={key} id={`faq-${key}`} item={item} open={open.has(key)} onToggle={() => toggle(key)} />;
                   })}
                 </ul>
+                </Reveal>
               </section>
             ))}
 

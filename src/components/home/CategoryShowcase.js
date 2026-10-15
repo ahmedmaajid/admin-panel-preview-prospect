@@ -204,7 +204,7 @@ export default function CategoryShowcase() {
           >
             <p
               key={current.id}
-              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-sans text-[14px] tracking-[-0.3px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
+              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-sans text-[14px] lg:text-[16px] font-normal sm:font-medium tracking-[-0.3px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
             >
               {current.text}
             </p>
