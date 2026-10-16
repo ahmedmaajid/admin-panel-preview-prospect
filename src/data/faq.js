@@ -9,8 +9,7 @@ const list = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const delivery = DELIVERY_AREAS[0];
-const express = ADD_ONS.find((a) => a.slug === "express");
-const extras = ADD_ONS.filter((a) => a.slug !== "express");
+const extras = ADD_ONS;
 const bulk = services.find((s) => s.id === "bulk");
 const proof = steps.find((s) => s.title === "Proof");
 const top = Math.max(...LAYOUTS.map((l) => l.hardcover));
@@ -55,7 +54,6 @@ export const faqGroups = [
       { q: "How much is delivery?", a: `Delivery is ${lkr(delivery.fee)} to any address, and you see it before you pay.` },
       { q: "How long does delivery take?", a: `${delivery.time.charAt(0).toUpperCase() + delivery.time.slice(1)} once your order is dispatched.` },
       { q: "Can I collect my order?", a: `Yes. Choose ${FULFILMENT.pickup.label} at checkout. Pickup is free.` },
-      ...(express ? [{ q: "Can I get my order sooner?", a: `Express service starts at ${lkr(express.price)} and goes up to ${lkr(express.maxPrice)} depending on how much sooner you need it. We confirm it with you on WhatsApp.` }] : []),
     ],
   },
   {

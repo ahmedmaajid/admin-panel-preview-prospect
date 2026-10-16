@@ -14,7 +14,6 @@ function sectionsFor(product) {
   const layout = product.layouts?.[0];
   const extras = ["book-ribbon", "book-band", "off-white-pages", "gift-wrap"].map(addOn).filter(Boolean);
   const foiling = addOn("custom-foiling");
-  const express = addOn("express");
   const sections = [];
 
   if (product.description) {
@@ -103,7 +102,6 @@ function sectionsFor(product) {
         ))}
         <li>Processing: {PROCESSING_TIME} before dispatch, as every book is made to order.</li>
         <li>Free pickup, in person or by PickMe Flash.</li>
-        {express && <li>Express service from {rs(express.price)}, confirmed on WhatsApp.</li>}
       </ul>
     ),
   });

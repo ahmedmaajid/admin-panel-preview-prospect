@@ -1,6 +1,6 @@
 // Copy for the /terms page. Numbers are read from the pricing config, site settings and
 // corporate data so they stay in sync when the client changes them.
-import { ADD_ONS, DELIVERY_AFTER_DISPATCH, DELIVERY_AREAS, FROM_PRICE, FULFILMENT, LAYOUTS, PROCESSING_TIME } from "@/config/pricing";
+import { DELIVERY_AFTER_DISPATCH, DELIVERY_AREAS, FROM_PRICE, FULFILMENT, LAYOUTS, PROCESSING_TIME } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { howIntro, services, steps } from "@/data/corporate";
 
@@ -8,7 +8,7 @@ const lkr = (n) => `LKR ${new Intl.NumberFormat("en-LK", { maximumFractionDigits
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const delivery = DELIVERY_AREAS[0];
-const express = ADD_ONS.find((a) => a.slug === "express");
+
 const bulk = services.find((s) => s.id === "bulk");
 const proof = steps.find((s) => s.title === "Proof");
 const top = Math.max(...LAYOUTS.map((l) => l.hardcover));
@@ -71,9 +71,6 @@ export const termsPage = {
       title: "Production times",
       body: [
         `Each item is made to order and takes ${PROCESSING_TIME} to make. ${DELIVERY_AFTER_DISPATCH}`,
-        ...(express
-          ? [`If you need your order sooner, express service starts at ${lkr(express.price)} and goes up to ${lkr(express.maxPrice)} depending on how much sooner you need it. We confirm express orders with you on WhatsApp.`]
-          : []),
       ],
     },
     {

@@ -28,7 +28,7 @@ export default async function ShopPage({ initialCategory = null } = {}) {
     layoutLabel,
     basePrice: product.basePrice,
     image: product.images?.[0]?.url || product.covers?.[0]?.image || "",
-    isNew: Boolean(product.isNew),
+    isNew: Boolean(product.isNewArrival ?? product.isNew),
     createdAt: product.createdAt,
     bestseller: Boolean(product.bestseller),
     shortDescription: product.shortDescription || "",

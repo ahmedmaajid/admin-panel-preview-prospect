@@ -69,7 +69,7 @@ const ProductSchema = new Schema(
     // ----- Shop display -----
     isActive: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
-    isNew: { type: Boolean, default: false },
+    isNewArrival: { type: Boolean, default: false },
     tags: [String],
   },
   { timestamps: true }

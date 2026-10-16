@@ -21,11 +21,12 @@ async function validSession(token) {
 }
 
 export async function proxy(request) {
+  const pathname = request.nextUrl.pathname;
+  if (pathname === "/admin/login" || pathname === "/api/admin/login") return NextResponse.next();
   if (await validSession(request.cookies.get("admin_session")?.value)) return NextResponse.next();
+  if (pathname.startsWith("/api/admin/")) return NextResponse.json({ message: "Please sign in again." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   const url = new URL("/admin/login", request.url);
   return NextResponse.redirect(url);
 }
 
-// Keep the public sign-in page outside the proxy. It avoids intercepting the
-// page that creates the session, while the dashboard itself stays protected.
-export const config = { matcher: "/admin" };
+export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };

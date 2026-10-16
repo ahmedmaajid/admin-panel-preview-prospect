@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:addons": "node --env-file=.env.local scripts/seed-addons.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.57.0",

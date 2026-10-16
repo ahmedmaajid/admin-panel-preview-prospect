@@ -1,60 +1,150 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import { verifySessionToken } from "@/lib/admin-auth";
-import Admin from "@/models/Admin";
-import Product from "@/models/Product";
+import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
+import { parseProductInput, ProductInputError } from "@/lib/product-input";
+import AddOn from "@/models/AddOn";
 import Category from "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
-import AddOn from "@/models/AddOn";
+import Product from "@/models/Product";
 
-const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
-async function authorised(request) {
-  const session = verifySessionToken(request.cookies.get("admin_session")?.value);
-  if (!session || !/^[a-f0-9]{24}$/i.test(session.sub)) return false;
-  await connectDB();
-  return Boolean(await Admin.exists({ _id: session.sub, active: true }));
+const MAX_REQUEST_SIZE = 64_000;
+
+function json(body, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+async function readJson(request) {
+  const raw = await request.text();
+  if (raw.length > MAX_REQUEST_SIZE) throw new ProductInputError("Product details are too large.");
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new ProductInputError("Invalid product details.");
+  }
+}
+
+async function allReferencesExist(Model, ids) {
+  if (ids.length === 0) return true;
+  return await Model.countDocuments({ _id: { $in: ids } }) === ids.length;
+}
+
+async function validateReferences(product) {
+  const [categoryExists, coverDesignsExist, addOnsExist] = await Promise.all([
+    Category.exists({ _id: product.category }),
+    allReferencesExist(CoverDesign, product.customisation.coverDesigns),
+    allReferencesExist(AddOn, product.addOns),
+  ]);
+
+  if (!categoryExists) throw new ProductInputError("Select an existing category.");
+  if (!coverDesignsExist) throw new ProductInputError("One or more selected cover designs no longer exist.");
+  if (!addOnsExist) throw new ProductInputError("One or more selected add-ons no longer exist.");
+}
+
+function escapeSearch(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function listProducts(request) {
+  const query = request.nextUrl.searchParams.get("q")?.trim().slice(0, 80) || "";
+  const filter = {};
+  if (query) {
+    const pattern = escapeSearch(query);
+    filter.$or = [
+      { name: { $regex: pattern, $options: "i" } },
+      { slug: { $regex: pattern, $options: "i" } },
+      { type: { $regex: pattern, $options: "i" } },
+    ];
+  }
+
+  const products = await Product.find(filter)
+    .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings layouts isActive isFeatured isNewArrival tags")
+    .populate("category", "name")
+    .sort({ updatedAt: -1 })
+    .limit(200)
+    .lean();
+
+  return json({
+    products: products.map((product) => ({
+      id: String(product._id),
+      name: product.name,
+      slug: product.slug,
+      type: product.type,
+      category: product.category?.name || "",
+      shortDescription: product.shortDescription || "",
+      description: product.description || "",
+      basePrice: product.basePrice,
+      quoteOnly: Boolean(product.quoteOnly),
+      image: product.images?.[0]?.url || "",
+      coverTypes: product.coverTypes || [],
+      bindings: product.bindings || [],
+      layouts: (product.layouts || []).map((layout) => layout.label),
+      isActive: product.isActive !== false,
+      isFeatured: Boolean(product.isFeatured),
+      isNewArrival: Boolean(product.isNewArrival),
+      tags: product.tags || [],
+    })),
+  });
 }
 
 export async function GET(request) {
   try {
-    if (!await authorised(request)) return json({ message: "Please sign in again." }, 401);
+    if (!await requireActiveAdmin(request)) {
+      return json({ message: "Please sign in again." }, 401);
+    }
+
+    if (request.nextUrl.searchParams.get("catalogue") === "1") {
+      return await listProducts(request);
+    }
+
     const [categories, covers, addOns] = await Promise.all([
-      Category.find().select("name").sort({ order: 1 }).lean(),
-      CoverDesign.find().select("name").lean(),
-      AddOn.find().select("name").lean(),
+      Category.find().select("name").sort({ order: 1, name: 1 }).lean(),
+      CoverDesign.find().select("name").sort({ name: 1 }).lean(),
+      AddOn.find({ isActive: true }).select("name price").sort({ order: 1, name: 1 }).lean(),
     ]);
+
     return json({ categories, covers, addOns });
-  } catch { return json({ message: "Unable to load product options. Please retry." }, 503); }
+  } catch {
+    return json({ message: "Unable to load product options. Please retry." }, 503);
+  }
 }
 
 export async function POST(request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return json({ message: "Request not allowed." }, 403);
+  if (!isSameOrigin(request)) {
+    return json({ message: "Request not allowed." }, 403);
+  }
+
   try {
-    if (!await authorised(request)) return json({ message: "Please sign in again." }, 401);
-    const raw = await request.text();
-    if (raw.length > 64000) return json({ message: "Product details are too large." }, 413);
-    let body;
-    try { body = JSON.parse(raw); } catch { return json({ message: "Invalid product details." }, 400); }
-    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ message: "Invalid product details." }, 400);
-    const fields = ["name", "slug", "type", "category", "shortDescription", "description", "images", "basePrice", "quoteOnly", "layouts", "coverTypes", "bindings", "innerPages", "customisation", "addOns", "specs", "included", "processingDays", "isActive", "isFeatured", "isNew", "tags"];
-    const data = Object.fromEntries(fields.filter((key) => Object.hasOwn(body, key)).map((key) => [key, body[key]]));
-    if (typeof data.name !== "string" || !data.name.trim() || data.name.length > 200 || typeof data.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug) || data.slug.length > 200) return json({ message: "Enter a product name and a valid URL slug." }, 400);
-    if (typeof data.basePrice !== "number" || !Number.isFinite(data.basePrice) || data.basePrice < 0 || !Number.isInteger(data.processingDays) || data.processingDays < 0) return json({ message: "Check the price and processing days." }, 400);
-    if (typeof data.category !== "string" || !/^[a-f0-9]{24}$/i.test(data.category) || !await Category.exists({ _id: data.category })) return json({ message: "Select an existing category." }, 400);
-    for (const [ids, Model] of [[data.addOns || [], AddOn], [data.customisation?.coverDesigns || [], CoverDesign]]) {
-      if (!Array.isArray(ids) || ids.length > 100 || ids.some((id) => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) || await Model.countDocuments({ _id: { $in: ids } }) !== new Set(ids).size) return json({ message: "Select valid cover designs and add-ons." }, 400);
+    if (!await requireActiveAdmin(request)) {
+      return json({ message: "Please sign in again." }, 401);
     }
-    const product = new Product(data);
-    await product.validate();
-    const prices = [...product.layouts.flatMap((row) => [row.hardcoverPrice, row.softcoverPrice]), ...product.innerPages.map((row) => row.priceAdd), product.customisation.ownDesignPrice, product.customisation.personalisationPrice];
-    if (prices.some((price) => price != null && (!Number.isFinite(price) || price < 0)) || !Number.isInteger(product.customisation.maxNameLength) || product.customisation.maxNameLength < 1) return json({ message: "Prices must be positive or zero, and name length must be at least 1." }, 400);
-    const urls = [...product.images.map((row) => row.url), ...product.innerPages.map((row) => row.image).filter(Boolean)];
-    if (urls.some((url) => { try { return new URL(url).protocol !== "https:"; } catch { return true; } })) return json({ message: "Use valid HTTPS image URLs." }, 400);
+
+    const productData = parseProductInput(await readJson(request));
+    await validateReferences(productData);
+
+    const product = new Product(productData);
     await product.save();
-    return json({ id: product.id, name: product.name }, 201);
+
+    return json({
+      product: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        isActive: product.isActive,
+      },
+    }, 201);
   } catch (error) {
-    if (error.code === 11000) return json({ message: "That slug is already in use. Choose another." }, 409);
-    if (error.name === "ValidationError" || error.name === "CastError") return json({ message: "Check the product fields and option values." }, 400);
+    if (error instanceof ProductInputError) {
+      const status = error.message === "Product details are too large." ? 413 : 400;
+      return json({ message: error.message }, status);
+    }
+    if (error?.code === 11000) {
+      return json({ message: "That URL slug is already in use. Choose another." }, 409);
+    }
+    if (error?.name === "ValidationError" || error?.name === "CastError") {
+      return json({ message: "Check the product fields and option values." }, 400);
+    }
     return json({ message: "Unable to save this product. Please retry." }, 503);
   }
 }

@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import { verifySessionToken } from "@/lib/admin-auth";
+import { requireActiveAdmin } from "@/lib/admin-request";
 import Order from "@/models/Order";
 import { demoDashboard } from "@/data/admin-dashboard";
 
 export async function GET(request) {
-  if (!verifySessionToken(request.cookies.get("admin_session")?.value)) return NextResponse.json({ message: "Unauthorised." }, { status: 401 });
   try {
-    await connectDB();
+    if (!await requireActiveAdmin(request)) return NextResponse.json({ message: "Please sign in again." }, { status: 401, headers: { "Cache-Control": "no-store" } });
     const orders = await Order.find().sort({ createdAt: -1 }).limit(6).lean();
     if (!orders.length) return NextResponse.json({ ...demoDashboard, demo: true });
     return NextResponse.json({

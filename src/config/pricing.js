@@ -29,8 +29,6 @@ export const ADD_ONS = [
   { slug: "book-ribbon", name: "Book ribbon", price: 200 },
   { slug: "gift-wrap", name: "Gift wrap", price: 500 },
   { slug: "off-white-pages", name: "Premium off-white pages", price: 500 },
-  // 500 for 2 days faster, +100 per extra day, max 1000. Confirmed on WhatsApp for now.
-  { slug: "express", name: "Express service", price: 500, maxPrice: 1000, confirmOnWhatsApp: true },
 ];
 
 // One fee for every address. Pickup is separate and free.
@@ -58,8 +56,13 @@ export const FROM_PRICE = Math.min(...LAYOUTS.map((l) => l.softcover));
 
 // Unit price already includes cover, binding, foil and add-ons saved on the line.
 // Order-level add-ons are not part of the line.
+function fixedAddOnPrice(addOn) {
+  const match = ADD_ONS.find((row) => row.slug === addOn?.slug || row.slug === addOn || row.name === addOn?.name);
+  return match ? match.price : 0;
+}
+
 export function calcLineTotal(item) {
-  const addOnSum = (item.lineAddons || []).reduce((sum, addOn) => sum + (Number(addOn.price) || 0), 0);
+  const addOnSum = (item.lineAddons || []).reduce((sum, addOn) => sum + fixedAddOnPrice(addOn), 0);
   const unit = Number(item.unitPrice ?? item.price) || 0;
   return (unit + addOnSum) * (Number(item.qty) || 1);
 }

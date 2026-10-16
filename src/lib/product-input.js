@@ -1,0 +1,146 @@
+const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
+const coverTypes = new Set(["hardcover", "softcover"]);
+const bindings = new Set(["spiral", "hardbound"]);
+const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
+const objectIdPattern = /^[a-f0-9]{24}$/i;
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export class ProductInputError extends Error {}
+
+function fail(message) {
+  throw new ProductInputError(message);
+}
+
+function cleanText(value, label, { required = false, max = 500 } = {}) {
+  if (typeof value !== "string") fail(`${label} must be text.`);
+  const cleaned = value.trim();
+  if (required && !cleaned) fail(`${label} is required.`);
+  if (cleaned.length > max) fail(`${label} is too long.`);
+  return cleaned;
+}
+
+function cleanNumber(value, label, { integer = false, min = 0, defaultValue } = {}) {
+  if ((value === "" || value == null) && defaultValue !== undefined) return defaultValue;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || (integer && !Number.isInteger(value))) {
+    fail(`${label} must be ${integer ? "a whole number" : "a valid number"} of ${min} or more.`);
+  }
+  return value;
+}
+
+function cleanBoolean(value, label) {
+  if (typeof value !== "boolean") fail(`${label} must be true or false.`);
+  return value;
+}
+
+function cleanObjectId(value, label) {
+  if (typeof value !== "string" || !objectIdPattern.test(value)) fail(`Select a valid ${label}.`);
+  return value;
+}
+
+function cleanArray(value, label, max) {
+  if (!Array.isArray(value) || value.length > max) fail(`${label} contains too many items.`);
+  return value;
+}
+
+function cleanStringList(value, label, maxItems, maxLength = 100) {
+  return [...new Set(cleanArray(value, label, maxItems).map((item) => cleanText(item, label, { required: true, max: maxLength })))];
+}
+
+function cleanReferenceList(value, label) {
+  return [...new Set(cleanArray(value, label, 100).map((id) => cleanObjectId(id, label)))];
+}
+
+function cleanImageUrl(value, label, required = false) {
+  const url = cleanText(value, label, { required, max: 2000 });
+  if (!url) return "";
+  try {
+    if (new URL(url).protocol !== "https:") fail(`${label} must use HTTPS.`);
+  } catch (error) {
+    if (error instanceof ProductInputError) throw error;
+    fail(`${label} is not a valid URL.`);
+  }
+  return url;
+}
+
+function cleanRows(value, label, max, mapper) {
+  return cleanArray(value, label, max).map((row, index) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) fail(`${label} ${index + 1} is invalid.`);
+    return mapper(row, index);
+  });
+}
+
+export function parseProductInput(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) fail("Invalid product details.");
+
+  const name = cleanText(body.name, "Product name", { required: true, max: 200 });
+  const slug = cleanText(body.slug, "URL slug", { required: true, max: 200 }).toLowerCase();
+  if (!slugPattern.test(slug)) fail("Use only lowercase letters, numbers and hyphens in the URL slug.");
+  if (!productTypes.has(body.type)) fail("Select a valid product type.");
+
+  const images = cleanRows(body.images ?? [], "Product images", 12, (row, index) => ({
+    url: cleanImageUrl(row.url, `Product image ${index + 1}`, true),
+    alt: cleanText(row.alt ?? "", `Product image ${index + 1} alternative text`, { max: 300 }),
+  }));
+
+  const layouts = cleanRows(body.layouts ?? [], "Layouts", 20, (row, index) => ({
+    label: cleanText(row.label, `Layout ${index + 1} label`, { required: true, max: 100 }),
+    value: cleanText(row.value, `Layout ${index + 1} value`, { required: true, max: 100 }),
+    hardcoverPrice: cleanNumber(row.hardcoverPrice, `Layout ${index + 1} hardcover price`, { defaultValue: 0 }),
+    softcoverPrice: cleanNumber(row.softcoverPrice, `Layout ${index + 1} softcover price`, { defaultValue: 0 }),
+  }));
+
+  const innerPages = cleanRows(body.innerPages ?? [], "Inner page choices", 20, (row, index) => ({
+    label: cleanText(row.label, `Inner page choice ${index + 1} label`, { required: true, max: 100 }),
+    value: cleanText(row.value, `Inner page choice ${index + 1} value`, { required: true, max: 100 }),
+    priceAdd: cleanNumber(row.priceAdd, `Inner page choice ${index + 1} price`, { defaultValue: 0 }),
+    image: cleanImageUrl(row.image ?? "", `Inner page choice ${index + 1} image`),
+  }));
+
+  const specs = cleanRows(body.specs ?? [], "Specifications", 50, (row, index) => ({
+    label: cleanText(row.label, `Specification ${index + 1} label`, { required: true, max: 100 }),
+    value: cleanText(row.value, `Specification ${index + 1} value`, { required: true, max: 300 }),
+  }));
+
+  const customisation = body.customisation;
+  if (!customisation || typeof customisation !== "object" || Array.isArray(customisation)) fail("Customisation details are invalid.");
+  const selectedPlacements = cleanStringList(customisation.placements ?? [], "Personalisation placements", 6);
+  if (selectedPlacements.some((value) => !placements.has(value))) fail("Select valid personalisation placements.");
+
+  const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
+  const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 2);
+  if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
+  if (selectedBindings.some((value) => !bindings.has(value))) fail("Select valid bindings.");
+
+  return {
+    name,
+    slug,
+    type: body.type,
+    category: cleanObjectId(body.category, "category"),
+    shortDescription: cleanText(body.shortDescription ?? "", "Short description", { max: 400 }),
+    description: cleanText(body.description ?? "", "Description", { max: 10000 }),
+    images,
+    basePrice: cleanNumber(body.basePrice, "Base price"),
+    quoteOnly: cleanBoolean(body.quoteOnly, "Quote only"),
+    layouts,
+    coverTypes: selectedCoverTypes,
+    bindings: selectedBindings,
+    innerPages,
+    customisation: {
+      coverDesigns: cleanReferenceList(customisation.coverDesigns ?? [], "cover design"),
+      allowOwnDesign: cleanBoolean(customisation.allowOwnDesign, "Allow own design"),
+      ownDesignPrice: cleanNumber(customisation.ownDesignPrice, "Own design price", { defaultValue: 0 }),
+      allowPersonalisation: cleanBoolean(customisation.allowPersonalisation, "Allow personalisation"),
+      personalisationPrice: cleanNumber(customisation.personalisationPrice, "Personalisation price", { defaultValue: 0 }),
+      maxNameLength: cleanNumber(customisation.maxNameLength, "Maximum name length", { integer: true, min: 1 }),
+      placements: selectedPlacements,
+    },
+    addOns: cleanReferenceList(body.addOns ?? [], "add-on"),
+    specs,
+    included: cleanStringList(body.included ?? [], "Included items", 50, 300),
+    processingDays: cleanNumber(body.processingDays, "Processing days", { integer: true }),
+    isActive: cleanBoolean(body.isActive, "Active status"),
+    isFeatured: cleanBoolean(body.isFeatured, "Featured status"),
+    isNewArrival: cleanBoolean(body.isNew, "New status"),
+    tags: cleanStringList(body.tags ?? [], "Tags", 50),
+  };
+}

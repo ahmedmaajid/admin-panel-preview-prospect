@@ -8,7 +8,7 @@ const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
 ];
-const products = ["Product List", "Category", "Add Product", "Shopping Cart", "Checkout"];
+const products = ["Product List", "Category", "Add Product", "Add-ons", "Shopping Cart", "Checkout"];
 const secondary = [
   { label: "Customers", value: "Customers", icon: Users },
   { label: "Invoices", value: "Invoices", icon: ReceiptText },

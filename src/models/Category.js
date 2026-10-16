@@ -2,11 +2,16 @@
 
 const CategorySchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },                 // "Personalised Notebooks"
-    slug: { type: String, required: true, unique: true },   // "personalised-notebooks"
-    parent: { type: mongoose.Schema.Types.ObjectId, ref: "Category", default: null }, // null = main category
-    image: String,                                          // for the Shop mega menu
-    order: { type: Number, default: 0 },                    // position in the menu
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    description: { type: String, default: "" },
+    image: {
+      url: { type: String, default: "" },
+      publicId: { type: String, default: "" },
+    },
+    order: { type: Number, default: 0 },
+    isFeatured: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

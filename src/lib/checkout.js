@@ -74,7 +74,7 @@ export function itemAddons(item) {
   const extra = item?.lineAddons || [];
   return [
     ...named.map((name) => ({ name, price: ADD_ONS.find((row) => row.name === name)?.price || 0, source: "item" })),
-    ...extra.map((row) => ({ name: row.name, price: Number(row.price) || 0, source: "line" })),
+    ...extra.map((row) => ({ name: row.name, price: ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0, source: "line" })),
   ];
 }
 
@@ -109,7 +109,7 @@ export function estimateText(items, areaId) {
 
 export function orderTotals(items, orderAddons, areaId) {
   const subtotal = items.reduce((sum, item) => sum + calcLineTotal(item), 0);
-  const extras = orderAddons.reduce((sum, row) => sum + (Number(row.price) || 0), 0);
+  const extras = orderAddons.reduce((sum, row) => sum + (ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0), 0);
   const area = deliveryChoice(areaId);
   const delivery = area ? area.fee : null;
   return { subtotal, extras, delivery, total: subtotal + extras + (delivery || 0) };

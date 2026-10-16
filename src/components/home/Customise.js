@@ -42,7 +42,6 @@ const EXTRAS = [
   { slug: "book-band", label: "Book band", key: "band" },
   { slug: "book-ribbon", label: "Ribbon", key: "ribbon" },
   { slug: "gift-wrap", label: "Gift wrap", key: "gift" },
-  { slug: "express", label: "Express", key: "express" },
 ];
 
 const TABS = [
@@ -87,7 +86,7 @@ export default function Customise() {
   const [foil, setFoil] = useState("Gold");
   const [pages, setPages] = useState("dotted");
   const [offWhite, setOffWhite] = useState(false);
-  const [extras, setExtras] = useState({ band: true, ribbon: true, gift: false, express: false });
+  const [extras, setExtras] = useState({ band: true, ribbon: true, gift: false });
 
   const [card, setCard] = useState(0); // mobile: card most visible in the scroller
   const rowRef = useRef(null);
@@ -269,7 +268,7 @@ export default function Customise() {
                   className="size-4 accent-black"
                 />
                 <span className="flex-1">{e.label}</span>
-                <span>{a.maxPrice ? `${rs(a.price)}–${rupees.format(a.maxPrice)}` : rs(a.price)}</span>
+                <span>{rs(a.price)}</span>
               </label>
             </li>
           );
