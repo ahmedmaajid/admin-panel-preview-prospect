@@ -70,7 +70,7 @@ export default function ProductList() {
   }
 
   return (
-    <div className="mt-1 grid gap-1 font-montreal text-sm">
+    <div className="mt-1 grid gap-1 font-sans text-sm">
       <section className="rounded-sm bg-white p-3">
         <label className="relative block">
           <span className="sr-only">Search products</span>

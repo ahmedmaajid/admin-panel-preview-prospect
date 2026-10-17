@@ -17,7 +17,7 @@ const top = Math.max(...LAYOUTS.map((l) => l.hardcover));
 export const faqIntro = {
   code: "CP / 03",
   number: "03",
-  title: { plain: "Questions,", accent: "answered" },
+  title: "Questions, answered",
   text: "How ordering, personalisation and delivery work at Colour Press.",
   more: "Still have a question?",
   whatsappLabel: "Ask via WhatsApp",

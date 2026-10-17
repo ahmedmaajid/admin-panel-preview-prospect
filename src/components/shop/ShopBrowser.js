@@ -206,16 +206,16 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
   });
 
   return (
-    <div className="mt-6 w-full min-w-0 max-w-full font-montreal text-[#111] mb-20">
+    <div className="mt-6 mb-20 w-full min-w-0 max-w-full font-glacial tracking-[-0.015em] text-[#111]">
       <header className="px-5 pt-16 pb-10 md:px-10 md:pt-24 md:pb-14">
-        <h1 className="font-montreal text-2xl sm:text-[40px] leading-[1.15] font-normal">{activeCategory?.label || "Shop all"}</h1>
+        <h1 className="tracking-tighter text-4xl leading-[1.05] font-normal sm:text-[48px]">{activeCategory?.label || "Shop all"}</h1>
         {searchTerm && (
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[14px] font-normal">
             <p className="min-w-0 break-words">Results for &quot;{searchTerm}&quot;</p>
             <Link href={urlFor({ q: "" })} scroll={false} className="shrink-0 underline underline-offset-4">Clear search</Link>
           </div>
         )}
-        <p className="mt-4 max-w-[22rem] font-montreal text-[14px] leading-[1.5] font-normal">
+        <p className="mt-4 max-w-[22rem] font-glacial text-[14px] leading-[1.5] font-normal">
           {activeCategory
             ? `Browse ${activeCategory.label.toLowerCase()} and use the filters to narrow by layout, cover, binding and price.`
             : "Planners, notebooks and gifts for the year ahead. Choose a layout, a cover and a binding, then add your name in foil. Each one is made to order and personalised for you."}
@@ -256,7 +256,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
               aria-haspopup="listbox"
               aria-expanded={sortOpen}
               onClick={() => setSortOpen((open) => !open)}
-              className="font-montreal text-[14px] font-normal"
+              className="font-glacial text-[14px] font-normal"
             >
               {SORTS.find((option) => option.id === sort)?.label || "Best sellers"}
             </button>
@@ -274,7 +274,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
                           write({ sort: option.id === "bestsellers" ? "" : option.id });
                           setSortOpen(false);
                         }}
-                        className={`block w-full px-3 py-2 text-left font-montreal text-[13px] font-normal ${on ? "underline" : ""}`}
+                        className={`block w-full px-3 py-2 text-left font-glacial text-[13px] font-normal ${on ? "underline" : ""}`}
                       >
                         {option.label}
                       </button>
@@ -297,13 +297,13 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
 
       {selected.length > 0 && (
         <div className="mb-[2px] flex items-center justify-between gap-4 bg-[#f6f5f2] px-5 py-2.5 md:px-10">
-          <p className="min-w-0 break-words font-montreal text-[12px] leading-[1.4] font-normal text-[#111]">
+          <p className="min-w-0 break-words font-glacial text-[12px] leading-[1.4] font-normal text-[#111]">
             {selected.length} selected. {selected.join(", ")}
           </p>
           <button
             type="button"
             onClick={clearAppliedFilters}
-            className="shrink-0 font-montreal text-[12px] font-normal text-[#111] underline"
+            className="shrink-0 font-glacial text-[12px] font-normal text-[#111] underline"
           >
             Clear all
           </button>
@@ -328,7 +328,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
           </ul>
           {shown < visible.length && (
             <div className="flex justify-center py-12">
-              <button type="button" onClick={() => setShown((count) => count + 12)} className="h-11 rounded-full border border-[#111] px-6 text-[14px] font-normal">
+              <button type="button" onClick={() => setShown((count) => count + 12)} className="h-8 rounded-full border border-[#111] px-5 text-[13px] font-normal transition-colors hover:bg-ink/5">
                 Load more
               </button>
             </div>
@@ -349,10 +349,10 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
         aria-label="Filter"
         aria-hidden={!open}
         inert={!open}
-        className={`fixed right-0 top-0 z-[71] flex h-dvh w-full max-w-[596px] flex-col gap-12 bg-[#f7f5f2] px-4 pt-5 pb-4  text-black shadow-[-4px_0_60px_rgba(0,0,0,0.03)] transition-all duration-500 ease-in-out md:gap-8 md:px-8 md:pt-[31px] md:pb-10 ${open ? "visible translate-x-0" : "invisible translate-x-full"} font-tight`}
+        className={`fixed right-0 top-0 z-[71] flex h-dvh w-full max-w-[596px] flex-col gap-12 bg-[#f7f5f2] px-4 pt-5 pb-4 font-glacial tracking-[-0.015em] text-black shadow-[-4px_0_60px_rgba(0,0,0,0.03)] transition-all duration-500 ease-in-out md:gap-8 md:px-8 md:pt-[31px] md:pb-10 ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-montreal text-2xl leading-[29px] font-normal">Filter</h2>
+          <h2 className="font-serif text-[32px] leading-none font-normal">Filter</h2>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex size-6 items-center justify-center">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M18 6L6 18" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -414,10 +414,10 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
           </div>
         </div>
         <div className="mt-auto grid grid-cols-2 gap-3">
-          <button type="button" onClick={apply} className="h-[52px] whitespace-nowrap rounded-full border border-[#111] bg-[#e4e0da] px-7 font-montreal text-[12px] leading-none font-medium text-[#111]">
+          <button type="button" onClick={apply} className="h-9 whitespace-nowrap rounded-full border border-[#111] bg-[#e4e0da] px-5 font-glacial text-[13px] leading-none font-normal text-[#111] transition-opacity hover:opacity-80">
             {draftCount ? `Apply ${draftCount} ${draftCount === 1 ? "filter" : "filters"}` : "Apply"}
           </button>
-          <button type="button" onClick={clear} className="h-[52px] whitespace-nowrap rounded-full border border-[#111] bg-transparent px-7 font-montreal text-[12px] leading-none font-medium text-[#111]">
+          <button type="button" onClick={clear} className="h-9 whitespace-nowrap rounded-full border border-[#111] bg-transparent px-5 font-glacial text-[13px] leading-none font-normal text-[#111] transition-colors hover:bg-ink/5">
             Clear
           </button>
         </div>

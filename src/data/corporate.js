@@ -1,8 +1,9 @@
 // Copy for the /corporate page. Kept in one place so it can move to the admin panel later.
+import { site } from "@/lib/site";
 
-export const WHATSAPP_NUMBER = "94778787000";
+export const WHATSAPP_NUMBER = site.contact.whatsapp;
 export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
-export const WHATSAPP_DISPLAY = "+94 77 878 7000";
+export const WHATSAPP_DISPLAY = site.contact.phone;
 
 export const hero = {
   label: "Corporate gifting",

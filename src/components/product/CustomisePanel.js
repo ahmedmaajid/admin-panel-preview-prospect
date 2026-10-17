@@ -46,7 +46,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const coverId = selection.coverId || covers[0]?.id || "";
   const colourId = selection.colourId ?? colours[0]?.id ?? "";
   const bindingId =
-    bindings.find((item) => item.cover === selection.cover && item.binding === selection.binding)?.id ?? bindings[0]?.id ?? "";
+    bindings.find((item) => item.cover === selection.cover && (item.binding ?? item.id) === selection.binding)?.id ?? bindings[0]?.id ?? "";
   const pageId = selection.innerPage || pages[0]?.id || pages[0]?.value || "";
   const setPageId = (id) => onPageChange?.(id);
   const [name, setName] = useState("");
@@ -103,7 +103,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       coverId: coverValue && covers.some((item) => item.id === coverValue) ? coverValue : undefined,
       colourId: colourValue && colours.some((item) => item.id === colourValue) ? colourValue : undefined,
       cover: urlBinding?.cover,
-      binding: urlBinding?.binding,
+      binding: urlBinding?.binding ?? urlBinding?.id,
     });
     if (params.get("file")) setOwnFile(params.get("file"));
     if (pageValue) setPageId(pageValue);
@@ -253,7 +253,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     );
   }, [personalisationText, addonsText, extras]);
 
-  const choice = (on) => `grid size-10 place-items-center border bg-white text-[12px] font-normal text-[#111] ${on ? "border-[#111]" : "border-[#e7e4de]"}`;
+  const choice = (on) => `inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-normal text-ink transition-[border-color,background-color] duration-200 ${on ? "border-brand-teal bg-brand-teal/10" : "border-ink/15 bg-white hover:border-ink/40"}`;
   const steps = [
     !isGift ? { id: "design", label: "Own design" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
@@ -264,7 +264,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const lastStep = step >= steps.length - 1;
 
   return (
-    <div className={`fixed inset-0 z-[80] font-montreal ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
+    <div className={`fixed inset-0 z-[80] font-sans ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
       <button type="button" aria-label="Close customisation" onClick={close} className={`absolute inset-0 bg-[#1c1916]/20 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} />
       <aside
         role="dialog"
@@ -296,11 +296,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             name={name}
             foil={foil.id}
             fontFamily={font.css}
+            place={spot.id}
             pageStyle={page?.value || page?.id || product.preview?.pageStyle || "ruled"}
             addons={picked}
             showInside={pages.length > 0 || Boolean(product.innerPages?.length)}
             view={view}
             onView={setView}
+            binding={[binding?.binding, binding?.id, binding?.name].filter(Boolean).join(" ")}
           />
         </div>
         <div className={`relative z-10 min-h-0 flex-1 flex-col bg-white md:w-[58%] ${previewLarge ? "hidden" : "flex"}`}>
@@ -325,7 +327,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </div>
             <div className="min-w-0">
               <p className="text-[14px] font-normal text-[#111]">{product.name}</p>
-              <p className="mt-1 text-[14px] font-normal text-[#111]">{rs(total)}</p>
+              <p className="mt-1 text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
               <p className="mt-2 text-[11px] leading-[1.35] font-normal text-[#5c5951]">
                 The live preview might not be accurate.{" "}
                 <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="underline">
@@ -403,7 +405,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
               />
               <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
             </div>
-            {foilOn && (
+            {/* always offered, whatever the cover; foil only charged once text is entered */}
               <div className="mt-3 grid gap-2">
                 <div className="flex gap-2">
                   {FONTS.map((item) => (
@@ -414,21 +416,19 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 </div>
                 <div className="flex gap-2">
                   {PLACES.map((item) => (
-                    <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => setPlace(item.id)} className={`h-10 rounded-none border bg-white px-3 text-[12px] font-normal text-[#111] ${place === item.id ? "border-[#111]" : "border-[#e7e4de]"}`}>
+                    <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => setPlace(item.id)} className={choice(place === item.id)}>
                       {item.name}
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-3 pt-1 pl-1">
                   {FOILS.map((item) => (
-                    <button key={item.id} type="button" aria-pressed={foilId === item.id} onClick={() => setFoilId(item.id)} className={`flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-none ${foilId === item.id ? "border border-[#111] bg-[#FAF7F0]" : "border border-[#e7e4de] bg-white"}`}>
-                      <span className="size-4" style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }} />
-                      <span className="text-[12px] font-normal text-[#111] uppercase">{item.name}</span>
+                    <button key={item.id} type="button" aria-label={`${item.name} foil`} title={item.name} aria-pressed={foilId === item.id} onClick={() => setFoilId(item.id)} className={`size-7 rounded-full border border-ink/15 transition-shadow duration-200 ${foilId === item.id ? "ring-2 ring-brand-teal ring-offset-2" : "hover:ring-1 hover:ring-ink/40 hover:ring-offset-2"}`} style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }}>
+                      <span className="sr-only">{item.name}</span>
                     </button>
                   ))}
                 </div>
               </div>
-            )}
             </div>
           )}
 
@@ -445,7 +445,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                       onClick={() => setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
                       className={`flex min-h-16 items-center gap-4 rounded-none px-4 py-3 text-left ${on ? "border border-[#111] bg-[#FAF7F0]" : "border border-[#e7e4de] bg-white"}`}
                     >
-                      <span className={`grid size-5 shrink-0 place-items-center border border-[#111] ${on ? "bg-[#111] text-white" : "bg-white text-transparent"}`}>
+                      <span className={`grid size-5 shrink-0 place-items-center border ${on ? "border-brand-teal bg-brand-teal text-white" : "border-[#111] bg-white text-transparent"}`}>
                         <svg viewBox="0 0 15 15" className="size-3.5" aria-hidden="true">
                           <path d="M3.5 7.6 6.1 10.2 11.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
                         </svg>
@@ -475,13 +475,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="text-[13px] font-normal text-[#111] underline disabled:opacity-30">
               Back
             </button>
-            <p className="text-[14px] font-normal text-[#111]">{rs(total)}</p>
+            <p className="text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} className="h-10 rounded-full bg-[#111] px-4 text-[13px] font-normal text-white">
+              <button type="button" onClick={add} className="h-10 rounded-full bg-brand-navy px-4 font-montreal text-[13px] font-normal text-white transition-opacity hover:opacity-90">
                 {name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
               </button>
             ) : (
-              <button type="button" onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-[#111] px-4 text-[13px] font-normal text-white">
+              <button type="button" onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-brand-navy px-4 text-[13px] font-normal text-white transition-opacity hover:opacity-90">
                 Next
               </button>
             )}

@@ -1,76 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { mainNav, howToOrder } from "@/lib/site";
 
+// Shop categories come first so customers reach them in one tap.
 const pages = [
   { label: "Home", href: "/" },
-  { label: "Shop", href: "/shop", shop: true },
   { label: "About", href: "/about" },
-  { label: "Corporate Gifting", href: "/corporate" },
   howToOrder,
   { label: "Contact", href: "/contact" },
 ];
 
-const tiles = [
-  { href: "/shop/planners", label: "2027 Year Planners", image: "/images/home/hero.webp" },
-  { href: "/about", label: "About", image: "/images/home/gift-banner.jpg" },
-];
-
 export default function MobileMenu({ open, onNavigate }) {
-  const [shop, setShop] = useState(false);
+  // Each row fades and rises in with a small stagger; on close they all leave together.
+  let i = 0;
+  const row = (extra = "") => ({
+    style: { transitionDelay: `${open ? 80 + i++ * 30 : 0}ms` },
+    className: `${extra} transition-[opacity,translate] duration-300 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${
+      open ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+    }`,
+  });
 
   return (
     <div
       id="menu"
       inert={!open}
-      className={`fixed inset-0 z-40 overflow-y-auto bg-bg px-pad pt-20 pb-8 font-montreal transition-[opacity,visibility] duration-500 ease-smooth lg:hidden ${
-        open ? "visible opacity-100" : "invisible opacity-0"
+      aria-hidden={!open || undefined}
+      className={`fixed inset-0 z-40 overflow-y-auto bg-bg px-pad pt-20 pb-8 font-glacial transition-[opacity,translate,visibility] duration-300 ease-out motion-reduce:translate-x-0 motion-reduce:transition-none lg:hidden ${
+        open ? "visible translate-x-0 opacity-100" : "pointer-events-none invisible -translate-x-6 opacity-0"
       }`}
     >
-      <div className="grid overflow-x-hidden">
-        <nav aria-label="Shop" inert={!shop} className={`col-start-1 row-start-1 transition-[translate,opacity] duration-500 ease-smooth flex flex-col gap-1 text-[16px] font-medium text-ink ${shop ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}>
-          <button type="button" onClick={() => setShop(false)} className="mb-1 inline-flex items-center gap-1.5 text-left">
-            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="M10 3 5 8l5 5" />
-            </svg>
-            Back
-          </button>
-          {mainNav.map((item) => (
-            <Link key={item.href} href={item.href} onClick={onNavigate}>
-              {item.label}
-            </Link>
-          ))}
-          <Link href="/shop" onClick={onNavigate} className="mt-2">
-            Shop all
+      <nav aria-label="Mobile" className="flex flex-col gap-1 text-[16px] font-medium text-ink">
+        <span {...row("mb-1 text-xs font-normal text-ink/40")}>Categories</span>
+        {mainNav.map((item) => (
+          <Link key={item.href} href={item.href} onClick={onNavigate} {...row()}>
+            {item.label}
           </Link>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {tiles.map((tile) => (
-              <Link key={tile.href} href={tile.href} onClick={onNavigate}>
-                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
-                  <Image src={tile.image} alt="" fill className="object-cover" sizes="45vw" />
-                </span>
-                <span className="mt-2 block text-[14px]">{tile.label}</span>
-              </Link>
-            ))}
-          </div>
-        </nav>
-        <nav aria-label="Mobile" inert={shop} className={`col-start-1 row-start-1 transition-[translate,opacity] duration-500 ease-smooth flex flex-col gap-1 text-[16px] font-medium text-ink ${shop ? "-translate-x-1/3 opacity-0" : "translate-x-0 opacity-100"}`}>
-          {pages.map((item) =>
-            item.shop ? (
-              <button key={item.label} type="button" onClick={() => setShop(true)} className="w-fit text-left">
-                {item.label}
-              </button>
-            ) : (
-              <Link key={item.label} href={item.href} onClick={onNavigate}>
-                {item.label}
-              </Link>
-            ),
-          )}
-        </nav>
-      </div>
+        ))}
+        <Link href="/shop" onClick={onNavigate} {...row()}>
+          Shop all
+        </Link>
+        <span {...row("mt-6 mb-1 text-xs font-normal text-ink/40")}>More</span>
+        {pages.map((item) => (
+          <Link key={item.label} href={item.href} onClick={onNavigate} {...row()}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

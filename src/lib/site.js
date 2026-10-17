@@ -29,22 +29,22 @@ export const site = {
   },
   contact: {
     address: "",
-    phone: "+94 77 878 7000",
+    phone: "+94 76 662 6778",
     email: "hello@colourpress.lk",
-    whatsapp: "94778787000",
+    whatsapp: "94766626778",
   },
   collectionYear: 2027,
 };
 
 // Main navigation (desktop bar + mobile menu + structured data).
-// `menuLabel` is the longer label shown in the mobile menu.
+// `navLabel` is the short label shown in the desktop bar.
 // Links point to planned pages; update them as pages are built.
 export const mainNav = [
-  { label: "2027 Year Planners", href: "/shop/planners" },
-  { label: "Notebooks", href: "/shop/notebooks" },
-  { label: "Personalised Stationery", href: "/shop/personalised-stationery" },
-  { label: "Gift Sets", href: "/shop/gift-sets" },
-  { label: "Corporate Gifting", href: "/corporate" },
+  { label: "2027 Year Planners", navLabel: "Planners", href: "/shop/planners" },
+  { label: "Notebooks", navLabel: "Notebooks", href: "/shop/notebooks" },
+  { label: "Personalised Stationery", navLabel: "Personalised", href: "/shop/personalised-stationery" },
+  { label: "Gift Sets", navLabel: "Gift sets", href: "/shop/gift-sets" },
+  { label: "Corporate Gifting", navLabel: "Corporate", href: "/corporate" },
 ];
 
 // Extra link shown on the right of the navbar and at the end of the mobile menu

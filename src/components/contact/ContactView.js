@@ -80,7 +80,7 @@ export default function ContactView() {
               <Faq key={f.q} id={`contact-faq-${i}`} item={f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
             ))}
           </div>
-          <Link href={faqLink.href} className={`${btn} mt-8 border-neutral-900 hover:bg-neutral-900 hover:text-white`}>
+          <Link href={faqLink.href} className={`${btn} mt-8 border-neutral-900 hover:bg-ink/5`}>
             {faqLink.label}
           </Link>
         </Reveal>
@@ -88,7 +88,7 @@ export default function ContactView() {
 
       <Reveal className="mt-28 flex flex-col items-center gap-6 text-center md:mt-40">
         <p className="text-[12vw] leading-none font-normal md:text-[7vw]">{closing.text}</p>
-        <a href={closing.href} target="_blank" rel="noopener noreferrer" className={`${btn} border-[#128C7E] text-[#128C7E] hover:bg-[#128C7E] hover:text-white`}>
+        <a href={closing.href} target="_blank" rel="noopener noreferrer" className={`${btn} border-[#128C7E] text-[#128C7E] hover:bg-[#128C7E]/10`}>
           <WhatsAppIcon />
           {closing.label}
         </a>

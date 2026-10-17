@@ -3,7 +3,7 @@ import { hero } from "@/data/corporate";
 
 export default function CorporateHero() {
   return (
-    <header data-hero className="relative h-[100svh] font-montreal text-white">
+    <header data-hero className="relative h-[100svh] font-sans text-white">
       <Image src={hero.image.src} alt={hero.image.alt} fill priority className="object-cover" sizes="100vw" />
       <div className="absolute inset-0 bg-gradient-to-tr from-black/45 via-black/10 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 px-pad pb-10 lg:pb-14">

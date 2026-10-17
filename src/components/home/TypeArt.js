@@ -7,8 +7,8 @@ import TypeArtReveal from "./TypeArtReveal";
 const INK = "var(--color-head)";
 const BG = "var(--color-bg)";
 const script = { fontFamily: "var(--font-script)", fill: INK };
-const sans = { fontFamily: "var(--font-sans)", fontWeight: 600, fill: INK };
-const cap = { fontFamily: "var(--font-sans)", fontWeight: 500, letterSpacing: "0.08em", fill: INK };
+const sans = { fontFamily: "var(--font-glacial)", fontWeight: 700, fill: INK };
+const cap = { fontFamily: "var(--font-glacial)", fontWeight: 400, letterSpacing: "0.06em", fill: INK };
 const line = { fill: "none", stroke: INK, strokeLinecap: "round" };
 const halo = { stroke: BG, paintOrder: "stroke", strokeLinejoin: "round" };
 

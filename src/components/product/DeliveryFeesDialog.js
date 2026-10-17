@@ -39,7 +39,7 @@ export default function DeliveryFeesDialog({ open, onClose }) {
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className="m-auto w-[min(92vw,440px)] bg-white p-0 font-montreal text-[#111] backdrop:bg-[rgba(42,36,32,0.35)]"
+      className="m-auto w-[min(92vw,440px)] bg-white p-0 font-sans text-[#111] backdrop:bg-[rgba(42,36,32,0.35)]"
     >
       <div className="px-6 pt-5 pb-6">
         <div className="flex items-center justify-between">

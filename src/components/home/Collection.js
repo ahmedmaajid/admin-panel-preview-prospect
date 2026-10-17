@@ -28,39 +28,39 @@ export default async function Collection() {
       <div className="reveal flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="collection-title"
-          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head"
+          className="min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head"
         >
-          <span className="block font-tight font-normal whitespace-nowrap">
+          <span className="block font-normal md:whitespace-nowrap">
             The {year} planners
-            <span className="mx-[0.16em] inline-flex items-center align-[-0.14em]">
+            <span className="ml-[0.22em] inline-flex items-end align-baseline">
               <Image
                 src="/images/covers/root-thumb.webp"
                 alt=""
                 width={64}
                 height={80}
-                className="size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                className="size-[0.74em] rounded-full object-cover ring-2 ring-bg"
               />
               <Image
                 src="/images/covers/hold-thumb.webp"
                 alt=""
                 width={64}
                 height={80}
-                className="-ml-[0.52em] size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                className="-ml-[0.28em] size-[0.74em] rounded-full object-cover ring-2 ring-bg"
               />
             </span>
           </span>
-          <span className="block font-normal whitespace-nowrap text-subtle">
+          <span className="block font-normal italic text-subtle md:whitespace-nowrap">
             made to live in.
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 font-sans text-[14px] lg:text-[16px] tracking-[-0.3px] font-normal sm:font-medium leading-[1.45] lg:max-w-[20rem]">
+        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink">
           Planners, diaries and journals for the year ahead. Choose your layout,
           cover and binding, then add your name in foil. Made to order for you.
         </p>
       </div>
 
       <div className="reveal mt-8">
-        <Button href="/shop/planners">Shop all planners</Button>
+        <Button compact variant="outline" href="/shop/planners" className="font-glacial font-normal! tracking-[-0.015em]!">Shop all planners</Button>
       </div>
 
       <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

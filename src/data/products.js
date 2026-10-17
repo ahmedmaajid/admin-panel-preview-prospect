@@ -6,6 +6,8 @@
 import { ADD_ONS, LAYOUTS } from "../config/pricing.js";
 
 const coverImage = (file) => `/images/covers/${file}`;
+const hdCover = (file) => `/images/covers/hd/${file}`;
+const productPhoto = (file) => `/images/products/hd/${file}`;
 
 export const products = [
   // Seed creation dates; the admin panel will supply these for new products.
@@ -20,23 +22,24 @@ export const products = [
     shortDescription: "A week across two pages, with room for notes.",
     description:
       "A week laid out across two open pages, so you can see Monday through Sunday at a glance and still have space for the notes that never fit in a tiny box. Plan the big things, jot the small ones, and leave a little room for whatever arrives midweek. Each book is made to order: pick a hardcover or softcover, choose your binding and cover design, then add your name in metal foil. It is a calm, practical companion for a year that likes a little structure without feeling stiff.",
-    // TODO: replace with real product photos when the client supplies them
     images: [
-      {
-        url: coverImage("verdure-thumb.webp"),
-        alt: "Verdure weekly planner cover in deep green with a leaf pattern",
-      },
+      { url: productPhoto("spiral-planners-ivory-maroon-foil-name.webp"), alt: "Ivory and maroon spiral planners with a gold foil name" },
+      { url: productPhoto("spiral-planners-trio-navy-ivory-maroon.webp"), alt: "Three spiral bound planners in navy, ivory and maroon" },
+      { url: productPhoto("spiral-planner-ivory-monogram.webp"), alt: "Ivory spiral planner with a gold foil monogram" },
+      { url: productPhoto("spiral-planner-maroon-cream-linen.webp"), alt: "Maroon spiral planner with a foil name on cream linen" },
     ],
     covers: [
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
-      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
-      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "abs01-sky-canvas", name: "Sky Canvas", image: hdCover("abs01-sky-canvas.webp") },
+      { id: "flo01-blue-lotus", name: "Blue Lotus", image: hdCover("flo01-blue-lotus.webp") },
+      { id: "vin01-vintage-floral", name: "Vintage Floral", image: hdCover("vin01-vintage-floral.webp") },
+      { id: "sle01-sleek-green", name: "Sleek Green", image: hdCover("sle01-sleek-green.webp") },
+      { id: "fau02-deer-diary", name: "Deer Diary", image: hdCover("fau02-deer-diary.webp") },
+      { id: "dre03-pink-marble", name: "Pink Marble", image: hdCover("dre03-pink-marble.webp") },
+      { id: "flo03-midnight-blooms", name: "Midnight Blooms", image: hdCover("flo03-midnight-blooms.webp") },
+      { id: "abs02-summer-strokes", name: "Summer Strokes", image: hdCover("abs02-summer-strokes.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,
@@ -55,22 +58,21 @@ export const products = [
     shortDescription: "A page for every day of the year.",
     description:
       "A full page for every day of the year, ready for lists, appointments, and the thoughts you want to keep somewhere nicer than a sticky note. There is room to plan the morning, chase the afternoon, and still scribble something worth remembering. Made to order with your choice of hardcover or softcover, binding, and cover, finished with your name in metal foil. Built for people who like their days written out, not squeezed into a grid.",
-    // TODO: placeholder image (this cover is styled as a journal); swap for a daily planner photo
     images: [
-      {
-        url: coverImage("root-thumb.webp"),
-        alt: "Root daily planner cover in warm brown",
-      },
+      { url: productPhoto("spiral-planner-navy-cream-linen.webp"), alt: "Navy spiral planner on cream linen" },
+      { url: productPhoto("spiral-planners-flatlay-maroon-ivory-navy.webp"), alt: "Maroon, ivory and navy spiral planners laid flat on white linen" },
+      { url: productPhoto("spiral-planner-ivory-cream-linen.webp"), alt: "Ivory spiral planner with a gold monogram on cream linen" },
     ],
     covers: [
-      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "flo01-blue-lotus", name: "Blue Lotus", image: hdCover("flo01-blue-lotus.webp") },
+      { id: "abs03-coal-to-ashes", name: "Coal to Ashes", image: hdCover("abs03-coal-to-ashes.webp") },
+      { id: "vin02-secret-garden", name: "Secret Garden", image: hdCover("vin02-secret-garden.webp") },
+      { id: "sle03-dark-knight", name: "Dark Knight", image: hdCover("sle03-dark-knight.webp") },
+      { id: "dre01-powder-mist", name: "Powder Mist", image: hdCover("dre01-powder-mist.webp") },
+      { id: "fau03-zebra-tales", name: "Zebra Tales", image: hdCover("fau03-zebra-tales.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,
@@ -89,22 +91,21 @@ export const products = [
     shortDescription: "Plan and write in one undated book.",
     description:
       "An undated notebook planner for the weeks that do not belong to a printed calendar year. The front of the book is laid out for planning, and the pages behind it stay open for notes, lists, and the things you want to keep close. Start on any day you like; there are no dates to skip and nothing that expires in December. Choose a hardcover or softcover, a binding and a cover, then add your name in metal foil. Each one is made to order, so the book you receive is the one you put together.",
-    // TODO: placeholder image; swap for a notebook planner photo
     images: [
-      {
-        url: coverImage("hold-thumb.webp"),
-        alt: "Hold notebook planner cover in cream with a botanical print",
-      },
+      { url: productPhoto("hardbound-planner-green-gold-foil.webp"), alt: "Forest green hardbound planner with gold foil lettering" },
+      { url: productPhoto("hardbound-planner-green-flatlay.webp"), alt: "Forest green hardbound planner on white linen" },
+      { url: productPhoto("hardbound-planners-green-elastic-band.webp"), alt: "Two forest green hardbound books with an elastic band" },
     ],
     covers: [
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
-      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "sle01-sleek-green", name: "Sleek Green", image: hdCover("sle01-sleek-green.webp") },
+      { id: "fau02-deer-diary", name: "Deer Diary", image: hdCover("fau02-deer-diary.webp") },
+      { id: "abs01-sky-canvas", name: "Sky Canvas", image: hdCover("abs01-sky-canvas.webp") },
+      { id: "flo02-hello-croton", name: "Hello Croton", image: hdCover("flo02-hello-croton.webp") },
+      { id: "dre02-pastel-tiles", name: "Pastel Tiles", image: hdCover("dre02-pastel-tiles.webp") },
+      { id: "nomad", name: "Nomad", image: hdCover("nomad.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,
@@ -123,22 +124,21 @@ export const products = [
     shortDescription: "Every date printed, one full page each.",
     description:
       "A dated diary with every day of the year printed for you, one full page each, so nothing has to share space with tomorrow. Use it for appointments, reflections, or the quiet record of how a year actually felt. Made to order with hardcover or softcover, your pick of binding and cover design, and your name pressed in metal foil. Ideal when you want the calendar already filled in and a generous page waiting every morning.",
-    // TODO: placeholder image (this cover reads 'Gratitude journal'); swap for a dated diary photo
     images: [
-      {
-        url: coverImage("aurea-thumb.webp"),
-        alt: "Aurea dated diary cover in white with a gold crescent design",
-      },
+      { url: productPhoto("hardcover-planner-mustard-pattern-foil-name.webp"), alt: "Mustard patterned hardcover planner with a foil name" },
+      { url: productPhoto("hardcover-planner-mustard-pattern-styled.webp"), alt: "Mustard patterned hardcover planner styled with yellow fabric" },
+      { url: productPhoto("spiral-planner-ivory-monogram.webp"), alt: "Ivory spiral planner with a gold foil monogram" },
     ],
     covers: [
-      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "vin01-vintage-floral", name: "Vintage Floral", image: hdCover("vin01-vintage-floral.webp") },
+      { id: "vin03-golden", name: "Golden", image: hdCover("vin03-golden.webp") },
+      { id: "dre03-pink-marble", name: "Pink Marble", image: hdCover("dre03-pink-marble.webp") },
+      { id: "flo03-midnight-blooms", name: "Midnight Blooms", image: hdCover("flo03-midnight-blooms.webp") },
+      { id: "abs02-summer-strokes", name: "Summer Strokes", image: hdCover("abs02-summer-strokes.webp") },
+      { id: "sle02-yellow-fellow", name: "Yellow Fellow", image: hdCover("sle02-yellow-fellow.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,
@@ -156,18 +156,20 @@ export const products = [
     shortDescription: "Every date printed, two days to a page.",
     description:
       "A slimmer dated diary with two days printed on each page, keeping the year dated without the bulk of a full day layout. Enough room for plans and notes, light enough to carry when you are not settling in at a desk. Made to order: choose hardcover or softcover, binding, and cover, then finish it with your name in metal foil. A neat choice when you want dates ready and a book that still feels easy to live with.",
-    // TODO: placeholder image (this cover reads 'Gratitude journal'); swap for a dated diary photo
     images: [
-      {
-        url: coverImage("aurea-thumb.webp"),
-        alt: "Aurea dated diary cover in white with a gold crescent design",
-      },
+      { url: productPhoto("spiral-planner-maroon-cream-linen.webp"), alt: "Maroon spiral planner with a foil name on cream linen" },
+      { url: productPhoto("spiral-planner-ivory-cream-linen.webp"), alt: "Ivory spiral planner with a gold monogram on cream linen" },
+      { url: productPhoto("hardcover-planner-mustard-pattern-styled.webp"), alt: "Mustard patterned hardcover planner styled with yellow fabric" },
     ],
     covers: [
-      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "vin02-secret-garden", name: "Secret Garden", image: hdCover("vin02-secret-garden.webp") },
+      { id: "dre01-powder-mist", name: "Powder Mist", image: hdCover("dre01-powder-mist.webp") },
+      { id: "fau01-paw-punch", name: "Paw Punch", image: hdCover("fau01-paw-punch.webp") },
+      { id: "abs03-coal-to-ashes", name: "Coal to Ashes", image: hdCover("abs03-coal-to-ashes.webp") },
+      { id: "small-girl-big-plans", name: "Small Girl Big Plans", image: hdCover("small-girl-big-plans.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,
@@ -191,21 +193,21 @@ export const products = [
       { label: "Blank", value: "blank" },
       { label: "Dotted", value: "dotted" },
     ],
-    // TODO: swap these placeholder covers for the client's real notebook cover photos
     covers: [
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
-      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "abs01-sky-canvas", name: "Sky Canvas", image: hdCover("abs01-sky-canvas.webp") },
+      { id: "abs02-summer-strokes", name: "Summer Strokes", image: hdCover("abs02-summer-strokes.webp") },
+      { id: "abs03-coal-to-ashes", name: "Coal to Ashes", image: hdCover("abs03-coal-to-ashes.webp") },
+      { id: "fau01-paw-punch", name: "Paw Punch", image: hdCover("fau01-paw-punch.webp") },
+      { id: "fau03-zebra-tales", name: "Zebra Tales", image: hdCover("fau03-zebra-tales.webp") },
+      { id: "sle03-dark-knight", name: "Dark Knight", image: hdCover("sle03-dark-knight.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     images: [
-      {
-        url: "/images/categories/notebooks.webp",
-        alt: "Two linen notebooks in sage green and sand",
-      },
+      { url: productPhoto("hardbound-planners-green-elastic-band.webp"), alt: "Two forest green hardbound books with an elastic band" },
+      { url: productPhoto("hardbound-planner-green-flatlay.webp"), alt: "Forest green hardbound planner on white linen" },
+      { url: productPhoto("spiral-planner-navy-cream-linen.webp"), alt: "Navy spiral planner on cream linen" },
     ],
     processingDays: 3,
     isActive: true,
@@ -236,15 +238,15 @@ export const products = [
       },
     ],
     covers: [
-      {
-        id: "verdure",
-        name: "Verdure",
-        image: coverImage("verdure-thumb.webp"),
-      },
-      // TODO: swap these placeholder covers for the client's real 2027 cover photos
-      { id: "hold", name: "Hold", image: coverImage("hold-thumb.webp") },
-      { id: "root", name: "Root", image: coverImage("root-thumb.webp") },
-      { id: "aurea", name: "Aurea", image: coverImage("aurea-thumb.webp") },
+      // Real Colour Press cover designs (HD renders of the client PDFs)
+      { id: "flo01-blue-lotus", name: "Blue Lotus", image: hdCover("flo01-blue-lotus.webp") },
+      { id: "vin01-vintage-floral", name: "Vintage Floral", image: hdCover("vin01-vintage-floral.webp") },
+      { id: "abs01-sky-canvas", name: "Sky Canvas", image: hdCover("abs01-sky-canvas.webp") },
+      { id: "dre03-pink-marble", name: "Pink Marble", image: hdCover("dre03-pink-marble.webp") },
+      { id: "fau02-deer-diary", name: "Deer Diary", image: hdCover("fau02-deer-diary.webp") },
+      { id: "flo03-midnight-blooms", name: "Midnight Blooms", image: hdCover("flo03-midnight-blooms.webp") },
+      // Plain solid-colour cover (keeps the colour swatch option)
+      { id: "hold", name: "Plain colour", image: coverImage("hold-thumb.webp") },
     ],
     processingDays: 3,
     isActive: true,

@@ -3,6 +3,13 @@
 import { useId } from "react";
 import InsideSpread from "@/components/product/InsideSpread";
 
+// Name position on the board for the customiser's placement choice (x/y in % of the 460x600 viewBox)
+const PLACE_AREA = {
+  top: { x: 50, y: 17, align: "middle" },
+  bottom: { x: 50, y: 82, align: "middle" },
+  right: { x: 80, y: 88, align: "end" },
+};
+
 const EASE = "cubic-bezier(.22,.7,.2,1)";
 const FOIL = {
   gold: ["#B08A3E", "#F2E2AA", "#8C6A2E"],
@@ -39,19 +46,24 @@ export default function CustomPreview({
   designImage = "",
   name = "",
   foil = "gold",
-  fontFamily = "var(--font-montreal), sans-serif",
+  fontFamily = "var(--font-sans), sans-serif",
   pageStyle = "ruled",
   addons = [],
   showInside = false,
   view = "cover",
   onView,
+  binding = "",
+  // bare: fill the parent with no backdrop, cropped to the book (used in the product gallery)
+  bare = false,
+  // customiser placement: "top" | "bottom" | "right"; falls back to preview.nameArea
+  place = "",
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = (name) => `${name}-${uid}`;
   const cloth = colour || preview.clothColour || "#243832";
   const stops = FOIL[String(foil).toLowerCase()] || null;
   const ribbon = preview.ribbonColour || (stops ? stops[0] : "#B8954A");
-  const area = preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
+  const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
   const letters = name.trim();
   const mono = letters.length > 0 && letters.length <= 3;
   const has = (key) => addons.includes(key);
@@ -65,16 +77,17 @@ export default function CustomPreview({
           : "ruled";
   const coverArt = designImage || preview.coverImage || "";
   const usePhoto = Boolean(coverArt);
+  const spiral = String(binding || "").toLowerCase().includes("spiral");
   const motion = "motion-reduce:!transition-none motion-reduce:!animate-none";
 
   return (
-    <div className="flex h-full flex-col bg-[#f3f1ec]">
+    <div className={bare ? "absolute inset-0 flex flex-col" : "flex h-full flex-col bg-[#f3f1ec]"}>
       <div className="relative min-h-0 flex-1">
         <svg
-          viewBox="0 0 460 600"
+          viewBox={bare ? "50 32 360 560" : "0 0 460 600"}
           role="img"
           aria-label="Cover preview"
-          className={`pointer-events-none absolute inset-0 m-auto h-[68%] w-auto origin-[20%_50%] overflow-hidden ${motion}`}
+          className={`pointer-events-none absolute inset-0 m-auto ${bare ? "h-full w-full" : "h-[68%] w-auto"} origin-[20%_50%] overflow-hidden ${motion}`}
           style={{
             opacity: view === "inside" ? 0 : 1,
             transform:
@@ -107,6 +120,11 @@ export default function CustomPreview({
                 values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 -.12"
               />
             </filter>
+            <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#E4E6E8" />
+              <stop offset=".5" stopColor="#A9ADB2" />
+              <stop offset="1" stopColor="#72767B" />
+            </linearGradient>
             <clipPath id={id("board")}>
               <rect x="70" y="36" width="320" height="520" rx="6" />
             </clipPath>
@@ -165,9 +183,9 @@ export default function CustomPreview({
             >
               {mono ? (
                 <text
-                  x="230"
-                  y="310"
-                  textAnchor="middle"
+                  x={PLACE_AREA[place] ? area.x * 4.6 : 230}
+                  y={PLACE_AREA[place] ? area.y * 6 + (place === "top" ? 20 : 0) : 310}
+                  textAnchor={PLACE_AREA[place] ? area.align : "middle"}
                   style={{ fontFamily, fontSize: 54, fontWeight: 400 }}
                 >
                   {letters.toUpperCase()}
@@ -200,6 +218,23 @@ export default function CustomPreview({
               />
             </g>
           </g>
+          {/* spiral coil down the left edge */}
+          {spiral && (
+            <g fill="none" strokeLinecap="round">
+              {Array.from({ length: 22 }, (_, i) => {
+                const y = 58 + i * 22.6;
+                const d = `M86 ${y} C80 ${y - 9} 64 ${y - 10} 59 ${y - 2} C56 ${y + 4} 60 ${y + 8} 66 ${y + 7}`;
+                return (
+                  <g key={i}>
+                    <circle cx="86" cy={y} r="3.2" fill="#000" fillOpacity=".5" />
+                    <path d={d} stroke="#000" strokeOpacity=".22" strokeWidth="3.6" transform="translate(1 1.5)" />
+                    <path d={d} stroke={`url(#${id("wire")})`} strokeWidth="2.6" />
+                    <path d={d} stroke="#fff" strokeOpacity=".55" strokeWidth=".7" transform="translate(0 -.6)" />
+                  </g>
+                );
+              })}
+            </g>
+          )}
           <g
             style={{
               opacity: has("ribbon") ? 1 : 0,

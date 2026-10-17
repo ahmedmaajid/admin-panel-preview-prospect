@@ -17,7 +17,7 @@ function Group({ copy }) {
     >
       {items.map((item, i) => (
         <div key={item.label} className="flex shrink-0 items-center gap-6 py-2 sm:gap-10">
-          <span className="text-[clamp(30px,5.8vw,80px)] leading-[1.1] font-normal tracking-[-0.035em] whitespace-nowrap text-ink motion-reduce:text-[22px]">
+          <span className="text-[clamp(32px,5.8vw,78px)] leading-[1] font-normal tracking-[-0.025em] whitespace-nowrap text-ink motion-reduce:text-[24px]">
             {item.label}
           </span>
           <Image
@@ -39,7 +39,7 @@ export default function Marquee() {
   return (
     <section
       aria-label="What we make"
-      className="w-full min-w-0 overflow-hidden py-4 font-montreal sm:py-9 lg:py-11"
+      className="relative w-full min-w-0 overflow-hidden bg-bg py-5 font-glacial sm:py-9 lg:py-11"
     >
       <div className="[mask-image:linear-gradient(90deg,transparent,#000_24px,#000_calc(100%-24px),transparent)] sm:[mask-image:linear-gradient(90deg,transparent,#000_48px,#000_calc(100%-48px),transparent)] motion-reduce:[mask-image:none]">
         <div className="flex w-max animate-marquee [animation-duration:56s] hover:[animation-play-state:paused] sm:[animation-duration:72s] motion-reduce:w-full motion-reduce:animate-none">

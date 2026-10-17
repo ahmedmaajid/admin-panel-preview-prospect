@@ -88,7 +88,7 @@ export default function LegalPage({ data }) {
   const { code, number, title, meta = [], intro, sections = [] } = data;
 
   return (
-    <article className="relative bg-bg font-montreal text-ink">
+    <article className="relative bg-bg font-sans text-ink">
       <div className="relative mx-auto max-w-[1440px] px-6 pb-24 pt-16 md:px-10 md:pb-32 md:pt-24">
         <LegalHeader code={code} number={number} title={title} />
 

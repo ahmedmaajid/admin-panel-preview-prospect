@@ -37,7 +37,7 @@ function Confirmed() {
   const order = Array.isArray(orders) ? orders.find((row) => row.number === number) : null;
 
   return (
-    <main className="min-h-screen bg-white px-5 py-16 font-montreal text-[#111]">
+    <main className="min-h-screen bg-white px-5 py-16 font-sans text-[#111]">
       <div className="mx-auto max-w-[640px]">
         <p className="text-[22px] font-medium">Order confirmed. Thank you for shopping with Colour Press.</p>
         <p className="mt-3 text-[16px] font-normal">Your order #{number} has been received.</p>

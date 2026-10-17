@@ -65,7 +65,7 @@ export default function Hero() {
     <section
       data-hero=""
       aria-label="Introduction"
-      className="relative flex flex-col bg-bg p-inset font-montreal text-cream md:block md:min-h-0"
+      className="relative flex flex-col bg-bg p-inset font-glacial text-cream md:block md:min-h-0"
     >
       <div className="relative isolate flex h-[calc(90vh_-_2*var(--spacing-inset))] max-h-[760px] min-h-[520px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(90svh_-_2*var(--spacing-inset))] md:h-[calc(100vh_-_2*var(--spacing-inset))] md:max-h-[1100px] md:min-h-[560px] md:supports-[height:100svh]:h-[calc(100svh_-_2*var(--spacing-inset))]">
         {/* Photo + soft dark gradient so the text stays readable */}
@@ -74,8 +74,8 @@ export default function Hero() {
         </div>
 
         {/* Small nav row inside the photo */}
-        <div className="flex animate-rise items-center justify-between gap-5 font-montreal text-[14px] leading-none font-medium [animation-delay:0.3s]">
-          <Link href="/" className="text-[14px] text-[#fff]">
+        <div className="flex animate-rise items-center justify-between gap-5 font-glacial text-[15px] leading-none font-normal [animation-delay:0.3s]">
+          <Link href="/" className="text-[15px] text-white">
             Colour Press
           </Link>
           <nav
@@ -96,30 +96,30 @@ export default function Hero() {
             </OpenMenuButton>
             <OpenSearchButton className={quickLink} />
             <OpenBagButton
-              className={`underline decoration-1 underline-offset-4 tabular-nums ${quickLink}`}
+              className={`text-[15px] font-normal underline decoration-[0.5px] underline-offset-[6px] tabular-nums transition-colors hover:text-brand-pink ${quickLink}`}
             />
           </nav>
         </div>
 
         <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left md:justify-center">
-          <p className="max-w-[16em] animate-rise text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal text-white [animation-delay:0.5s]">
-            <span className="block">2027 Year Planners,</span>
-            <span className="block">made around your year.</span>
-          </p>
-          <p className="max-w-[360px] animate-rise font-sans text-[14px] lg:text-[16px] tracking-[-0.3px] leading-[1.45] font-normal sm:font-medium text-balance text-[#f3f0ea] [animation-delay:0.56s] md:max-w-[380px]">
+          <h1 className="max-w-[11em] animate-rise font-serif text-[clamp(44px,5.2vw,72px)] leading-[0.98] font-normal tracking-[-0.025em] text-white [animation-delay:0.5s]">
+            <span className="block font-normal">2027 Year Planners,</span>
+            <span className="block italic">made around your year.</span>
+          </h1>
+          <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-[#f3f0ea] [animation-delay:0.56s]">
             Choose your layout, pick a cover and add your name. Or send us your
             own design.
           </p>
           <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
             <Link
               href="/shop/planners"
-              className="inline-flex items-center rounded-full bg-cream px-4 py-[3px] text-[13px] font-normal text-head"
+              className="inline-flex h-8 items-center rounded-full bg-cream px-4 text-[13px] font-normal text-head transition-colors hover:bg-white"
             >
               Choose your planner
             </Link>
             <Link
               href="/shop/customised"
-              className="inline-flex items-center rounded-full border border-white/70 px-4 py-[3px] text-[13px] font-normal text-white"
+              className="inline-flex h-8 items-center rounded-full border border-white/70 px-4 text-[13px] font-normal text-white transition-colors hover:bg-white hover:text-head"
             >
               Upload your own design
             </Link>
@@ -137,7 +137,7 @@ export default function Hero() {
             </span>
           </h1> */}
           <div className="mt-[clamp(10px,1.2vw,16px)] hidden animate-rise justify-between gap-4 text-[11px] leading-[1.3] text-cream/82 [animation-delay:1.05s] md:flex">
-            <span>Â© 2026 Colour Press Stationery</span>
+            <span>© 2026 Colour Press Stationery</span>
             <a href="#about">Scroll down</a>
           </div>
         </div>

@@ -288,7 +288,7 @@ function CheckoutForm({ buy, initial }) {
 
   if (!items.length) {
     return (
-      <main className="grid min-h-screen place-items-center bg-white px-6 font-montreal text-[#111]">
+      <main className="grid min-h-screen place-items-center bg-white px-6 font-sans text-[#111]">
         <div className="text-center">
           <p className="text-[18px] font-medium">Your bag is empty</p>
           <Link href="/shop" className="mt-4 inline-block text-[14px] underline">
@@ -302,7 +302,7 @@ function CheckoutForm({ buy, initial }) {
   const payLabel = submitting ? "Submitting…" : createdOrderId ? "Order saved" : `Pay ${lkr(totals.total)}`;
 
   return (
-    <main className="min-h-screen bg-white font-montreal text-[#111]">
+    <main className="min-h-screen bg-white font-sans text-[#111]">
       <header className="flex items-center justify-between border-b border-[#EFEFEF] px-5 py-4 md:px-10">
         <Link href="/" className="text-[18px] font-medium">
           {site.shortName}

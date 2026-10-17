@@ -89,32 +89,32 @@ export default function Categories() {
       <header className="mb-8 flex flex-col gap-4 md:mb-12 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="categories-title"
-          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium tracking-tight text-head"
+          className="min-w-0 font-serif text-[clamp(26px,7vw,34px)] leading-[1.1] font-normal text-head md:text-[33px]"
         >
-          <span className="block font-tight font-normal whitespace-nowrap">
+          <span className="block font-normal whitespace-nowrap">
             Made for you,
-            <span className="mx-[0.16em] inline-flex items-center align-[-0.14em]">
+            <span className="ml-[0.22em] inline-flex items-end align-baseline">
               <Image
                 src="/images/categories/dot-love.webp"
                 alt=""
                 width={64}
                 height={64}
-                className="size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                className="size-[0.74em] rounded-full object-cover ring-2 ring-bg"
               />
               <Image
                 src="/images/categories/dot-gift.webp"
                 alt=""
                 width={64}
                 height={64}
-                className="-ml-[0.52em] size-[1.05em] rounded-full object-cover ring-2 ring-bg"
+                className="-ml-[0.28em] size-[0.74em] rounded-full object-cover ring-2 ring-bg"
               />
             </span>
           </span>
-          <span className="block font-normal whitespace-nowrap text-subtle">
+          <span className="block font-normal whitespace-nowrap italic text-subtle">
             or for someone you love.
           </span>
         </h2>
-        <p className="max-w-[24rem] text-[11px] font-medium uppercase leading-[1.45] md:text-[13px]">
+        <p className="max-w-[24rem] glacial-medium text-[13px] font-normal uppercase tracking-[0.04em] leading-[1.45]">
           A notebook for quiet mornings, paper with your name on it, or a gift
           already ready to give. Three ways to shop Colour Press, each made to
           order.
@@ -126,7 +126,7 @@ export default function Categories() {
           <Link
             key={item.number}
             href={`/shop/${item.slug}`}
-            className="flex w-[75vw] shrink-0 snap-start flex-col gap-3 rounded-sm bg-white p-3 text-black md:w-[clamp(320px,32vw,460px)] md:gap-4 md:p-4"
+            className="flex w-[75vw] shrink-0 snap-start flex-col gap-3 rounded-sm bg-white p-3 font-sans text-black md:w-[clamp(320px,32vw,460px)] md:gap-4 md:p-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex max-w-[55%] flex-col gap-2">

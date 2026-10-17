@@ -129,7 +129,7 @@ export default function QuoteForm() {
     <section
       ref={sectionRef}
       id="quote"
-      className="group scroll-mt-24 font-montreal text-ink"
+      className="group scroll-mt-24 font-sans text-ink"
       aria-labelledby="quote-title"
     >
       <div className={`${wrap} border-t border-ink/15 py-16 lg:py-[120px]`}>
@@ -296,7 +296,7 @@ export default function QuoteForm() {
                 href={`${WHATSAPP_URL}?text=${encodeURIComponent(quote.whatsappText)}`}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[#128C7E] px-4 text-[12px] font-medium text-white transition-colors duration-300 ease-smooth hover:bg-[#0E7166]"
+                className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[#128C7E] px-4 text-[12px] font-medium text-white transition-opacity duration-300 ease-smooth hover:opacity-90"
               >
                 <WhatsAppIcon />
                 {quote.whatsappLabel}

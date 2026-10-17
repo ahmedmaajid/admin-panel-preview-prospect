@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -33,7 +33,7 @@ export default function PlannerCard({ product, year }) {
           type="button"
           onClick={add}
           aria-label={`Add ${product.name} to bag`}
-          className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-bg text-ink shadow-[0_1px_2px_rgba(40,30,20,0.12)] transition-colors hover:bg-head hover:text-cream"
+          className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-bg text-ink shadow-[0_1px_2px_rgba(40,30,20,0.12)] transition-colors hover:bg-tint"
         >
           <svg viewBox="0 0 24 24" className="size-[15px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="9" cy="20" r="1.2" />

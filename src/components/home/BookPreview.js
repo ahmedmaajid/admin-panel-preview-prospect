@@ -169,7 +169,7 @@ export default function BookPreview({
   const bandCol = light ? shade(c.hex, -0.42) : shade(c.hex, -0.38);
 
   const soft = cover === "softcover";
-  const spiral = binding === "spiral";
+  const spiral = String(binding || "").toLowerCase().includes("spiral");
   const edge = offWhite ? ["#EFEADF", "#E2DCCF"] : ["#FBFBF9", "#ECECE8"];
 
   // name / monogram
@@ -257,9 +257,20 @@ export default function BookPreview({
         <rect x="50" y="26" width="360" height="530" fill={c.hex} style={tr} />
         <rect x="50" y="26" width="360" height="530" filter={url("linen")} opacity=".55" />
         <rect x="50" y="26" width="360" height="530" fill={url("sweep")} />
-        <rect x="54" y="26" width="38" height="530" fill={url("spine")} opacity={soft ? 0.6 : 1} />
-        <line x1="95" y1="26" x2="95" y2="556" stroke="#000" strokeOpacity={soft ? ".12" : ".22"} strokeWidth="1.4" />
-        <line x1="97" y1="26" x2="97" y2="556" stroke="#fff" strokeOpacity=".10" strokeWidth="1" />
+        {/* hard bound spine and hinge crease (not on spiral) */}
+        <g style={{ ...tr, opacity: spiral ? 0 : 1 }}>
+          <rect x="54" y="26" width="38" height="530" fill={url("spine")} opacity={soft ? 0.6 : 1} />
+          <line x1="95" y1="26" x2="95" y2="556" stroke="#000" strokeOpacity={soft ? ".12" : ".22"} strokeWidth="1.4" />
+          <line x1="97" y1="26" x2="97" y2="556" stroke="#fff" strokeOpacity=".10" strokeWidth="1" />
+        </g>
+        {/* punched holes for the spiral */}
+        {spiral && (
+          <g fill="#000" fillOpacity=".5">
+            {Array.from({ length: 22 }, (_, i) => (
+              <circle key={i} cx="70" cy={48 + i * 23.4} r="3.2" />
+            ))}
+          </g>
+        )}
         <rect x="55" y="31" width="346" height="518" rx="8" fill="none" stroke="#fff" strokeOpacity=".07" />
 
         {/* motif */}
@@ -305,10 +316,25 @@ export default function BookPreview({
 
       {/* spiral rings down the spine */}
       {spiral && (
-        <g fill="none" stroke="#B9BCC0" strokeWidth="2.4" strokeLinecap="round">
-          {Array.from({ length: 22 }, (_, i) => (
-            <path key={i} d={`M68 ${52 + i * 22.5} C56 ${48 + i * 22.5} 44 ${50 + i * 22.5} 46 ${56 + i * 22.5}`} />
-          ))}
+        <g fill="none" strokeLinecap="round">
+          <defs>
+            <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#E4E6E8" />
+              <stop offset=".5" stopColor="#A9ADB2" />
+              <stop offset="1" stopColor="#72767B" />
+            </linearGradient>
+          </defs>
+          {Array.from({ length: 22 }, (_, i) => {
+            const y = 48 + i * 23.4;
+            const d = `M70 ${y} C64 ${y - 9} 48 ${y - 10} 43 ${y - 2} C40 ${y + 4} 44 ${y + 8} 50 ${y + 7}`;
+            return (
+              <g key={i}>
+                <path d={d} stroke="#000" strokeOpacity=".22" strokeWidth="3.6" transform="translate(1 1.5)" />
+                <path d={d} stroke={url("wire")} strokeWidth="2.6" />
+                <path d={d} stroke="#fff" strokeOpacity=".55" strokeWidth=".7" transform="translate(0 -.6)" />
+              </g>
+            );
+          })}
         </g>
       )}
 

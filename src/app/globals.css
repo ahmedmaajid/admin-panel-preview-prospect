@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+
 @media (width < 62.5rem) {
   body:has([data-about-pinned]) [data-nav] {
     visibility: hidden;
@@ -69,6 +70,19 @@
   --color-green-dark: #26312a;
   --color-gold: #b8913f;
   --color-gold-light: #d9bc74;
+  /* Colour Press brand (logo order) */
+  --color-brand-navy: #000080;
+  --color-brand-navy-dark: #00005c;
+  --color-brand-teal: #17b7ab;
+  --color-brand-teal-dark: #0e7f77; /* teal for text on white (contrast) */
+  --color-brand-lime: #bbd53c;
+  --color-brand-purple: #a150d1;
+  --color-brand-pink: #e71880;
+  --color-brand-navy-tint: #f2f2f9;
+  --color-brand-teal-tint: #eef9f8;
+  --color-brand-lime-tint: #f8faed;
+  --color-brand-purple-tint: #f8f3fb;
+  --color-brand-pink-tint: #fdf1f7;
 
   /* Fluid spacing: p-inset, px-pad, p-fp, pt-section */
   --spacing-inset: clamp(8px, 1vw, 14px); /* gap around the hero photo */
@@ -126,8 +140,11 @@
 /* Fonts come from next/font (see src/app/layout.js) */
 @theme inline {
   --font-sans:
-    var(--font-switzer), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif !important;
+    var(--font-glacial), "Glacial Indifference", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif !important;
+  --font-glacial:
+    var(--font-glacial), "Glacial Indifference", ui-sans-serif, system-ui,
+    sans-serif;
   --font-tight:
     var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif !important;
@@ -137,7 +154,7 @@
   --font-script: var(--font-parisienne), cursive;
   /* FAQ heading only (loaded in app/faq/page.js) */
   --font-instrument: var(--font-instrument-normal), Georgia, "Times New Roman", serif;
-  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-instrument-normal), var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 
 /* ===== Base reset (Tailwind's preflight does the rest) ===== */
@@ -538,4 +555,9 @@ html.story-nav-hidden header {
   translate: 0 -100%;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Glacial has no Medium; a faint stroke on Regular gives labels/CTAs a medium feel without the harsh Bold */
+@utility glacial-medium {
+  -webkit-text-stroke: 0.25px currentColor;
 }

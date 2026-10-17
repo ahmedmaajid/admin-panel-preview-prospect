@@ -16,7 +16,8 @@ const slides = [
   {
     id: "our-story",
     tab: "Our Story",
-    title: "Our Story",
+    title: "Our story,",
+    accent: "mostly for you.",
     text: "Colour Press began with a slightly stubborn idea: the things you write on every day should feel as good as the thoughts you put in them. So we make planners, notebooks and gift sets with proper paper, honest binding and covers you will happily leave out on the desk. Mostly for you, occasionally for show.",
     cta: { href: "/about", label: "Read our story" },
     image: "/images/corporate/bulk-pricing.webp",
@@ -26,7 +27,8 @@ const slides = [
   {
     id: "meet-the-founder",
     tab: "Meet the founder",
-    title: "Meet the founder",
+    title: "Meet the",
+    accent: "founder.",
     // PLACEHOLDER COPY: sample founder text, to be replaced by the client.
     text: "Behind every notebook is one person who has strong opinions about paper weight and has never once owned too many pens. What started at a kitchen table with a borrowed printer is now a small studio, but the rule has not changed: if it is not good enough for the founder's own desk, it does not leave the building.",
     image: "/images/corporate/logo-printing.webp",
@@ -36,7 +38,8 @@ const slides = [
   {
     id: "our-paper",
     tab: "Our Paper",
-    title: "Our Paper",
+    title: "Our paper,",
+    accent: "ready for the year.",
     text: "We are fussy about paper so you do not have to be. Smooth, heavyweight stocks that welcome a fountain pen, lay flat bindings that behave themselves and covers built to survive a full year in a work bag. Ready for your 2027 plans, and the ones you have not made yet.",
     cta: { href: "/shop", label: "Shop the range" },
     image: "/images/corporate/teams-offices.webp",
@@ -97,7 +100,7 @@ function Media({ s, sizes, active, reduced, sound, setSound }) {
           type="button"
           onClick={() => setSound((x) => !x)}
           aria-pressed={sound}
-          className="absolute top-4 right-4 z-[5] rounded-full border border-white bg-black/25 px-3 py-1.5 backdrop-blur-sm font-montreal text-[12px] leading-none font-medium text-white uppercase"
+          className="absolute top-4 right-4 z-[5] rounded-full border border-white bg-black/25 px-3 py-1.5 font-glacial text-[14px] leading-none font-normal text-white backdrop-blur-sm"
         >
           {sound ? "Sound off" : "Sound on"}
         </button>
@@ -112,13 +115,13 @@ function Tab({ slide, active, onClick, mobile }) {
       href={`#${slide.id}`}
       onClick={onClick}
       aria-current={active ? "true" : undefined}
-      className={`relative flex items-center font-montreal text-[12px] leading-[12px] font-medium whitespace-nowrap text-head transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
+      className={`relative flex items-center font-glacial text-[13px] leading-none font-normal whitespace-nowrap text-head transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
         active ? "opacity-100" : "opacity-75"
       } ${mobile ? (active ? "pl-[27px]" : "pl-0") : "gap-16"}`}
     >
       <span
         aria-hidden="true"
-        className={`h-px w-[19px] flex-none origin-left bg-head transition-[opacity,transform] duration-500 ease-smooth motion-reduce:transition-none ${
+        className={`h-px w-[19px] flex-none origin-left bg-brand-teal transition-[opacity,transform] duration-500 ease-smooth motion-reduce:transition-none ${
           mobile ? "absolute top-[5px] left-0" : ""
         } ${active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"}`}
       />
@@ -132,7 +135,7 @@ function Cta({ cta }) {
   return (
     <Link
       href={cta.href}
-      className="mt-8 inline-flex h-6 rounded-full items-center border border-head px-4 font-montreal text-[12px] leading-none font-medium text-head uppercase transition-colors duration-300 hover:bg-head hover:text-cream"
+      className="mt-8 inline-flex h-[34px] items-center justify-center rounded-full border border-ink px-6 pt-[1px] font-glacial text-[14px] leading-none font-normal text-ink transition-colors duration-300 hover:bg-ink/5"
     >
       {cta.label}
     </Link>
@@ -143,16 +146,15 @@ function Copy({ slide, mobile }) {
   return (
     <>
       <h2
-        className={`mb-4 font-montreal font-normal whitespace-nowrap text-head ${
-          mobile ? "text-[24px] leading-[29px] md:text-[33px] md:leading-[38px]" : "text-[33px] leading-[38px]"
+        className={`mb-5 font-serif font-normal tracking-[-0.025em] text-head ${
+          mobile ? "text-[clamp(38px,10vw,50px)] leading-[0.98]" : "text-[clamp(42px,4vw,58px)] leading-[0.98]"
         }`}
       >
-        {slide.title}
+        <span className="block font-normal">{slide.title}</span>
+        <span className="block italic text-subtle">{slide.accent}</span>
       </h2>
       <p
-        className={`font-sans text-[14px] lg:text-[16px] lg:leading-[1.45] tracking-[-0.3px] font-normal sm:font-medium text-ink ${
-          mobile ? "max-w-[345px] leading-[18px]" : "leading-[18px]"
-        }`}
+        className={`font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink ${mobile ? "max-w-[380px]" : "max-w-[30rem]"}`}
       >
         {slide.text}
       </p>
@@ -311,7 +313,7 @@ export default function OurStory() {
           {slides.map((s, i) => (
             <div key={s.id} id={`${s.id}-m`}>
               <div className="px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-8 pb-14">
-                <p className="mb-6 font-montreal text-[12px] leading-[12px] font-medium text-head">{s.tab}</p>
+                <p className="mb-6 font-glacial text-[13px] leading-none font-normal text-head">{s.tab}</p>
                 <Copy slide={s} mobile />
               </div>
               <div className="relative aspect-[393/513] w-full overflow-hidden">

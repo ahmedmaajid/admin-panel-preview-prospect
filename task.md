@@ -39,3 +39,5 @@ Here's how the site measures up against the client's category structure.
 7. Add a customised-planner path with HD PDF upload.
 8. Make the 2027 cover designs selectable under each layout.
 9. Add gift set and personalised stationery products, gift box options and a simple build-your-own set.
+
+

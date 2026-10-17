@@ -24,7 +24,7 @@ export default function HomePage() {
     <>
       <Preloader />
 
-      <main id="main">
+      <main id="main" className="font-glacial tracking-[-0.015em]">
         <Hero />
         <Marquee />
         {/* <BrandType /> */}

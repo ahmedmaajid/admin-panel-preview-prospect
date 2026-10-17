@@ -4,25 +4,35 @@ import Link from "next/link";
 // variant "light" sits on photos, "dark" sits on the page background.
 const variants = {
   light: { pill: "bg-cream text-head", arrow: "bg-foil text-white" },
-  dark: { pill: "bg-head text-cream hover:bg-[#2b2622]", arrow: "bg-cream text-head" },
+  dark: { pill: "bg-brand-navy text-cream hover:opacity-90", arrow: "bg-cream text-head" },
+  // soft outline for home section CTAs: thin ink border, no fill
+  outline: { pill: "border border-ink bg-transparent text-ink hover:bg-ink/5", arrow: "border border-ink text-ink" },
+  // same on dark photos
+  outlineLight: { pill: "border border-white bg-transparent text-white hover:bg-white/10", arrow: "border border-white text-white" },
 };
 
-export default function Button({ href, variant = "dark", className = "", children, ...props }) {
+export default function Button({ href, variant = "dark", compact = false, className = "", children, ...props }) {
   const styles = variants[variant];
+  // outline pills are text only: no arrow circle, fixed height, optically centred text
+  const bare = variant === "outline" || variant === "outlineLight";
+  const sizing = bare ? "h-[34px] justify-center px-6 pt-[1px] text-[14px]" : compact
+    ? "gap-2 py-[3px] pr-[3px] pl-4 text-[13px]"
+    : "gap-3 py-[5px] pr-[5px] pl-4 text-[13px]";
 
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-3 rounded-full py-[5px] pr-[5px] pl-4 text-[13px] leading-none font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,scale] duration-350 ease-smooth active:scale-[0.98] ${styles.pill} ${className}`}
+      className={`group inline-flex items-center rounded-full leading-none font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,opacity,scale] duration-350 ease-smooth active:scale-[0.98] ${sizing} ${styles.pill} ${className}`}
       {...props}
     >
       <span>{children}</span>
+      {!bare && (
       <span
-        className={`grid size-7 flex-none place-items-center rounded-full transition-transform duration-450 ease-expo group-hover:-rotate-45 ${styles.arrow}`}
+        className={`grid flex-none place-items-center rounded-full transition-transform duration-450 ease-expo group-hover:-rotate-45 ${compact ? "size-6" : "size-7"} ${styles.arrow}`}
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-3.5"
+          className={compact ? "size-3" : "size-3.5"}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -34,6 +44,7 @@ export default function Button({ href, variant = "dark", className = "", childre
           <path d="m13 6 6 6-6 6" />
         </svg>
       </span>
+      )}
     </Link>
   );
 }

@@ -75,18 +75,21 @@ export default function ShopMix() {
   return (
     <section
       aria-labelledby="shop-mix-title"
-      className="w-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] py-[clamp(72px,9vw,120px)] text-[#111]"
+      className="w-full bg-bg px-[calc(var(--spacing-inset)+var(--spacing-fp))] py-[clamp(72px,9vw,120px)] text-[#111]"
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="shop-mix-title"
-          className="min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head"
+          className="min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head"
         >
-          <span className="block font-tight font-normal whitespace-nowrap">
-            All sorts of lovely things
+          <span className="block font-normal md:whitespace-nowrap">
+            All sorts of
+          </span>
+          <span className="block font-normal italic text-subtle md:whitespace-nowrap">
+            lovely things.
           </span>
         </h2>
-        <p className="max-w-[24rem] shrink-0 font-sans text-[14px] lg:text-[16px] tracking-[-0.3px] font-normal sm:font-medium leading-[1.45] lg:max-w-[20rem]">
+        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink">
           Best sellers, new arrivals and a few quiet favourites, all made to
           order.
         </p>
@@ -105,9 +108,9 @@ export default function ShopMix() {
               type="button"
               onClick={() => choose(item.id)}
               aria-pressed={on}
-              className={`shrink-0 border-b pb-2 text-[13px] font-medium whitespace-nowrap uppercase transition-colors duration-300 motion-reduce:transition-none ${
+              className={`shrink-0 border-b pb-2 font-glacial text-[14px] font-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none ${
                 on
-                  ? "border-[#111] text-[#111]"
+                  ? "border-brand-teal text-head"
                   : "border-transparent text-[#8a847a] hover:text-[#111]"
               }`}
             >
@@ -134,7 +137,7 @@ export default function ShopMix() {
 
       <Link
         href="/shop"
-        className="mt-8 inline-block text-[14px] font-medium text-[#111] underline underline-offset-4"
+        className="mt-8 inline-block font-glacial text-[15px] font-normal text-[#111] underline decoration-[0.5px] underline-offset-[6px] transition-colors hover:text-brand-pink"
       >
         View all
       </Link>

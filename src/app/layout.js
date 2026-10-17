@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { Instrument_Serif } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import StorefrontOnly from "@/components/layout/StorefrontOnly";
@@ -34,6 +35,28 @@ const interTight = localFont({
   variable: "--font-inter-tight",
   display: "swap",
   preload: false,
+});
+
+// Glacial Indifference (SIL OFL), the site-wide body font. No Medium cut exists, so 500
+// maps to Regular to avoid browser faux-bold on `font-medium`.
+const glacial = localFont({
+  src: [
+    { path: "./fonts/GlacialIndifference-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GlacialIndifference-Regular.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/GlacialIndifference-Italic.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/GlacialIndifference-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-glacial",
+  display: "swap",
+});
+
+// Upright Instrument Serif for home section headings (font-serif)
+const instrumentUpright = Instrument_Serif({
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-instrument-normal",
 });
 
 const montreal = localFont({
@@ -129,7 +152,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable}`}
+      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable} ${instrumentUpright.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -141,7 +164,7 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body className="font-montreal">
+      <body className="font-sans">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:rounded-full focus:bg-head focus:px-4 focus:py-2 focus:text-[14px] focus:text-cream"

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import BookPreview from "@/components/home/BookPreview";
+import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
 import { addToBag, buyNow, openBag } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
@@ -121,7 +122,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const bindings = [
     ...new Set(
       (product.bindings?.length ? product.bindings : BINDINGS.map((b) => b.value)).map((b) =>
-        typeof b === "string" ? b : b.binding,
+        typeof b === "string" ? b : b.binding ?? b.id,
       ),
     ),
   ].sort((a, b) => (a === "hardbound" ? -1 : b === "hardbound" ? 1 : 0));
@@ -245,10 +246,20 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     design: chosenCover?.id || product.design,
     layoutLabel: layout.label,
     cover,
+    binding,
   };
-  const coverPhoto = chosenCover
+  const spiral = String(binding || "").toLowerCase().includes("spiral");
+  const coverPhoto = chosenCover && spiral
+    ? {
+        // a flat photo can't show the binding, so draw it on the board with the coil
+        key: `design-${chosenCover.id}-spiral`,
+        label: chosenCover.name,
+        render: () => <CustomPreview designImage={chosenCover.image} binding={binding} bare />,
+      }
+    : chosenCover
     ? {
         key: `design-${chosenCover.id}`,
+        zoom: true,
         label: chosenCover.name,
         render: (cls, big) => (
           <Image
@@ -284,6 +295,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       .slice(0, 3)
       .map((img, i) => ({
         key: img.url,
+        zoom: true,
         label: img.alt || product.name,
         render: (cls, big) => (
           <Image
@@ -355,7 +367,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
           <button
             type="button"
             onClick={purchaseNow}
-            className="inline-flex h-10 shrink-0 items-center gap-2 bg-head px-3 text-[13px] font-medium whitespace-nowrap text-cream tabular-nums transition-colors duration-300 hover:bg-ink sm:h-11 sm:px-4 sm:text-[14px]"
+            className="inline-flex h-10 shrink-0 items-center gap-2 bg-brand-navy px-3 text-[13px] font-medium whitespace-nowrap text-cream tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
           >
             <span className="hidden sm:inline">{rs(price)} </span>Purchase now
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
@@ -383,7 +395,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               {rs(price)}
             </p>
             {line && (
-              <div className="mt-4 max-w-[34rem] space-y-3 text-[13px] sm:text-[14px] font-montreal leading-[1.7] font-normal text-mid">
+              <div className="mt-4 max-w-[34rem] space-y-3 text-[13px] sm:text-[14px] font-sans leading-[1.7] font-normal text-mid">
                 {line.split(/\n\n+/).map((paragraph) => (
                   <p key={paragraph.slice(0, 32)}>{paragraph}</p>
                 ))}
@@ -673,7 +685,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               <button
                 type="button"
                 onClick={addToCart}
-                className="flex h-9 w-full items-center justify-center rounded-full bg-head px-3 text-[13px] font-normal text-cream transition-colors duration-300 hover:bg-ink"
+                className="flex h-9 w-full items-center justify-center rounded-full bg-brand-navy px-3 font-montreal text-[13px] font-normal text-cream transition-opacity duration-300 hover:opacity-90"
               >
                 Add to cart
               </button>
@@ -750,7 +762,11 @@ export default function ProductDetail({ product, breadcrumb, children }) {
         >
           <div className="relative mx-auto h-[min(68vh,520px)] w-full max-w-[380px]">
             <div className="absolute inset-0 grid place-items-center">
-              {current.render("h-[92%] w-auto", true)}
+              {current.zoom ? (
+                <ZoomFrame key={current.key}>{current.render("h-[92%] w-auto", true)}</ZoomFrame>
+              ) : (
+                current.render("h-[92%] w-auto", true)
+              )}
             </div>
           </div>
           <div
@@ -788,6 +804,8 @@ export default function ProductDetail({ product, breadcrumb, children }) {
         selection={{ coverId, colourId: allowsColour ? colour : "", cover, binding, innerPage, price }}
         onSelect={(next) => {
           if (next.coverId) setCoverId(next.coverId);
+          // show the chosen cover in the main gallery
+          if (next.coverId || next.binding) setShown(0);
           if (next.colourId) setColour(next.colourId);
           if (next.cover) setCover(next.cover);
           if (next.binding) setBinding(next.binding);
@@ -795,5 +813,43 @@ export default function ProductDetail({ product, breadcrumb, children }) {
         onPageChange={setInnerPage}
       />
     </>
+  );
+}
+
+// Magnifier for real photos: hover zooms ~2x around the cursor on mouse/pen pointers,
+// a tap toggles zoom on touch. Motion is dropped for prefers-reduced-motion users.
+function ZoomFrame({ children }) {
+  const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
+  const point = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)),
+      y: Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)),
+    };
+  };
+  const hover = (e) => {
+    if (e.pointerType !== "touch") setZoom({ on: true, ...point(e) });
+  };
+  return (
+    <div
+      className={`relative h-full w-full overflow-hidden ${zoom.on ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+      onPointerEnter={hover}
+      onPointerMove={hover}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "touch") setZoom((z) => ({ ...z, on: false }));
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType !== "touch") return;
+        const p = point(e);
+        setZoom((z) => ({ on: !z.on, ...p }));
+      }}
+    >
+      <div
+        className="absolute inset-0 grid place-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{ transform: zoom.on ? "scale(2)" : "scale(1)", transformOrigin: `${zoom.x}% ${zoom.y}%` }}
+      >
+        {children}
+      </div>
+    </div>
   );
 }

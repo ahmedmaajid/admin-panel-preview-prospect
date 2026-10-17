@@ -112,16 +112,16 @@ export default function CategoryShowcase() {
     <section
       id="corporate"
       aria-labelledby="corporate-title"
-      className="w-full font-montreal px-4 py-[clamp(64px,8vw,120px)] text-[#111] md:px-8"
+      className="w-full bg-tint px-4 py-[clamp(64px,8vw,120px)] font-glacial text-[#111] md:px-8"
     >
       <h2
         id="corporate-title"
-        className="mb-8 min-w-0 text-[clamp(26px,8vw,44px)] leading-[1.08] font-medium text-head md:mb-12"
+        className="mb-10 min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head md:mb-14"
       >
-        <span className="block font-tight font-normal">
+        <span className="block font-normal">
           Everything we make,
         </span>
-        <span className="block font-normal text-subtle">all in one place.</span>
+        <span className="block font-normal italic text-subtle">all in one place.</span>
       </h2>
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-[clamp(96px,16vw,260px)]">
@@ -160,7 +160,7 @@ export default function CategoryShowcase() {
                 aria-label={item.name}
                 className={`relative h-[52px] w-[40px] shrink-0 overflow-hidden outline outline-1 outline-offset-2 transition-[opacity,outline-color] duration-500 ease-smooth motion-reduce:transition-none lg:h-14 lg:w-11 ${
                   i === active
-                    ? "opacity-100 outline-[#111]"
+                    ? "opacity-100 outline-head"
                     : "opacity-45 outline-transparent hover:opacity-80"
                 }`}
               >
@@ -178,7 +178,7 @@ export default function CategoryShowcase() {
 
         {/* List and detail */}
         <div className="flex flex-col">
-          <ul className="flex flex-col font-tight text-[clamp(24px,6.2vw,30px)] leading-[1.12] font-normal md:text-[clamp(32px,3.6vw,36px)] md:leading-[1.2]">
+          <ul className="flex flex-col font-glacial text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-normal md:leading-[1.16]">
             {items.map((item, i) => (
               <li key={item.id}>
                 <button
@@ -187,7 +187,7 @@ export default function CategoryShowcase() {
                   aria-pressed={i === active}
                   aria-controls="corporate-photo corporate-detail"
                   className={`inline-flex items-baseline text-left transition-colors duration-500 ease-smooth motion-reduce:transition-none ${
-                    i === active ? "text-[#111]" : "text-[#c4c4c4] hover:text-[#8a8a8a]"
+                    i === active ? "text-head" : "text-[#b9b5bc] hover:text-[#716b76]"
                   }`}
                 >
                   {i === active ? <span className="mr-[0.35em]">—</span> : null}
@@ -204,14 +204,14 @@ export default function CategoryShowcase() {
           >
             <p
               key={current.id}
-              className="max-w-[26rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-sans text-[14px] lg:text-[16px] font-normal sm:font-medium tracking-[-0.3px] leading-[1.55] text-[#8a8a8a] motion-reduce:animate-none"
+              className="max-w-[30rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-[#3a3834] motion-reduce:animate-none"
             >
               {current.text}
             </p>
             <Link
               key={`${current.id}-cta`}
               href={current.href}
-              className="inline-flex h-7 animate-[corp-in_0.55s_var(--ease-smooth)] items-center rounded-full border border-[#111] bg-white px-4 text-[14px] font-regular uppercase text-[#111] transition-colors motion-reduce:animate-none hover:bg-[#F5F5F3]"
+              className="inline-flex h-[34px] animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-ink bg-transparent px-6 pt-[1px] text-[14px] leading-none font-normal text-ink transition-colors motion-reduce:animate-none hover:bg-ink/5"
             >
               {current.cta}
             </Link>

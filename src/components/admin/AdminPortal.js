@@ -25,7 +25,7 @@ export default function AdminPortal() {
   }, []);
 
   return (
-    <main id="main" className="min-h-svh bg-neutral-100 font-montreal text-[#1d1d1f] md:grid md:grid-cols-[210px_minmax(0,1fr)] md:gap-1">
+    <main id="main" className="min-h-svh bg-neutral-100 font-sans text-[#1d1d1f] md:grid md:grid-cols-[210px_minmax(0,1fr)] md:gap-1">
       <AdminSidebar active={active} onSelect={setActive} />
 
       <section className="min-w-0 p-1 md:p-2">

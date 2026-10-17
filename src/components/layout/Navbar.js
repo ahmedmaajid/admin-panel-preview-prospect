@@ -364,7 +364,6 @@ export default function Navbar() {
   };
   const topLinks = [
     { label: "About", href: "/about" },
-    { label: "Corporate Gifting", href: "/corporate" },
     { label: "Contact", href: "/contact" },
   ];
 
@@ -465,7 +464,7 @@ export default function Navbar() {
           aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-montreal fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
+          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button
@@ -514,19 +513,24 @@ export default function Navbar() {
           {/* Desktop links */}
           <nav
             aria-label="Primary"
-            className={`hidden justify-center gap-6 text-[14px] leading-[17px] font-medium tracking-[0.02em] lg:flex ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
+            className={`hidden justify-center gap-6 text-[14px] leading-[17px] font-medium lg:flex ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
           >
-            <Link
-              href="/shop"
-              className="relative py-3 font-medium"
-              aria-expanded={shopOpen}
+            <Link href="/shop" className="py-3 font-medium">
+              Shop all
+            </Link>
+            <button
+              type="button"
               aria-haspopup="true"
+              aria-expanded={shopOpen}
+              aria-controls="nav-categories"
               onMouseEnter={showShop}
               onMouseLeave={hideShop}
               onFocus={showShop}
+              onClick={() => (shopOpen ? setShopOpen(false) : showShop())}
+              className="cursor-default py-3 font-medium"
             >
-              Shop
-            </Link>
+              Categories
+            </button>
             {topLinks.map((item) => (
               <Link
                 key={item.label}
@@ -544,7 +548,7 @@ export default function Navbar() {
             <Link
               href={howToOrder.href}
               onMouseEnter={hideShop}
-              className="relative mr-3.5 hidden text-[14px] leading-[17px] font-medium tracking-[0.02em] transition-colors duration-300 lg:inline"
+              className="relative mr-3.5 hidden text-[14px] leading-[17px] font-medium transition-colors duration-300 lg:inline"
             >
               {howToOrder.label}
             </Link>
@@ -557,7 +561,7 @@ export default function Navbar() {
                 setShopOpen(false);
                 setSearchOpen(true);
               }}
-              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] leading-[17px] font-medium tracking-[0.02em]"
+              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] leading-[17px] font-medium"
             >
               <span className="hidden lg:inline">Search</span>
               <svg
@@ -606,7 +610,7 @@ export default function Navbar() {
               </svg>
               <span
                 key={`badge-${bagBump}`}
-                className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-ink text-bg" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}
+                className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-brand-pink text-white" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}
               >
                 <BagCount />
               </span>
@@ -615,42 +619,44 @@ export default function Navbar() {
         </header>
       )}
 
-      {/* Desktop mega menu: full screen panel under the navbar */}
       {!checkout && shopOpen && !overHero && !menuOpen && (
         <div
-          className="fixed inset-0 z-40 hidden bg-bg px-pad pt-[calc(3rem+72px)] lg:block"
+          id="nav-categories"
+          className="fixed inset-x-0 top-12 z-40 hidden bg-bg px-pad pt-6 pb-8 lg:block"
           onMouseEnter={showShop}
           onMouseLeave={hideShop}
-          onClick={(e) => e.target === e.currentTarget && setShopOpen(false)}
         >
-          <nav
-            aria-label="Shop"
-            className="flex w-fit flex-col font-montreal text-[14px] leading-[17px] font-medium tracking-[0.02em] text-ink"
-          >
-            {mainNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setShopOpen(false)}
-                className="block w-fit"
-              >
-                {item.label}
+          <div className="grid grid-cols-[minmax(160px,220px)_1fr] gap-6">
+            <nav aria-label="Categories" className={`flex flex-col text-[15px] font-normal text-ink font-glacial tracking-[-0.015em]`}>
+              {mainNav.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setShopOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
+              <Link href="/shop" onClick={() => setShopOpen(false)} className="mt-3">
+                Shop all
               </Link>
-            ))}
-            <Link
-              href="/shop"
-              onClick={() => setShopOpen(false)}
-              className="mt-[26px] block w-fit"
-            >
-              Shop all
-            </Link>
-          </nav>
+            </nav>
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/shop/planners" onClick={() => setShopOpen(false)} className="block">
+                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
+                  <Image src="/images/home/hero.webp" alt="" fill className="object-cover" sizes="40vw" />
+                </span>
+                <span className="mt-2 block text-[14px] font-normal">2027 Year Planners</span>
+              </Link>
+              <Link href="/about" onClick={() => setShopOpen(false)} className="block">
+                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
+                  <Image src="/images/home/gift-banner.jpg" alt="" fill className="object-cover" sizes="40vw" />
+                </span>
+                <span className="mt-2 block text-[14px] font-normal">About</span>
+              </Link>
+            </div>
+          </div>
         </div>
       )}
 
       {!checkout && (
         <MobileMenu
-          key={menuOpen ? "open" : "closed"}
           open={menuOpen}
           onNavigate={closeMenu}
         />

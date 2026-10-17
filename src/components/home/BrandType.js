@@ -49,7 +49,7 @@ export default function BrandType() {
       </h2> */}
 
       {/* Labels row removed (all sizes)
-      <div className="mt-[clamp(14px,2vw,28px)] grid grid-cols-[1fr_auto_1fr] items-start gap-3 font-montreal text-[9px] leading-[1.3] md:text-[11px]">
+      <div className="mt-[clamp(14px,2vw,28px)] grid grid-cols-[1fr_auto_1fr] items-start gap-3 font-sans text-[9px] leading-[1.3] md:text-[11px]">
         <div className="flex flex-col items-start">
           <Label>Personalised</Label>
           <Plus />
