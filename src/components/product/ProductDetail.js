@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { HandPointer } from "lucide-react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
@@ -161,8 +162,31 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   }, []);
   const [coin, setCoin] = useState(null);
   const [variantsOpen, setVariantsOpen] = useState(false);
+  const [showVariantsCoach, setShowVariantsCoach] = useState(true);
   const [barOn, setBarOn] = useState(false);
   const ctaRef = useRef(null);
+
+  useEffect(() => {
+    let frame;
+    try {
+      frame = window.requestAnimationFrame(() => {
+        setShowVariantsCoach(window.sessionStorage.getItem(`cp-variants-coach:${product.slug}`) !== "seen");
+      });
+    } catch {
+      // Keep the coach mark visible when session storage is unavailable.
+    }
+    return () => frame && window.cancelAnimationFrame(frame);
+  }, [product.slug]);
+
+  const openVariants = () => {
+    setVariantsOpen((open) => !open);
+    setShowVariantsCoach(false);
+    try {
+      window.sessionStorage.setItem(`cp-variants-coach:${product.slug}`, "seen");
+    } catch {
+      // Session storage can be unavailable in private browsing.
+    }
+  };
 
   // Sticky bar appears once the main CTA block has scrolled up out of view
   useEffect(() => {
@@ -425,8 +449,8 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 type="button"
                 aria-expanded={variantsOpen}
                 aria-controls="product-variants"
-                onClick={() => setVariantsOpen((open) => !open)}
-                className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors duration-300 motion-reduce:transition-none ${variantsOpen ? "" : "animate-[variant-attention_3s_ease-in-out_2] motion-reduce:animate-none"}`}
+                onClick={openVariants}
+                className={`group relative flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors duration-300 motion-reduce:transition-none ${variantsOpen ? "" : "animate-[variant-attention_3s_ease-in-out_2] motion-reduce:animate-none"}`}
               >
                 <span className="min-w-0">
                   <span className="block text-[15px] font-normal text-[#111]">Choose variants</span>
@@ -435,6 +459,12 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                   </span>
                 </span>
                 <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth group-hover:text-brand-teal-dark ${variantsOpen ? "rotate-45" : "animate-[variant-nudge_2.6s_ease-in-out_3] motion-reduce:animate-none"}`}>+</span>
+                {showVariantsCoach && !variantsOpen && (
+                  <span className="pointer-events-none absolute top-full right-0 z-10 mt-2 inline-flex items-center gap-1.5 rounded-sm bg-ink px-2.5 py-1.5 font-glacial text-[11px] leading-none text-cream animate-[coach-in_450ms_ease-out_both] motion-reduce:animate-none">
+                    <HandPointer size={13} strokeWidth={1.5} aria-hidden="true" />
+                    Tap to choose options
+                  </span>
+                )}
               </button>
               <div
                 id="product-variants"
