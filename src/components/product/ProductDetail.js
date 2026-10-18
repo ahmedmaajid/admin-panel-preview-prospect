@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { HandPointer } from "lucide-react";
+import { HandHelping } from "lucide-react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
@@ -461,7 +461,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth group-hover:text-brand-teal-dark ${variantsOpen ? "rotate-45" : "animate-[variant-nudge_2.6s_ease-in-out_3] motion-reduce:animate-none"}`}>+</span>
                 {showVariantsCoach && !variantsOpen && (
                   <span className="pointer-events-none absolute top-full right-0 z-10 mt-2 inline-flex items-center gap-1.5 rounded-sm bg-ink px-2.5 py-1.5 font-glacial text-[11px] leading-none text-cream animate-[coach-in_450ms_ease-out_both] motion-reduce:animate-none">
-                    <HandPointer size={13} strokeWidth={1.5} aria-hidden="true" />
+                    <HandHelping size={13} strokeWidth={1.5} aria-hidden="true" />
                     Tap to choose options
                   </span>
                 )}
