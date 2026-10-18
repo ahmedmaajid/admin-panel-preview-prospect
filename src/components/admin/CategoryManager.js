@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
+import { adminFetch } from "@/lib/admin-fetch";
 
 const endpoint = "/api/admin/categories";
 const empty = () => ({ name: "", slug: "", description: "", image: { url: "", publicId: "" }, order: 0, isFeatured: false, isActive: true });
@@ -13,7 +14,7 @@ const primaryButton = "inline-flex min-h-8 items-center justify-center gap-1.5 r
 const slugify = (value) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 async function request(url, options = {}) {
-  const response = await fetch(url, { cache: "no-store", ...options });
+  const response = await adminFetch(url, { cache: "no-store", ...options });
   const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(response.status === 404 ? "The category API is not available yet. Connect the endpoint and retry." : data.error || data.message || "Could not complete the request. Please try again.");
   return data;
@@ -29,6 +30,7 @@ export default function CategoryManager() {
   const [customSlug, setCustomSlug] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
@@ -134,20 +136,23 @@ export default function CategoryManager() {
   }
 
   const visible = categories.filter((category) => `${category.name} ${category.slug}`.toLowerCase().includes(search.toLowerCase()) && (filter === "all" || (filter === "active" ? category.isActive : !category.isActive))).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  const hasActiveFilter = Boolean(search.trim()) || filter !== "all";
+  const displayed = showAll || hasActiveFilter ? visible : visible.slice(0, 2);
   const alertMessage = error || notice;
   const alertTitle = error ? "Something went wrong" : notice.includes("removed") ? "Category removed" : notice.includes("updated") ? "Category updated" : "Category added";
 
   return <><div className="mt-1 grid items-start gap-1 text-sm xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
     <section className="min-w-0 rounded-sm bg-white p-4" aria-labelledby="category-list-title">
-      <div className="flex items-start justify-between gap-3"><div><h2 id="category-list-title" className="font-medium">Categories</h2><p className="mt-1 text-sm text-neutral-500">Organise your products and storefront.</p></div><button className={button} disabled={busy} onClick={() => openForm(null)}><Plus size={14} />Add new</button></div>
-      <div className="mt-4 flex flex-wrap gap-1"><input aria-label="Search categories" placeholder="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} mt-0 min-w-0 flex-1`} /><select aria-label="Filter visibility" value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} mt-0 w-auto`}><option value="all">All statuses</option><option value="active">Active</option><option value="hidden">Hidden</option></select></div>
+      <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:justify-between"><div className="min-w-0"><h2 id="category-list-title" className="font-medium">Categories</h2><p className="mt-1 text-sm text-neutral-500">Organise your products and storefront.</p></div><button className={`${button} shrink-0`} disabled={busy} onClick={() => openForm(null)}><Plus size={14} />Add new</button></div>
+      <div className="mt-4 flex flex-wrap gap-1"><input aria-label="Search categories" placeholder="Search categories" value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} className={`${input} mt-0 min-w-0 flex-1`} /><select aria-label="Filter visibility" value={filter} onChange={(event) => { setFilter(event.target.value); setShowAll(false); }} className={`${input} mt-0 w-auto`}><option value="all">All statuses</option><option value="active">Active</option><option value="hidden">Hidden</option></select></div>
       {loading ? <p className="py-8 text-neutral-500" role="status">Loading categories…</p> : loadError ? <div className="py-6"><p role="alert" className="text-red-700">{loadError}</p><button className={`${button} mt-2 bg-neutral-100`} onClick={() => { setLoading(true); setReload((value) => value + 1); }}>Retry</button></div> : <>
         <p className="my-3 text-neutral-500">{visible.length} of {categories.length} categories</p>
-        <div className="space-y-1">{visible.map((category) => <article key={category._id} className={`rounded-sm p-3 transition ${editing === category._id ? "bg-blue-50" : "bg-neutral-50"}`}>
+        <div className="space-y-1">{displayed.map((category) => <article key={category._id} className={`rounded-sm p-3 transition ${editing === category._id ? "bg-blue-50" : "bg-neutral-50"}`}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-medium">{category.name}</h3><p className="mt-1 break-all text-neutral-500">/{category.slug}</p></div><div className="flex shrink-0"><button className={`${button} px-2`} aria-label={`Edit ${category.name}`} onClick={() => openForm(category)} disabled={busy}><Pencil size={15} /></button><button className={`${button} px-2 text-red-700`} aria-label={`Remove ${category.name}`} onClick={() => setRemoving(category._id)} disabled={busy}><Trash2 size={15} /></button></div></div>
           <div className="mt-3 flex flex-wrap gap-2 text-neutral-500"><span>{category.isActive ? "Active" : "Hidden"}</span><span>Order {category.order}</span>{category.isFeatured && <span className="text-blue-600">Featured</span>}</div>
           {removing === category._id && <div className="mt-3" role="group" aria-label={`Confirm removal of ${category.name}`}><p>Remove this category? You can hide it by editing its visibility instead.</p><div className="mt-2 flex gap-1"><button disabled={busy} onClick={() => remove(category)} className={`${button} bg-red-50 text-red-700`}>{busy ? "Removing…" : "Confirm removal"}</button><button disabled={busy} onClick={() => setRemoving(null)} className={button}>Cancel</button></div></div>}
         </article>)}</div>
+        {!hasActiveFilter && visible.length > 2 && <button type="button" className={`${button} mt-2 w-full bg-neutral-50`} aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? "Show less" : `Show more (${visible.length - 2})`}</button>}
         {!visible.length && <p className="py-8 text-neutral-500">{categories.length ? "No categories match your search." : "No categories yet. Add your first category using the form."}</p>}
       </>}
     </section>

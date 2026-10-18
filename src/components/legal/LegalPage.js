@@ -54,7 +54,7 @@ export function LegalHeader({ code, number, title, numberClassName = "right-6 to
       <header className="relative">
         <div className="h-px w-[120px] bg-ink/20" />
         {code && <p className="mt-4 text-[12px] font-medium text-ink">{code}</p>}
-        <h1 className={`mt-6 ${headingClassName} font-montreal font-normal tracking-[-0.035em] text-ink`}>
+        <h1 className={`mt-6 ${headingClassName} font-serif font-normal tracking-[-0.02em] text-ink italic`}>
           {typeof title === "string" ? (
             title
           ) : (

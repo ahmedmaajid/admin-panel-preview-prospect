@@ -81,6 +81,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
   const addonTotal = addons.filter((item) => picked.includes(item.id)).reduce((sum, item) => sum + (item.price || 0), 0);
+  const previewAddons = addons
+    .filter((item) => picked.includes(item.id))
+    .flatMap((item) => {
+      if (item.slug === "book-band" || item.id === "book-band") return ["band"];
+      if (item.slug === "book-ribbon" || item.id === "book-ribbon") return ["ribbon"];
+      return [item.slug || item.id];
+    });
   const total = bindingPrice + (foilOn ? FOIL_PRICE : 0) + addonTotal;
 
 
@@ -213,6 +220,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       ownFile ? `Own design: ${ownFile}` : cover?.name,
       showColour ? colour?.name : null,
       binding?.name,
+      selection.binding === "spiral" ? `${selection.spiralColour || "black"} spiral` : null,
       page?.name ?? page?.label,
       name.trim() ? `Name ${mark(name)}` : null,
       foilOn ? `${foil.name} foil, ${spot.name}, ${font.name}` : null,
@@ -227,6 +235,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       ownFile,
       showColour ? colourId : "",
       binding?.id,
+      selection.binding === "spiral" ? selection.spiralColour || "black" : "",
       pageId,
       name.trim(),
       initials.trim(),
@@ -255,6 +264,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         cover: ownFile || cover?.name,
         colour: showColour ? colour?.name : "",
         binding: binding?.name,
+        spiralColour: selection.binding === "spiral" ? selection.spiralColour || "black" : "",
         pages: page?.name ?? page?.label ?? "",
         name,
         initials: initials.trim().toUpperCase(),
@@ -337,11 +347,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             fontFamily={font.css}
             place={spot.id}
             pageStyle={page?.value || page?.id || product.preview?.pageStyle || "ruled"}
-            addons={picked}
+            addons={previewAddons}
             showInside={pages.length > 0 || Boolean(product.innerPages?.length)}
             view={view}
             onView={setView}
             binding={[binding?.binding, binding?.id, binding?.name].filter(Boolean).join(" ")}
+            spiralColour={selection.spiralColour || "black"}
           />
         </div>
         <div className={`relative z-10 min-h-0 flex-1 flex-col bg-white md:w-[58%] ${previewLarge ? "hidden" : "flex"}`}>

@@ -107,7 +107,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     if (addOns.some((slug) => !slug)) errors.items = "An item in your bag has an unrecognised add-on";
     const selection = {
       coverType: text(config.coverType),
-      cover: text(config.cover), colour: text(config.colour), binding: text(config.binding),
+      cover: text(config.cover), colour: text(config.colour), binding: text(config.binding), spiralColour: text(config.spiralColour),
       pages: product.type === "notebook" ? text(config.pages) : "",
     };
     const personalisation = {

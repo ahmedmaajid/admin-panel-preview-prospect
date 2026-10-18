@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
+import { adminFetch } from "@/lib/admin-fetch";
 
 const button = "min-h-9 rounded-sm px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 motion-reduce:transition-none disabled:opacity-60";
 const money = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 });
@@ -26,7 +27,7 @@ export default function ProductList() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/admin/products?catalogue=1", { signal: controller.signal })
+    adminFetch("/api/admin/products?catalogue=1", { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message || "Unable to load products.");
@@ -53,7 +54,7 @@ export default function ProductList() {
     setRemoving(true);
     setError("");
     try {
-      const response = await fetch(`/api/admin/products/${selected.id}`, { method: "DELETE" });
+      const response = await adminFetch(`/api/admin/products/${selected.id}`, { method: "DELETE" });
       if (!response.ok && response.status !== 204) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.message || "Unable to remove this product.");
@@ -70,7 +71,7 @@ export default function ProductList() {
   }
 
   return (
-    <div className="mt-1 grid gap-1 font-sans text-sm">
+    <div className="mt-1 grid gap-1 font-montreal text-sm">
       <section className="rounded-sm bg-white p-3">
         <label className="relative block">
           <span className="sr-only">Search products</span>
@@ -89,7 +90,7 @@ export default function ProductList() {
       {!loading && !error && visible.length === 0 ? <p className="rounded-sm bg-white px-3 py-8 text-neutral-500">No products match this search.</p> : null}
 
       {!loading && visible.length > 0 ? (
-        <ul className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-1 xl:grid-cols-3">
           {visible.map((product, index) => {
             const open = product.id === selectedId;
             return (
@@ -128,6 +129,7 @@ export default function ProductList() {
             <div><dt className="text-neutral-500">Status</dt><dd>{selected.isActive ? "Visible" : "Hidden"}{selected.isNewArrival ? ", new arrival" : ""}{selected.isFeatured ? ", featured" : ""}</dd></div>
             <div><dt className="text-neutral-500">Covers</dt><dd>{selected.coverTypes.join(", ") || "None"}</dd></div>
             <div><dt className="text-neutral-500">Bindings</dt><dd>{selected.bindings.join(", ") || "None"}</dd></div>
+            {selected.bindings.includes("spiral") && <div><dt className="text-neutral-500">Spiral colours</dt><dd>{selected.spiralColours?.join(", ") || "None"}</dd></div>}
             <div><dt className="text-neutral-500">Layouts</dt><dd>{selected.layouts.join(", ") || "None"}</dd></div>
           </dl>
           <div className="flex flex-wrap gap-1">

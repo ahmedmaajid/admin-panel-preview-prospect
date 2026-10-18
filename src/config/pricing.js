@@ -21,6 +21,11 @@ export const BINDINGS = [
   { value: "hardbound", label: "Hard bound" },
 ];
 
+export const SPIRAL_COLOURS = [
+  { value: "black", label: "Black" },
+  { value: "white", label: "White" },
+];
+
 export const FOIL_COLOURS = ["Gold", "Rose gold", "Silver"];
 
 export const ADD_ONS = [

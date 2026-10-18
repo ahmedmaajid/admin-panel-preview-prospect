@@ -87,12 +87,12 @@ export default function ShopMix() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="shop-mix-title"
-          className="min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head"
+          className="min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head"
         >
           <span className="block font-normal md:whitespace-nowrap">
             All sorts of
           </span>
-          <span className="block font-normal text-subtle md:whitespace-nowrap">
+          <span className="block font-normal text-subtle lowercase italic md:whitespace-nowrap">
             lovely things.
           </span>
         </h2>

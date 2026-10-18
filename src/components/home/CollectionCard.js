@@ -10,7 +10,7 @@ const rupees = new Intl.NumberFormat("en-LK", {
 
 export default function CollectionCard({ product, listing = false }) {
   const { slug, name, shortDescription, basePrice, image, layout } = product;
-  const href = productHrefForLayout(layout) ?? productHref(slug);
+  const href = listing ? productHref(slug) : productHrefForLayout(layout) ?? productHref(slug);
   const from = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
   }).format(basePrice || 0);

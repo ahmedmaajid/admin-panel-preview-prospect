@@ -72,6 +72,7 @@ export default function Hero() {
         <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(16,13,10,0.62)_0%,rgba(16,13,10,0.46)_38%,rgba(16,13,10,0.4)_68%,rgba(16,13,10,0.62)_100%)]">
           <HeroImage />
         </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.2)_50%,transparent_85%)] md:bg-[linear-gradient(90deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.25)_42%,transparent_75%)]" />
 
         {/* Small nav row inside the photo */}
         <div className="flex animate-rise items-center justify-between gap-5 font-glacial text-[15px] leading-none font-normal [animation-delay:0.3s]">
@@ -102,11 +103,11 @@ export default function Hero() {
         </div>
 
         <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left md:justify-center">
-          <h1 className="max-w-[16em] animate-rise font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-white [animation-delay:0.5s]">
+          <h1 className="max-w-[12em] animate-rise font-serif italic text-[clamp(36px,4.2vw,54px)] leading-[0.98] font-normal tracking-[-0.02em] text-white [animation-delay:0.5s]">
             <span className="block font-normal">2027 Year Planners,</span>
-            <span className="block">made around your year.</span>
+            <span className="block text-[#ded8ce] lowercase italic">made around your year.</span>
           </h1>
-          <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-[#f3f0ea] [animation-delay:0.56s]">
+          <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-white [animation-delay:0.56s]">
             Choose your layout, pick a cover and add your name. Or send us your
             own design.
           </p>

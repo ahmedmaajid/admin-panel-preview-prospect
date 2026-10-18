@@ -47,6 +47,17 @@ const glacial = localFont({
   display: "swap",
 });
 
+// Instrument Serif is reserved for prominent storefront headings, with a true
+// italic cut for the hero's second line.
+const instrumentSerif = localFont({
+  src: [
+    { path: "./fonts/InstrumentSerif-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/InstrumentSerif-Italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
 const montreal = localFont({
   // PP Neue Montreal OTF weights and italics from the supplied font package.
   src: [
@@ -127,7 +138,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable}`}
+      className={`${switzer.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
       <head>

@@ -46,7 +46,7 @@ export default function ContactView() {
 
   return (
     <main className="px-5 pt-28 pb-24 font-glacial tracking-[-0.015em] text-neutral-900 md:px-10 md:pt-36">
-      <h1 className="font-montreal text-[18vw] leading-[0.9] font-normal tracking-[-0.04em] md:text-[15vw]">{heading}</h1>
+      <h1 className="font-serif text-[18vw] leading-[0.88] font-normal tracking-[-0.025em] italic md:text-[15vw]">{heading}</h1>
 
       <div className="mt-10 grid gap-10 md:mt-16 md:grid-cols-2 md:gap-8">
         <Reveal>
@@ -55,7 +55,7 @@ export default function ContactView() {
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10">
           {blocks.map((b) => (
             <Reveal key={b.title}>
-              <h2 className="font-montreal text-2xl leading-tight font-normal tracking-normal">{b.title}</h2>
+              <h2 className="font-serif text-[30px] leading-none font-normal tracking-[-0.015em] italic">{b.title}</h2>
               <div className="mt-2 space-y-0.5 text-sm text-neutral-900/75">
                 {b.lines.map((line, i) =>
                   b.href && i === 0 ? (
@@ -74,7 +74,7 @@ export default function ContactView() {
 
       <section className="mt-20 md:mt-28 md:w-1/2">
         <Reveal>
-          <h2 className="mb-6 font-montreal text-3xl font-normal tracking-normal md:text-4xl">{faqTitle}</h2>
+          <h2 className="mb-6 font-serif text-[34px] leading-none font-normal tracking-[-0.015em] italic md:text-[44px]">{faqTitle}</h2>
           <div className="border-b border-neutral-900/15">
             {faqs.map((f, i) => (
               <Faq key={f.q} id={`contact-faq-${i}`} item={f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />

@@ -51,7 +51,7 @@ export function optionLine(item) {
   const cover = config.cover || "";
   const allows = product?.covers?.find((row) => row.name === cover)?.allowsColour;
   const pages = product?.type === "notebook" ? config.pages : "";
-  return [cover, config.binding, allows ? config.colour : "", pages].filter(Boolean).join(", ");
+  return [cover, config.binding, config.spiralColour ? `${config.spiralColour} spiral` : "", allows ? config.colour : "", pages].filter(Boolean).join(", ");
 }
 
 export function personalLine(item) {
@@ -127,6 +127,7 @@ export function whatsAppHref(items, orderAddons, areaId, customer) {
         qty: item.qty,
         cover: item.config?.cover,
         binding: item.config?.binding,
+        spiralColour: item.config?.spiralColour,
         colour: optionLine(item).includes(item.config?.colour || "\u0000") ? item.config?.colour : "",
         pages: productFor(item)?.type === "notebook" ? item.config?.pages : "",
         personalisation: personalLine(item) || "None",

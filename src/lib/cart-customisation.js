@@ -18,7 +18,7 @@ export function savedSelection(product, item) {
   const page = product.pages?.find((row) => row.id === config.pageId || row.name === config.pages) ||
     product.pages?.find((row) => text.includes(row.id.toLowerCase()));
   return {
-    cover, binding, coverId: design?.id || product.covers?.[0]?.id || "",
+    cover, binding, spiralColour: config.spiralColour || "black", coverId: design?.id || product.covers?.[0]?.id || "",
     colourId: colour?.id || product.colours?.[0]?.id || "",
     innerPage: page?.id || product.pages?.[0]?.id || "",
   };

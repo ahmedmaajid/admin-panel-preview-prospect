@@ -1,0 +1,117 @@
+import { connection } from "next/server";
+import connectDB from "@/lib/mongodb";
+import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
+import Product from "@/models/Product";
+
+const CATEGORY_IDS = { "2027-year-planners": "planners" };
+const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
+
+const bindingName = (cover, binding) => {
+  const coverLabel = cover === "hardcover" ? "Hardcover" : "Softcover";
+  return `${coverLabel} ${binding === "spiral" ? "spiral bound" : "hardbound"}`;
+};
+
+function serializeProduct(product) {
+  const category = product.category;
+  const covers = (product.customisation?.coverDesigns || []).map((cover) => ({
+    id: String(cover._id),
+    name: cover.name,
+    note: cover.description || "Printed cover design",
+    image: cover.image?.url || cover.thumbnail || "",
+    allowsColour: Boolean(cover.allowsColour),
+    colours: (cover.colours || []).map((colour) => ({ name: colour.name, hex: colour.hex })),
+    price: Number(cover.priceAdd) || 0,
+  }));
+  const bindings = (product.coverTypes || []).flatMap((cover) =>
+    (product.bindings || []).map((binding) => ({
+      id: `${cover}-${binding}`,
+      cover,
+      binding,
+      name: bindingName(cover, binding),
+      note: binding === "spiral" ? "Opens flat for easy writing" : "A clean, traditional book finish",
+    })),
+  );
+  const pages = (product.innerPages || []).map((page) => ({
+    id: page.value,
+    name: page.label,
+    label: page.label,
+    value: page.value,
+    price: Number(page.priceAdd) || 0,
+    priceAdd: Number(page.priceAdd) || 0,
+    image: page.image || "",
+  }));
+  const addons = (product.addOns || []).map((addon) => ({
+    id: String(addon._id),
+    slug: addon.slug,
+    name: addon.name,
+    price: Number(addon.price) || 0,
+    image: addon.image || "",
+    description: addon.description || "",
+  }));
+  const image = product.images?.[0]?.url || "";
+
+  return {
+    id: String(product._id),
+    sku: product.slug,
+    slug: product.slug,
+    name: product.name,
+    type: product.type,
+    category: categoryId(category.slug),
+    categoryIds: [categoryId(category.slug)],
+    shortDescription: product.shortDescription || "",
+    description: product.description || "",
+    images: (product.images || []).map((item) => ({ url: item.url || "", alt: item.alt || product.name })),
+    basePrice: Number(product.basePrice) || 0,
+    quoteOnly: Boolean(product.quoteOnly),
+    layouts: (product.layouts || []).map((layout) => ({
+      label: layout.label,
+      value: layout.value,
+      hardcoverPrice: Number(layout.hardcoverPrice) || 0,
+      softcoverPrice: Number(layout.softcoverPrice) || 0,
+    })),
+    coverTypes: product.coverTypes || [],
+    bindings,
+    spiralColours: product.spiralColours || [],
+    innerPages: (product.innerPages || []).map((page) => ({
+      label: page.label,
+      value: page.value,
+      priceAdd: Number(page.priceAdd) || 0,
+      image: page.image || "",
+    })),
+    pages,
+    covers,
+    colours: [],
+    addons,
+    specs: (product.specs || []).map((spec) => ({ label: spec.label || "", value: spec.value || "" })),
+    included: product.included || [],
+    processingDays: product.processingDays,
+    tags: product.tags || [],
+    isFeatured: Boolean(product.isFeatured),
+    isNew: Boolean(product.isNewArrival),
+    personal: Boolean(product.customisation?.allowPersonalisation || product.customisation?.allowOwnDesign),
+    preview: {
+      coverImage: covers[0]?.image || image,
+      nameArea: { x: 50, y: 78, w: 62, align: "middle" },
+      pageStyle: product.type === "notebook" ? "ruled" : "planner",
+      clothColour: "#243832",
+      ribbonColour: "#B8954A",
+      insideImage: product.innerPages?.[0]?.image || "",
+    },
+  };
+}
+
+export async function getProductDetailBySlug(slug) {
+  const staticProduct = await getStaticProductBySlug(slug);
+  if (staticProduct) return staticProduct;
+
+  // Mongo-backed products are created after the build, so render them at request time.
+  await connection();
+  await connectDB();
+  const product = await Product.findOne({ slug, isActive: true })
+    .populate("category", "name slug")
+    .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
+    .populate("addOns", "name slug price image description")
+    .lean();
+  if (!product?.category) return null;
+  return serializeProduct(product);
+}

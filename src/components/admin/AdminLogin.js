@@ -45,7 +45,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <main id="main" className="grid min-h-svh place-items-center bg-neutral-50/40 p-5 font-sans text-[#1d1d1f]">
+    <main id="main" className="grid min-h-svh place-items-center bg-neutral-50/40 p-5 font-montreal text-[#1d1d1f]">
       <section className="w-full max-w-[400px] rounded-[14px] bg-white px-8 pt-7 pb-6 max-[400px]:p-6" aria-labelledby="login-heading">
         <div className="text-center">
           <h1 id="login-heading" className="m-0 text-[30px] leading-[1.15] font-medium tracking-[-0.045em]">Sign in</h1>

@@ -8,7 +8,7 @@ const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
 ];
-const products = ["Product List", "Category", "Add Product", "Add-ons", "Shopping Cart", "Checkout"];
+const products = ["Product List", "Category", "Cover Designs", "Add Product", "Add-ons", "Shopping Cart", "Checkout"];
 const secondary = [
   { label: "Customers", value: "Customers", icon: Users },
   { label: "Invoices", value: "Invoices", icon: ReceiptText },
@@ -39,7 +39,7 @@ export default function AdminSidebar({ active, onSelect }) {
   }
 
   return (
-    <aside className="sticky top-0 z-20 flex flex-col bg-neutral-50 p-3 font-sans text-sm md:h-svh md:self-start md:overflow-y-auto">
+    <aside className="sticky top-0 z-20 flex flex-col bg-neutral-50 p-3 font-montreal text-sm md:h-svh md:self-start md:overflow-y-auto">
       <div className="flex items-center gap-2">
         <details className="group min-w-0 flex-1">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm bg-white p-2 focus-visible:outline-2 focus-visible:outline-blue-500 [&::-webkit-details-marker]:hidden">

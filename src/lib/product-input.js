@@ -1,6 +1,7 @@
 const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
 const coverTypes = new Set(["hardcover", "softcover"]);
 const bindings = new Set(["spiral", "hardbound"]);
+const spiralColours = new Set(["black", "white"]);
 const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
 const objectIdPattern = /^[a-f0-9]{24}$/i;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -108,8 +109,11 @@ export function parseProductInput(body) {
 
   const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
   const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 2);
+  const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 2);
   if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
   if (selectedBindings.some((value) => !bindings.has(value))) fail("Select valid bindings.");
+  if (selectedSpiralColours.some((value) => !spiralColours.has(value))) fail("Select valid spiral colours.");
+  if (selectedBindings.includes("spiral") && selectedSpiralColours.length === 0) fail("Select at least one spiral colour.");
 
   return {
     name,
@@ -124,6 +128,7 @@ export function parseProductInput(body) {
     layouts,
     coverTypes: selectedCoverTypes,
     bindings: selectedBindings,
+    spiralColours: selectedBindings.includes("spiral") ? selectedSpiralColours : [],
     innerPages,
     customisation: {
       coverDesigns: cleanReferenceList(customisation.coverDesigns ?? [], "cover design"),

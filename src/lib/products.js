@@ -11,6 +11,7 @@ export const PRODUCT_CATEGORIES = {
   notebooks: { label: "Notebooks", href: "/shop/notebooks" },
   "personalised-stationery": { label: "Personalised Stationery", href: "/shop/personalised-stationery" },
   "gift-sets": { label: "Gift Sets", href: "/shop/gift-sets" },
+  "corporate-gifting": { label: "Corporate Gifting", href: "/shop/corporate-gifting" },
 };
 export const CATEGORY_ALIASES = { customised: "personalised-stationery" };
 
@@ -27,6 +28,7 @@ function withPricing(product) {
   return {
     coverTypes: ["hardcover", "softcover"],
     bindings: ["spiral", "hardbound"],
+    spiralColours: ["black", "white"],
     ...product,
     personal,
     categoryIds: [...new Set([product.category, ...(personal ? ["personalised-stationery"] : [])])],

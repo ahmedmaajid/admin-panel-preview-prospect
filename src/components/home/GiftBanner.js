@@ -24,9 +24,9 @@ export default function GiftBanner() {
       <div className="absolute inset-0 flex items-end justify-start px-5 pb-14 sm:px-8 sm:pb-16 lg:items-center lg:justify-end lg:px-[clamp(48px,8vw,120px)] lg:pb-0">
         <div className="w-full max-w-[390px] font-glacial font-normal text-[#F3F0EA]">
           <p className="font-montreal text-[12px] leading-none font-normal uppercase tracking-normal">Gift sets</p>
-          <h2 id="gift-banner-title" className="mt-4 max-w-[16em] font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal">
+          <h2 id="gift-banner-title" className="mt-4 max-w-[12em] font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em]">
             <span className="block">Something for</span>
-            <span className="block">someone lovely.</span>
+            <span className="block text-[#ded8ce] lowercase italic">someone lovely.</span>
           </h2>
           <p className="mt-4 max-w-[360px] font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px]">
             Thoughtful planners, notebooks and stationery, finished with considered details and beautifully wrapped. Made to feel personal, ready to give and lovely enough to keep.

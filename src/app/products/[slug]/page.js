@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductDetail from "@/components/product/ProductDetail";
 import ProductAccordions from "@/components/product/ProductAccordions";
-import { getAllProducts, getProductBySlug, getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
+import { getAllProducts, getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
+import { getProductDetailBySlug } from "@/lib/product-detail";
 import CollectionCard from "@/components/home/CollectionCard";
 import { productJsonLd } from "@/lib/jsonLd";
 import { site } from "@/lib/site";
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getProductDetailBySlug(slug);
   if (!product) return {};
 
   const url = productHref(product.slug);
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }) {
 
 async function ProductContent({ params }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getProductDetailBySlug(slug);
   if (!product) notFound();
 
   const category = PRODUCT_CATEGORIES[product.category];
@@ -97,6 +98,7 @@ async function ProductContent({ params }) {
           coverTypes: product.coverTypes,
           covers: product.covers ?? [],
           bindings: product.bindings ?? [],
+          spiralColours: product.spiralColours ?? ["black", "white"],
           innerPages: product.innerPages ?? [],
           colours: product.colours ?? [],
           pages: product.pages ?? [],

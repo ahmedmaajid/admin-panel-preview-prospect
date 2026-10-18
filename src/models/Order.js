@@ -13,6 +13,7 @@ const OrderItemSchema = new Schema(
     layout: { label: String, priceAdd: Number },     // "Weekly planner"
     coverType: { type: String, enum: ["hardcover", "softcover"] },
     binding: { type: String, enum: ["spiral", "hardbound"] },
+    spiralColour: { type: String, enum: ["black", "white"] },
     innerPages: { label: String, priceAdd: Number }, // "Dotted"
 
     cover: { name: String, thumbnail: String, priceAdd: Number },

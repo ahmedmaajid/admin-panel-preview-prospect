@@ -180,6 +180,8 @@
   --font-montreal:
     var(--font-pp-montreal), "PP Neue Montreal", ui-sans-serif, system-ui,
     sans-serif;
+  --font-serif:
+    var(--font-instrument-serif), Georgia, "Times New Roman", serif;
   --font-script: var(--font-parisienne), cursive;
 }
 

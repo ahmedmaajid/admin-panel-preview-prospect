@@ -149,6 +149,7 @@ export default function BookPreview({
   layoutLabel = "Weekly planner",
   cover = "hardcover",
   binding = "hardbound",
+  spiralColour = "black",
   offWhite = false,
   band = false,
   ribbon = false,
@@ -170,6 +171,9 @@ export default function BookPreview({
 
   const soft = cover === "softcover";
   const spiral = String(binding || "").toLowerCase().includes("spiral");
+  const wire = spiralColour === "white"
+    ? ["#FFFFFF", "#E7E4DD", "#BDB9B0"]
+    : ["#555555", "#1C1C1C", "#050505"];
   const edge = offWhite ? ["#EFEADF", "#E2DCCF"] : ["#FBFBF9", "#ECECE8"];
 
   // name / monogram
@@ -319,9 +323,9 @@ export default function BookPreview({
         <g fill="none" strokeLinecap="round">
           <defs>
             <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#E4E6E8" />
-              <stop offset=".5" stopColor="#A9ADB2" />
-              <stop offset="1" stopColor="#72767B" />
+              <stop offset="0" stopColor={wire[0]} />
+              <stop offset=".5" stopColor={wire[1]} />
+              <stop offset="1" stopColor={wire[2]} />
             </linearGradient>
           </defs>
           {Array.from({ length: 22 }, (_, i) => {

@@ -29,8 +29,8 @@ function Slide({ s, i }) {
             : <Image src={s.images[0].src} alt={s.images[0].alt} fill sizes="50vw" className="object-contain" />}
         </div>
         <div className={`flex flex-col justify-center p-6 min-[900px]:pr-10 ${left ? "min-[900px]:order-1 min-[900px]:pl-[192px]" : "min-[900px]:pl-[120px]"}`}>
-          <h3 className="font-montreal text-[24px] leading-[29px] font-normal tracking-normal md:text-[33px] md:leading-[38px]">{s.title}</h3>
-          <p className="mt-3 max-w-[337px] text-[14px] leading-[18px] opacity-70 md:mt-5 md:text-[16px] md:leading-[21px]">{s.text}</p>
+          <h3 className="font-serif text-[30px] leading-none font-normal tracking-[-0.015em] italic md:text-[40px]">{s.title}</h3>
+          <p className="mt-3 max-w-[337px] font-glacial text-[14px] leading-[18px] opacity-70 md:mt-5 md:text-[16px] md:leading-[21px]">{s.text}</p>
         </div>
       </div>
     </li>
@@ -122,7 +122,7 @@ export default function AboutSlider() {
 
   return (
     <section ref={wrapRef} className="relative" aria-labelledby="about-slides-title">
-      <h2 id="about-slides-title" className="sr-only font-montreal">What we care about</h2>
+      <h2 id="about-slides-title" className="sr-only font-serif italic">What we care about</h2>
       <div className={reduced ? "" : "sticky top-0 flex h-screen flex-col overflow-hidden lg:pt-12"}>
         <nav aria-label="Themes" className="sticky top-0 z-10 h-[76px] shrink-0 overflow-x-auto bg-bg [scrollbar-width:none] lg:top-12 [&::-webkit-scrollbar]:hidden">
           <ul className="flex h-full w-max items-center gap-8 px-8 py-4">
@@ -131,7 +131,7 @@ export default function AboutSlider() {
               return (
                 <li key={s.id}>
                   <button type="button" onClick={() => go(i)} aria-current={on ? "true" : undefined}
-                    className={`relative text-[14px] font-medium whitespace-nowrap text-ink transition-[opacity,padding] duration-500 ease-smooth ${on ? "pl-[27px] opacity-100" : "opacity-50 hover:opacity-100"}`}>
+                    className={`relative font-glacial text-[14px] font-medium whitespace-nowrap text-ink transition-[opacity,padding] duration-500 ease-smooth ${on ? "pl-[27px] opacity-100" : "opacity-50 hover:opacity-100"}`}>
                     <span aria-hidden="true" className={`absolute top-1/2 left-0 h-px w-[19px] bg-ink transition-[translate,opacity] duration-500 ease-smooth ${on ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`} />
                     {s.title}
                   </button>

@@ -5,6 +5,7 @@ import AddOn from "@/models/AddOn";
 import Category from "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import Product from "@/models/Product";
+import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 
 const MAX_REQUEST_SIZE = 64_000;
 
@@ -59,7 +60,7 @@ async function listProducts(request) {
   }
 
   const products = await Product.find(filter)
-    .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings layouts isActive isFeatured isNewArrival tags")
+    .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings spiralColours layouts isActive isFeatured isNewArrival tags")
     .populate("category", "name")
     .sort({ updatedAt: -1 })
     .limit(200)
@@ -79,6 +80,7 @@ async function listProducts(request) {
       image: product.images?.[0]?.url || "",
       coverTypes: product.coverTypes || [],
       bindings: product.bindings || [],
+      spiralColours: product.spiralColours || [],
       layouts: (product.layouts || []).map((layout) => layout.label),
       isActive: product.isActive !== false,
       isFeatured: Boolean(product.isFeatured),
@@ -100,7 +102,7 @@ export async function GET(request) {
 
     const [categories, covers, addOns] = await Promise.all([
       Category.find().select("name").sort({ order: 1, name: 1 }).lean(),
-      CoverDesign.find().select("name").sort({ name: 1 }).lean(),
+      CoverDesign.find({ isActive: { $ne: false } }).select("name code image thumbnail priceAdd").sort({ order: 1, name: 1 }).lean(),
       AddOn.find({ isActive: true }).select("name price").sort({ order: 1, name: 1 }).lean(),
     ]);
 
@@ -125,6 +127,7 @@ export async function POST(request) {
 
     const product = new Product(productData);
     await product.save();
+    await invalidateStorefrontProducts();
 
     return json({
       product: {

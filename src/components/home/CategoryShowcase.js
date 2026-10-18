@@ -122,12 +122,12 @@ export default function CategoryShowcase() {
     >
       <h2
         id="corporate-title"
-        className="mb-8 min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head md:mb-12"
+        className="mb-8 min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head md:mb-12"
       >
         <span className="block font-normal">
           Everything we make,
         </span>
-        <span className="block font-normal text-subtle">all in one place.</span>
+        <span className="block font-normal text-subtle lowercase italic">all in one place.</span>
       </h2>
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-[clamp(96px,16vw,260px)]">

@@ -13,9 +13,8 @@ export default function About() {
       aria-label="About Colour Press"
       className="relative isolate flex flex-col items-center overflow-hidden bg-bg px-5 py-[clamp(64px,8vw,112px)] text-center"
     >
-      <p className="reveal max-w-[920px] font-montreal text-[clamp(28px,3.4vw,44px)] leading-[1.03] font-normal tracking-[-0.025em] text-balance text-ink">
-        <span className="block font-normal">Quiet, considered paper</span>
-        <span className="block">for the days you want to remember.</span>
+      <p className="reveal max-w-[1100px] font-montreal text-[clamp(30px,3.6vw,50px)] leading-[1.04] font-normal tracking-[-0.025em] text-ink">
+        Quiet, considered paper for the days you want to remember.
       </p>
       <div
         className="reveal mt-[clamp(24px,2.8vw,38px)] flex items-center justify-center gap-4"

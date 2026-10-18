@@ -8,7 +8,7 @@ import { orderText } from "@/lib/orderText";
 import { addToBag, buyNow, openBag } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
-import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME } from "@/config/pricing";
+import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 
 const rupees = new Intl.NumberFormat("en-LK", {
@@ -25,6 +25,10 @@ const BIND_LABEL = { hardbound: "Hardbound", spiral: "Spiral bound" };
 const BIND_NOTE = {
   hardbound: "Sewn into the cover, so the book stays in one piece.",
   spiral: "Opens flat, and the pages turn on a wire.",
+};
+const BIND_IMAGE = {
+  hardbound: "/images/products/bindings/blank-hardbound-cover.jpeg",
+  spiral: "/images/products/bindings/blank-black-spiral-cover.jpeg",
 };
 const PAGE_NOTE = {
   ruled: "Even lines for notes and lists.",
@@ -144,6 +148,8 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const [binding, setBinding] = useState(
     bindings.includes("hardbound") ? "hardbound" : bindings[0],
   );
+  const spiralColours = product.spiralColours?.length ? product.spiralColours : SPIRAL_COLOURS.map((item) => item.value);
+  const [spiralColour, setSpiralColour] = useState(spiralColours.includes("black") ? "black" : spiralColours[0]);
   const [innerPage, setInnerPage] = useState(pages[0]?.value ?? "");
   const [layoutValue, setLayoutValue] = useState(layouts[0].value);
   const colourList = product.colours?.length ? product.colours : [];
@@ -227,6 +233,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     ownDesign ? `Own design: ${ownDesign}` : chosenCover?.name,
     COVER_LABEL[cover],
     BIND_LABEL[binding] || binding,
+    binding === "spiral" ? `${spiralColour} spiral` : null,
     pageLabel,
     colourName,
   ]
@@ -235,7 +242,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const line = product.description || product.shortDescription;
 
   const lineItem = () => ({
-    key: `${product.slug}-${layout.value}-${ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${innerPage || "pages"}-${allowsColour ? colour : ""}`,
+    key: `${product.slug}-${layout.value}-${ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${innerPage || "pages"}-${allowsColour ? colour : ""}`,
     title: product.name,
     opts,
     price,
@@ -247,6 +254,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       cover: ownDesign || chosenCover?.name || "",
       bindingId: `${cover}-${binding}`,
       binding: `${COVER_LABEL[cover]} ${BIND_LABEL[binding] || binding}`,
+      spiralColour: binding === "spiral" ? spiralColour : "",
       pageId: innerPage || "",
       pages: pageLabel || "",
       colour: colourName,
@@ -267,7 +275,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     sku: product.sku || product.slug,
     qty,
     cover: ownDesign || chosenCover?.name,
-    binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}`,
+    binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
     colour: colourName,
     pages: pageLabel,
     personalisation: custom?.personalisation || "None",
@@ -283,6 +291,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     layoutLabel: layout.label,
     cover,
     binding,
+    spiralColour,
   };
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const coverPhoto = chosenCover && spiral
@@ -290,7 +299,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
         // a flat photo can't show the binding, so draw it on the board with the coil
         key: `design-${chosenCover.id}-spiral`,
         label: chosenCover.name,
-        render: () => <CustomPreview designImage={chosenCover.image} binding={binding} bare />,
+        render: () => <CustomPreview designImage={chosenCover.image} binding={binding} spiralColour={spiralColour} bare />,
       }
     : chosenCover
     ? {
@@ -351,6 +360,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     layout.label,
     chosenCover?.name,
     BIND_LABEL[binding] || binding,
+    binding === "spiral" ? `${spiralColour} wire` : null,
     pageLabel,
   ]
     .filter(Boolean)
@@ -418,13 +428,13 @@ export default function ProductDetail({ product, breadcrumb, children }) {
           <div className="order-1 min-w-0 lg:order-none">
             <h1
               id="product-title"
-              className="text-[24px] leading-[1.2] font-normal"
+              className="font-montreal text-[30px] leading-[1] font-normal tracking-[-0.015em]"
               style={{ color: "#333333" }}
             >
               {product.name}
             </h1>
             <p
-              className="mt-1 text-[24px] font-normal lg:mt-2"
+              className="mt-1 font-montreal text-[24px] font-normal lg:mt-2"
               style={{ color: "#333333" }}
               aria-live="polite"
             >
@@ -621,12 +631,32 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                         onChange={() => setBinding(b)}
                         className="sr-only"
                       />
-                      <span>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="relative block h-16 w-12 shrink-0 overflow-hidden bg-[#f3f1ec]">
+                          <Image src={BIND_IMAGE[b]} alt="" fill sizes="48px" className="object-cover" />
+                        </span>
+                        <span>
                         <span className="block text-[15px] font-normal text-[#111]">{BIND_LABEL[b] || b}</span>
                         {BIND_NOTE[b] && <span className="mt-0.5 block text-[12px] leading-snug font-normal text-mid">{BIND_NOTE[b]}</span>}
+                        </span>
                       </span>
                     </label>
                   ))}
+                </div>
+              </fieldset>
+            )}
+
+            {binding === "spiral" && spiralColours.length > 0 && (
+              <fieldset className="mt-6">
+                <legend className={choiceLabel}>
+                  <span>Spiral colour:</span>
+                  <span className="text-[13px] font-medium text-mid/70 capitalize">{spiralColour}</span>
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {spiralColours.map((value) => {
+                    const label = SPIRAL_COLOURS.find((item) => item.value === value)?.label || value;
+                    return <label key={value} className="cursor-pointer"><input type="radio" name="spiral-colour" value={value} checked={spiralColour === value} onChange={() => setSpiralColour(value)} className="peer sr-only" /><span className="inline-flex h-9 items-center gap-2 border border-[#E4E0D6] bg-white px-3 text-[13px] capitalize transition-colors peer-checked:border-[#111] peer-checked:bg-[#F7F5F0]"><span aria-hidden="true" className={`size-3 rounded-full border ${value === "white" ? "border-neutral-300 bg-white" : "border-black bg-black"}`} />{label}</span></label>;
+                  })}
                 </div>
               </fieldset>
             )}
@@ -843,7 +873,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       <CustomisePanel
         product={product}
         qty={qty}
-        selection={{ coverId, colourId: allowsColour ? colour : "", cover, binding, innerPage, price }}
+        selection={{ coverId, colourId: allowsColour ? colour : "", cover, binding, spiralColour, innerPage, price }}
         onSelect={(next) => {
           if (next.coverId) setCoverId(next.coverId);
           // show the chosen cover in the main gallery

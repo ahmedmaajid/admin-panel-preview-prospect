@@ -10,7 +10,7 @@ export default function AboutClosing() {
       <div className="relative px-6 py-10 sm:px-10 md:w-[46%] md:py-16 lg:px-16">
         <div className="max-w-[368px]">
           <p className="font-glacial text-[14px] font-normal">{closing.tagline}</p>
-          <h2 id="about-closing-title" className="mt-4 max-w-[312px] font-montreal text-[32px] leading-[1.04] font-normal tracking-[-0.025em] lg:text-[44px]">{closing.title}</h2>
+          <h2 id="about-closing-title" className="mt-4 max-w-[312px] font-serif text-[36px] leading-[0.98] font-normal tracking-[-0.018em] italic lg:text-[48px]">{closing.title}</h2>
           <p className="mt-4 font-glacial text-[14px] leading-[21px] tracking-[-0.015em]">{closing.text}</p>
           <Link href={closing.cta.href} className="mt-7 inline-flex h-7 items-center rounded-full border border-white px-6 font-montreal text-[14px] leading-none font-normal tracking-normal uppercase transition-colors duration-300 ease-smooth hover:bg-white hover:text-ink">
             {closing.cta.label}

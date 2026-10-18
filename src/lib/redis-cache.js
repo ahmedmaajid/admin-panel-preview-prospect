@@ -1,0 +1,43 @@
+const redisUrl = () => process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
+const redisToken = () => process.env.UPSTASH_REDIS_REST_TOKEN;
+
+async function command(parts) {
+  const url = redisUrl();
+  const token = redisToken();
+  if (!url || !token) return null;
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(parts),
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return data.result ?? null;
+  } catch {
+    // Redis is an optimisation. MongoDB remains the source of truth.
+    return null;
+  }
+}
+
+export async function getRedisJson(key) {
+  const value = await command(["GET", key]);
+  if (typeof value !== "string") return null;
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+export async function setRedisJson(key, value, seconds = 120) {
+  await command(["SET", key, JSON.stringify(value), "EX", String(seconds)]);
+}
+
+export async function getStorefrontCacheVersion() {
+  return String(await command(["GET", "colourpress:storefront:products:version"]) || "1");
+}
+
+export async function invalidateStorefrontProducts() {
+  await command(["INCR", "colourpress:storefront:products:version"]);
+}
+

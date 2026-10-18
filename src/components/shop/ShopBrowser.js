@@ -209,7 +209,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
   return (
     <div className="mt-6 mb-20 w-full min-w-0 max-w-full font-glacial tracking-[-0.015em] text-[#111]">
       <header className="px-5 pt-16 pb-10 md:px-10 md:pt-24 md:pb-14">
-        <h1 className="font-montreal text-[38px] leading-[1.02] font-normal tracking-[-0.04em] sm:text-[46px]">{activeCategory?.label || "Shop all"}</h1>
+        <h1 className="font-serif text-[42px] leading-[0.98] font-normal tracking-[-0.02em] italic sm:text-[52px]">{activeCategory?.label || "Shop all"}</h1>
         {searchTerm && (
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[14px] font-normal">
             <p className="min-w-0 break-words">Results for &quot;{searchTerm}&quot;</p>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
+import { adminFetch } from "@/lib/admin-fetch";
 
 const endpoint = "/api/admin/addons";
 const empty = () => ({ name: "", slug: "", price: "", image: "", description: "", showAtCheckout: true, isActive: true, order: 0 });
@@ -14,7 +15,7 @@ const slugify = (value) => value.toLowerCase().normalize("NFKD").replace(/[\u030
 const priceLabel = (item) => `Rs ${Number(item.price).toLocaleString("en-LK")}`;
 
 async function request(url, options = {}) {
-  const response = await fetch(url, { cache: "no-store", ...options });
+  const response = await adminFetch(url, { cache: "no-store", ...options });
   const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "Could not complete the request. Please try again.");
   return data;
@@ -155,7 +156,7 @@ export default function AddOnManager() {
 
   return <><div className="mt-1 grid items-start gap-1 text-sm xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
     <section className="min-w-0 rounded-sm bg-white p-4" aria-labelledby="addon-list-title">
-      <div className="flex items-start justify-between gap-3"><div><h2 id="addon-list-title" className="font-medium">Add-ons</h2><p className="mt-1 text-sm text-neutral-500">Optional extras customers can add to an order.</p></div><button type="button" className={button} disabled={busy} onClick={() => openForm(null)}><Plus size={14} />Add new</button></div>
+      <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:justify-between"><div className="min-w-0"><h2 id="addon-list-title" className="font-medium">Add-ons</h2><p className="mt-1 text-sm text-neutral-500">Optional extras customers can add to an order.</p></div><button type="button" className={`${button} shrink-0`} disabled={busy} onClick={() => openForm(null)}><Plus size={14} />Add new</button></div>
       <div className="mt-4 flex flex-wrap gap-1"><input aria-label="Search add-ons" placeholder="Search add-ons" value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} mt-0 min-w-0 flex-1`} /><select aria-label="Filter visibility" value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} mt-0 w-auto`}><option value="all">All statuses</option><option value="active">Active</option><option value="hidden">Hidden</option></select></div>
       {loading ? <p className="py-8 text-neutral-500" role="status">Loading add-ons…</p> : loadError ? <div className="py-6"><p role="alert" className="text-red-700">{loadError}</p><button type="button" className={`${button} mt-2 bg-neutral-100`} onClick={() => { setLoading(true); setReload((value) => value + 1); }}>Retry</button></div> : <>
         <p className="my-3 text-neutral-500">{visible.length} of {addOns.length} add-ons</p>

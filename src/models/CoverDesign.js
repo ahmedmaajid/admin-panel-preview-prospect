@@ -2,14 +2,29 @@
 
 const CoverDesignSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },          // "Design A - Botanical"
-    thumbnail: { type: String, required: true },     // Cloudinary URL
-    allowsColour: { type: Boolean, default: false }, // show colour palette?
-    colours: [{ name: String, hex: String }],        // pre-fed hex codes
-    priceAdd: { type: Number, default: 0 },
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    code: { type: String, unique: true, sparse: true, uppercase: true, trim: true, maxlength: 30 },
+    description: { type: String, default: "", trim: true, maxlength: 300 },
+    image: {
+      url: { type: String, required: true },
+      publicId: { type: String, required: true },
+    },
+    sourceFile: {
+      url: { type: String, default: "" },
+      publicId: { type: String, default: "" },
+      format: { type: String, enum: ["", "pdf"], default: "" },
+    },
+    // Kept so older cover records can still be read while they are migrated.
+    thumbnail: { type: String, default: "" },
+    allowsColour: { type: Boolean, default: false },
+    colours: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
+    priceAdd: { type: Number, default: 0, min: 0 },
+    order: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
+
+CoverDesignSchema.index({ order: 1, name: 1 });
 
 export default mongoose.models.CoverDesign || mongoose.model("CoverDesign", CoverDesignSchema);

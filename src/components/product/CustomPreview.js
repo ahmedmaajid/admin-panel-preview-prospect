@@ -53,6 +53,7 @@ export default function CustomPreview({
   view = "cover",
   onView,
   binding = "",
+  spiralColour = "black",
   // bare: fill the parent with no backdrop, cropped to the book (used in the product gallery)
   bare = false,
   // customiser placement: "top" | "bottom" | "right"; falls back to preview.nameArea
@@ -78,6 +79,9 @@ export default function CustomPreview({
   const coverArt = designImage || preview.coverImage || "";
   const usePhoto = Boolean(coverArt);
   const spiral = String(binding || "").toLowerCase().includes("spiral");
+  const wire = spiralColour === "white"
+    ? ["#FFFFFF", "#E7E4DD", "#BDB9B0"]
+    : ["#555555", "#1C1C1C", "#050505"];
   const motion = "motion-reduce:!transition-none motion-reduce:!animate-none";
 
   return (
@@ -121,9 +125,9 @@ export default function CustomPreview({
               />
             </filter>
             <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#E4E6E8" />
-              <stop offset=".5" stopColor="#A9ADB2" />
-              <stop offset="1" stopColor="#72767B" />
+              <stop offset="0" stopColor={wire[0]} />
+              <stop offset=".5" stopColor={wire[1]} />
+              <stop offset="1" stopColor={wire[2]} />
             </linearGradient>
             <clipPath id={id("board")}>
               <rect x="70" y="36" width="320" height="520" rx="6" />

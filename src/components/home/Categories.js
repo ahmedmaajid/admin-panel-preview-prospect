@@ -89,7 +89,7 @@ export default function Categories() {
       <header className="mb-8 flex flex-col gap-4 md:mb-12 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="categories-title"
-          className="min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head"
+          className="min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head"
         >
           <span className="block font-normal whitespace-nowrap">
             Made for you,
@@ -110,7 +110,7 @@ export default function Categories() {
               />
             </span>
           </span>
-          <span className="block font-normal whitespace-nowrap text-subtle">
+          <span className="block font-normal text-subtle lowercase italic">
             or for someone you love.
           </span>
         </h2>

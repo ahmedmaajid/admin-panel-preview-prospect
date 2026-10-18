@@ -47,6 +47,7 @@ const ProductSchema = new Schema(
     layouts: [LayoutSchema],      // each layout has hardcover + softcover price
     coverTypes: { type: [String], enum: ["hardcover", "softcover"], default: ["hardcover", "softcover"] },
     bindings: { type: [String], enum: ["spiral", "hardbound"], default: ["spiral", "hardbound"] }, // same price
+    spiralColours: { type: [String], enum: ["black", "white"], default: ["black", "white"] },
     innerPages: [ChoiceSchema],   // ruled, blank, dotted (notebooks)
 
     // ----- Customisation (turn each step on/off per product) -----
@@ -82,5 +83,6 @@ ProductSchema.index({ isFeatured: 1 });
 ProductSchema.index({ basePrice: 1 });
 ProductSchema.index({ "layouts.value": 1 });
 ProductSchema.index({ bindings: 1 });
+ProductSchema.index({ name: "text", shortDescription: "text", description: "text", tags: "text" });
 
 export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

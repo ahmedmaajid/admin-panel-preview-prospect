@@ -86,8 +86,26 @@ export async function POST(request) {
         }
       }
       const product = products.find((row) => row.slug === item.productSlug);
+      const selection = item.selection || {};
+      const coverType = ["hardcover", "softcover"].includes(selection.coverType) ? selection.coverType : undefined;
+      const bindingText = String(selection.binding || "").toLowerCase();
+      const binding = bindingText.includes("spiral") ? "spiral" : bindingText.includes("hard") ? "hardbound" : undefined;
+      const spiralColour = binding === "spiral" && ["black", "white"].includes(selection.spiralColour) ? selection.spiralColour : undefined;
       pricedLines.push({
         name: product.name,
+        image: product.images?.[0]?.url || "",
+        coverType,
+        binding,
+        spiralColour,
+        innerPages: selection.pages ? { label: selection.pages, priceAdd: 0 } : undefined,
+        cover: selection.cover ? { name: selection.cover, thumbnail: "", priceAdd: 0 } : undefined,
+        colour: selection.colour ? { name: selection.colour, hex: "" } : undefined,
+        personalisation: {
+          text: item.personalisation?.name || item.personalisation?.initials || "",
+          font: item.personalisation?.font || "",
+          placement: item.personalisation?.placement || "",
+          price: 0,
+        },
         quantity: qty,
         unitPrice: unit,
         lineTotal: unit * qty,

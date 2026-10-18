@@ -9,7 +9,7 @@ export const metadata = aboutMeta;
 export default function AboutPage() {
   return (
     <main id="main" className="font-glacial tracking-[-0.015em] text-ink">
-      <h1 className="sr-only font-montreal">About Colour Press</h1>
+      <h1 className="sr-only font-serif italic">About Colour Press</h1>
       <AboutText lines={opening} id="about-opening" />
       <AboutMedia />
       <AboutText lines={second} id="about-second" />

@@ -141,10 +141,10 @@ function Copy({ slide, mobile }) {
   return (
     <>
       <h2
-        className={`mb-4 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head ${mobile ? "" : "whitespace-nowrap"}`}
+        className={`mb-4 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head ${mobile ? "" : "whitespace-nowrap"}`}
       >
         <span className="block font-normal">{slide.title}</span>
-        <span className="block text-subtle">{slide.accent}</span>
+        <span className="block text-subtle lowercase italic">{slide.accent}</span>
       </h2>
       <p
         className={`font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink ${mobile ? "max-w-[380px]" : "max-w-[30rem]"}`}
