@@ -426,7 +426,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 aria-expanded={variantsOpen}
                 aria-controls="product-variants"
                 onClick={() => setVariantsOpen((open) => !open)}
-                className="flex w-full items-center justify-between gap-4 py-3.5 text-left"
+                className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors duration-300 motion-reduce:transition-none ${variantsOpen ? "" : "animate-[variant-attention_3s_ease-in-out_2] motion-reduce:animate-none"}`}
               >
                 <span className="min-w-0">
                   <span className="block text-[15px] font-normal text-[#111]">Choose variants</span>
@@ -434,7 +434,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                     {[layouts.length > 1 ? layout.label : null, chosenCover?.name, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
                   </span>
                 </span>
-                <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth ${variantsOpen ? "rotate-45" : ""}`}>+</span>
+                <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth group-hover:text-brand-teal-dark ${variantsOpen ? "rotate-45" : "animate-[variant-nudge_2.6s_ease-in-out_3] motion-reduce:animate-none"}`}>+</span>
               </button>
               <div
                 id="product-variants"
