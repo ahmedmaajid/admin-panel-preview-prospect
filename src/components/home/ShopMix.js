@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CollectionCard from "@/components/home/CollectionCard";
 import { getAllProducts } from "@/lib/products";
+import SelectionLabel from "@/components/ui/SelectionLabel";
 
 const sorts = [
   { id: "bestsellers", label: "Best sellers" },
@@ -41,6 +42,10 @@ export default function ShopMix() {
   const [sort, setSort] = useState("bestsellers");
   const [shown, setShown] = useState("bestsellers");
   const [visible, setVisible] = useState(true);
+  const [selectionTick, setSelectionTick] = useState(0);
+  const changeTimer = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(changeTimer.current), []);
 
   useEffect(() => {
     let alive = true;
@@ -53,18 +58,20 @@ export default function ShopMix() {
   }, []);
 
   const choose = (id) => {
+    setSelectionTick((value) => value + 1);
     if (id === sort) return;
+    window.clearTimeout(changeTimer.current);
+    setSort(id);
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     if (reduce) {
-      setSort(id);
       setShown(id);
+      setVisible(true);
       return;
     }
     setVisible(false);
-    window.setTimeout(() => {
-      setSort(id);
+    changeTimer.current = window.setTimeout(() => {
       setShown(id);
       setVisible(true);
     }, 220);
@@ -80,12 +87,12 @@ export default function ShopMix() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="shop-mix-title"
-          className="min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head"
+          className="min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head"
         >
           <span className="block font-normal md:whitespace-nowrap">
             All sorts of
           </span>
-          <span className="block font-normal italic text-subtle md:whitespace-nowrap">
+          <span className="block font-normal text-subtle md:whitespace-nowrap">
             lovely things.
           </span>
         </h2>
@@ -108,13 +115,13 @@ export default function ShopMix() {
               type="button"
               onClick={() => choose(item.id)}
               aria-pressed={on}
-              className={`shrink-0 border-b pb-2 font-glacial text-[14px] font-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none ${
+              className={`shrink-0 pb-2 font-glacial text-[14px] font-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${
                 on
-                  ? "border-brand-teal text-head"
-                  : "border-transparent text-[#8a847a] hover:text-[#111]"
+                  ? "text-brand-teal-dark"
+                  : "text-[#8a847a] hover:text-[#111]"
               }`}
             >
-              {item.label}
+              <SelectionLabel active={on} replayKey={selectionTick}>{item.label}</SelectionLabel>
             </button>
           );
         })}
@@ -137,7 +144,7 @@ export default function ShopMix() {
 
       <Link
         href="/shop"
-        className="mt-8 inline-block font-glacial text-[15px] font-normal text-[#111] underline decoration-[0.5px] underline-offset-[6px] transition-colors hover:text-brand-pink"
+        className="mt-8 inline-flex h-7 items-center justify-center rounded-full border border-ink px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-ink hover:text-white"
       >
         View all
       </Link>

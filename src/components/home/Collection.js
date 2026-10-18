@@ -28,7 +28,7 @@ export default async function Collection() {
       <div className="reveal flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="collection-title"
-          className="min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head"
+          className="min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head"
         >
           <span className="block font-normal md:whitespace-nowrap">
             The {year} planners
@@ -49,7 +49,7 @@ export default async function Collection() {
               />
             </span>
           </span>
-          <span className="block font-normal italic text-subtle md:whitespace-nowrap">
+          <span className="block font-normal text-subtle md:whitespace-nowrap">
             made to live in.
           </span>
         </h2>
@@ -60,7 +60,7 @@ export default async function Collection() {
       </div>
 
       <div className="reveal mt-8">
-        <Button compact variant="outline" href="/shop/planners" className="font-glacial font-normal! tracking-[-0.015em]!">Shop all planners</Button>
+        <Button compact variant="outline" href="/shop/planners">Shop all planners</Button>
       </div>
 
       <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

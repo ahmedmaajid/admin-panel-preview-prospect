@@ -16,9 +16,9 @@ export default function InstaRow() {
     <section aria-label="Instagram" className="bg-stage py-12 lg:py-16">
       <div className="flex flex-col lg:flex-row lg:items-center">
         <div className="mb-6 w-[220px] shrink-0 px-4 lg:mb-0 lg:px-8">
-          <p className="font-serif text-[clamp(30px,3vw,42px)] leading-[1] font-normal tracking-[-0.02em] text-[#111]">
+          <p className="font-montreal text-[16px] leading-[1.15] font-normal tracking-normal text-[#111]">
             <span className="block font-normal">Stay inspired</span>
-            <a href={PROFILE} target="_blank" rel="noopener noreferrer" className="block italic text-brand-teal-dark">
+            <a href={PROFILE} target="_blank" rel="noopener noreferrer" className="block text-brand-teal-dark">
               @colourpress
             </a>
           </p>

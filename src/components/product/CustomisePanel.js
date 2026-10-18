@@ -33,34 +33,37 @@ const readParams = () => new URLSearchParams(window.location.search);
 
 // Cover, binding and cover colour are chosen on the product page ("Choose variants").
 // The panel reads them from `selection` and only adds personalisation, pages and add-ons.
-export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange }) {
+export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange, editItem, onSave, onCancel }) {
+  const editing = Boolean(editItem);
+  const saved = editItem?.config || {};
   const covers = product.covers ?? [];
   const colours = product.colours ?? [];
   const bindings = (product.bindings ?? []).filter((item) => item && typeof item === "object");
   const pages = product.pages ?? [];
-  const addons = product.addons ?? [];
+  const addons = (product.addons ?? []).filter((item) => !editing || item.slug !== "custom-foiling");
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
-  const [open, setOpen] = useState(false);
-  const [ownFile, setOwnFile] = useState("");
+  const [open, setOpen] = useState(editing);
+  const [ownFile, setOwnFile] = useState(saved.file || "");
   const coverId = selection.coverId || covers[0]?.id || "";
   const colourId = selection.colourId ?? colours[0]?.id ?? "";
   const bindingId =
     bindings.find((item) => item.cover === selection.cover && (item.binding ?? item.id) === selection.binding)?.id ?? bindings[0]?.id ?? "";
   const pageId = selection.innerPage || pages[0]?.id || pages[0]?.value || "";
   const setPageId = (id) => onPageChange?.(id);
-  const [name, setName] = useState("");
-  const [initials, setInitials] = useState("");
-  const [place, setPlace] = useState(PLACES[0].id);
-  const [fontId, setFontId] = useState(FONTS[0].id);
-  const [foilId, setFoilId] = useState(FOILS[0].id);
-  const [picked, setPicked] = useState([]);
-  const [cardNote, setCardNote] = useState("");
+  const [name, setName] = useState(saved.name || "");
+  const [initials, setInitials] = useState(saved.initials || "");
+  const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
+  const [fontId, setFontId] = useState(FONTS.find((item) => item.name === saved.font)?.id || FONTS[0].id);
+  const [foilId, setFoilId] = useState(FOILS.find((item) => item.name === saved.foil)?.id || FOILS[0].id);
+  const [picked, setPicked] = useState(() => addons.filter((item) => saved.addons?.includes(item.name)).map((item) => item.id));
+  const [cardNote, setCardNote] = useState(saved.note || "");
   const [step, setStep] = useState(0);
   const [previewLarge, setPreviewLarge] = useState(false);
   const [view, setView] = useState("cover");
   const closing = useRef(false);
   const closeRef = useRef(() => {});
+  const panelRef = useRef(null);
 
   const cover = covers.find((item) => item.id === coverId) ?? covers[0];
   const colour = colours.find((item) => item.id === colourId);
@@ -117,6 +120,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   };
 
   useEffect(() => {
+    if (editing) return undefined;
     const sync = () => {
       const params = readParams();
       const isOpen = params.get("customise") === "1";
@@ -138,19 +142,34 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.body.style.overflow;
+    const previousFocus = document.activeElement;
     document.body.style.overflow = "hidden";
+    const focusFrame = requestAnimationFrame(() => panelRef.current?.querySelector("button")?.focus({ preventScroll: true }));
     const onKey = (event) => {
       if (event.key === "Escape") closeRef.current();
+      if (event.key === "Tab") {
+        const controls = Array.from(panelRef.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), select, textarea, a[href], [tabindex="0"]') || [])
+          .filter((node) => node.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && (document.activeElement === first || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); last?.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); first?.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
+      cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKey);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, [open]);
 
   useEffect(() => {
-    if (!open || closing.current) return;
+    if (editing || !open || closing.current) return;
     write(
       {
         customise: "1",
@@ -169,9 +188,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       },
       "replace",
     );
-  }, [open, cover?.id, colourId, showColour, binding?.id, pageId, name, initials, place, fontId, foilId, picked, cardNote, ownFile]);
+  }, [editing, open, cover?.id, colourId, showColour, binding?.id, pageId, name, initials, place, fontId, foilId, picked, cardNote, ownFile]);
 
   const close = () => {
+    if (editing) {
+      onCancel?.();
+      return;
+    }
     closing.current = true;
     setOpen(false);
     const url = new URL(window.location.href);
@@ -206,21 +229,29 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       binding?.id,
       pageId,
       name.trim(),
+      initials.trim(),
       place,
       fontId,
       foilId,
       picked.slice().sort().join("+"),
       cardNote,
     ].join("|");
-    addToBag({
+    const nextItem = {
+      ...editItem,
       key,
       title: product.name,
       opts: summary,
       price: total,
+      unitPrice: total,
       qty,
       img: previewSrc,
       config: {
+        ...saved,
         sku: product.sku,
+        coverId,
+        coverType: selection.cover || binding?.cover,
+        bindingId,
+        pageId,
         cover: ownFile || cover?.name,
         colour: showColour ? colour?.name : "",
         binding: binding?.name,
@@ -229,13 +260,18 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         initials: initials.trim().toUpperCase(),
         place: spot.name,
         font: font.name,
-        foil: foil.name,
+        foil: foilOn ? foil.name : "None",
         addons: chosenAddons.map((item) => item.name),
         note: cardNote,
         file: ownFile,
         total,
       },
-    });
+    };
+    if (editing) {
+      onSave?.(nextItem);
+      return;
+    }
+    addToBag(nextItem);
     close();
     openBag();
   };
@@ -246,15 +282,17 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
 
   // Share the choices with the product page so its WhatsApp link carries them too
   useEffect(() => {
+    if (editing) return;
     window.dispatchEvent(
       new CustomEvent("customise:change", {
         detail: { personalisation: personalisationText, addons: addonsText === "None" ? "" : addonsText, extras },
       }),
     );
-  }, [personalisationText, addonsText, extras]);
+  }, [editing, personalisationText, addonsText, extras]);
 
   const choice = (on) => `inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-normal text-ink transition-[border-color,background-color] duration-200 ${on ? "border-brand-teal bg-brand-teal/10" : "border-ink/15 bg-white hover:border-ink/40"}`;
   const steps = [
+    editing ? { id: "options", label: "Product options" } : null,
     !isGift ? { id: "design", label: "Own design" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
     { id: "name", label: "Personalisation" },
@@ -267,9 +305,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     <div className={`fixed inset-0 z-[80] font-sans ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
       <button type="button" aria-label="Close customisation" onClick={close} className={`absolute inset-0 bg-[#1c1916]/20 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Customise"
+        aria-label={editing ? "Edit customisation" : "Customise"}
         className={`absolute flex flex-col rounded-none bg-[#f3f1ec] transition-transform duration-500 ease-smooth max-md:inset-0 md:inset-0 md:flex-row ${
           open ? "translate-y-0" : "max-md:translate-y-full md:translate-x-full"
         }`}
@@ -293,7 +332,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             preview={product.preview || {}}
             colour={showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
             designImage={cover?.image || product.preview?.coverImage || ""}
-            name={name}
+            name={name || initials}
             foil={foil.id}
             fontFamily={font.css}
             place={spot.id}
@@ -307,7 +346,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         </div>
         <div className={`relative z-10 min-h-0 flex-1 flex-col bg-white md:w-[58%] ${previewLarge ? "hidden" : "flex"}`}>
         <header className="flex items-center justify-between px-5 py-3">
-          <p className="text-[15px] font-normal text-[#111]">Customise</p>
+          <p className="font-montreal text-[15px] font-normal text-[#111]">{editing ? "Edit customisation" : "Customise"}</p>
           <button type="button" onClick={close} className="text-[13px] font-normal text-[#111] underline">
             Close
           </button>
@@ -345,6 +384,22 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           <p className="py-4 text-[13px] font-normal text-[#111]">
             {step + 1} of {steps.length}. {currentStep?.label}
           </p>
+
+          {currentStep?.id === "options" && (
+            <div className="space-y-5 pb-5 text-sm">
+              {!ownFile && covers.length > 0 && <label className="block">Cover design
+                <select value={coverId} onChange={(event) => onSelect?.({ coverId: event.target.value })} className="mt-2 h-10 w-full rounded-sm border border-ink/15 bg-white px-3">
+                  {covers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>}
+              <fieldset><legend className="mb-2">Cover and binding</legend><div className="flex flex-wrap gap-2">
+                {bindings.map((item) => <button key={item.id} type="button" aria-pressed={bindingId === item.id} onClick={() => onSelect?.({ cover: item.cover, binding: item.binding || item.id })} className={choice(bindingId === item.id)}>{item.name}</button>)}
+              </div></fieldset>
+              {showColour && <fieldset><legend className="mb-2">Cover colour</legend><div className="flex flex-wrap gap-2">
+                {colours.map((item) => <button key={item.id} type="button" aria-pressed={colourId === item.id} onClick={() => onSelect?.({ colourId: item.id })} className={choice(colourId === item.id)}><span aria-hidden="true" className="mr-2 size-3 rounded-full" style={{ backgroundColor: item.hex }} />{item.name}</button>)}
+              </div></fieldset>}
+            </div>
+          )}
 
           {currentStep?.id === "design" && (
             <div className="text-[15px] font-normal text-[#111]">
@@ -390,6 +445,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <div>
             <div className="flex flex-wrap items-center gap-3">
               <input
+                aria-label="Name to personalise"
                 value={name}
                 maxLength={18}
                 placeholder="Name"
@@ -397,6 +453,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 className="h-10 min-w-0 flex-1 rounded-none border border-[#e7e4de] bg-white px-2 text-[13px] font-normal text-[#111] outline-none"
               />
               <input
+                aria-label="Initials to personalise"
                 value={initials}
                 maxLength={3}
                 placeholder="Initials"
@@ -477,8 +534,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </button>
             <p className="text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} className="h-10 rounded-full bg-brand-navy px-4 font-montreal text-[13px] font-normal text-white transition-opacity hover:opacity-90">
-                {name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
+              <button type="button" onClick={add} className="h-10 rounded-full bg-brand-navy px-4 font-glacial text-[13px] font-normal tracking-[-0.015em] text-white transition-opacity hover:opacity-90">
+                {editing ? "Save changes" : name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
               </button>
             ) : (
               <button type="button" onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-brand-navy px-4 text-[13px] font-normal text-white transition-opacity hover:opacity-90">

@@ -6,7 +6,7 @@ export default function GiftBanner() {
   return (
     <section
       aria-labelledby="gift-banner-title"
-      className="gift-banner relative h-[85svh] min-h-[520px] w-full overflow-clip lg:h-[80vh]"
+      className="gift-banner relative h-[72svh] min-h-[560px] w-full overflow-clip lg:h-[clamp(500px,40vw,650px)] lg:min-h-0"
     >
       <div className="gift-banner-photo absolute inset-x-0 will-change-transform">
         <Image
@@ -14,26 +14,26 @@ export default function GiftBanner() {
           alt="A gift set arranged on a table"
           fill
           sizes="100vw"
-          className="object-cover"
+          className="object-cover object-center"
         />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-black/20" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-b from-transparent via-black/35 to-black/70 lg:hidden" />
-      <div className="pointer-events-none absolute inset-0 hidden bg-linear-to-tl from-black/75 via-black/45 via-35% to-transparent to-70% lg:block" />
+      <div className="pointer-events-none absolute inset-0 bg-black/15" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-b from-transparent via-black/35 to-black/75 lg:hidden" />
+      <div className="pointer-events-none absolute inset-0 hidden bg-linear-to-l from-black/55 via-black/20 via-40% to-transparent to-72% lg:block" />
 
-      <div className="absolute inset-0 flex items-end justify-start px-4 pb-24 lg:justify-end lg:px-16 lg:pb-28">
-        <div className="w-full max-w-[460px] font-glacial font-normal text-[#F3F0EA]">
-          <p className="text-[14px] leading-none font-normal">Gift sets</p>
-          <h2 id="gift-banner-title" className="mt-4 max-w-[9em] font-serif text-[clamp(42px,5vw,66px)] leading-[0.98] font-normal tracking-[-0.025em]">
+      <div className="absolute inset-0 flex items-end justify-start px-5 pb-14 sm:px-8 sm:pb-16 lg:items-center lg:justify-end lg:px-[clamp(48px,8vw,120px)] lg:pb-0">
+        <div className="w-full max-w-[390px] font-glacial font-normal text-[#F3F0EA]">
+          <p className="font-montreal text-[12px] leading-none font-normal uppercase tracking-normal">Gift sets</p>
+          <h2 id="gift-banner-title" className="mt-4 max-w-[16em] font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal">
             <span className="block">Something for</span>
             <span className="block">someone lovely.</span>
           </h2>
-          <p className="mt-5 max-w-[380px] font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px]">
-            Planners, notebooks and pens, wrapped and ready to hand over.
+          <p className="mt-4 max-w-[360px] font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px]">
+            Thoughtful planners, notebooks and stationery, finished with considered details and beautifully wrapped. Made to feel personal, ready to give and lovely enough to keep.
           </p>
           <Link
             href={PRODUCT_CATEGORIES["gift-sets"].href}
-            className="mt-8 inline-flex h-[34px] items-center justify-center rounded-full border border-[#F3F0EA] bg-transparent px-6 pt-[1px] text-[14px] leading-none font-normal text-[#F3F0EA] transition-colors hover:bg-white/10"
+            className="mt-7 inline-flex h-7 items-center justify-center rounded-full border border-white px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors hover:bg-white hover:text-ink"
           >
             Shop gift sets
           </Link>

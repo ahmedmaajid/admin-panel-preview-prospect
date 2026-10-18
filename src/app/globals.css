@@ -10,6 +10,12 @@
   }
 }
 
+@keyframes brand-selection {
+  0% { opacity: 0; transform: scale(0.96); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
 @keyframes admin-step-right {
   from { opacity: 0; transform: translateX(18px); }
   to { opacity: 1; transform: translateX(0); }
@@ -54,7 +60,7 @@
   --color-cream: #fdfaf5; /* text on photos */
   --color-mid: #3f3a35; /* secondary text */
   --color-subtle: #4a4540; /* small labels (menu numbers) */
-  --color-accent: #6b4f3a; /* serif italic accent */
+  --color-accent: #6b4f3a; /* restrained heading accent */
   --color-hair: #e9e3da; /* thin dividers */
   --color-taupe: #8c7564;
   --color-taupe-dark: #77614f;
@@ -152,9 +158,6 @@
     var(--font-pp-montreal), "PP Neue Montreal", ui-sans-serif, system-ui,
     sans-serif;
   --font-script: var(--font-parisienne), cursive;
-  /* FAQ heading only (loaded in app/faq/page.js) */
-  --font-instrument: var(--font-instrument-normal), Georgia, "Times New Roman", serif;
-  --font-serif: var(--font-instrument-normal), var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 
 /* ===== Base reset (Tailwind's preflight does the rest) ===== */

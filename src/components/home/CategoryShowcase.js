@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
+import SelectionLabel from "@/components/ui/SelectionLabel";
 
 // One list for the shop-by-category showcase. Swap this for a database read later.
 // const items = [
@@ -106,6 +107,11 @@ const fade =
 
 export default function CategoryShowcase() {
   const [active, setActive] = useState(0);
+  const [selectionTick, setSelectionTick] = useState(0);
+  const choose = (index) => {
+    setActive(index);
+    setSelectionTick((value) => value + 1);
+  };
   const current = items[active];
 
   return (
@@ -116,12 +122,12 @@ export default function CategoryShowcase() {
     >
       <h2
         id="corporate-title"
-        className="mb-10 min-w-0 font-serif text-[clamp(42px,5.2vw,68px)] leading-[0.98] font-normal tracking-[-0.025em] text-head md:mb-14"
+        className="mb-8 min-w-0 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head md:mb-12"
       >
         <span className="block font-normal">
           Everything we make,
         </span>
-        <span className="block font-normal italic text-subtle">all in one place.</span>
+        <span className="block font-normal text-subtle">all in one place.</span>
       </h2>
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-[clamp(96px,16vw,260px)]">
@@ -154,13 +160,13 @@ export default function CategoryShowcase() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActive(i)}
+                onClick={() => choose(i)}
                 aria-pressed={i === active}
                 aria-controls="corporate-photo corporate-detail"
                 aria-label={item.name}
                 className={`relative h-[52px] w-[40px] shrink-0 overflow-hidden outline outline-1 outline-offset-2 transition-[opacity,outline-color] duration-500 ease-smooth motion-reduce:transition-none lg:h-14 lg:w-11 ${
                   i === active
-                    ? "opacity-100 outline-head"
+                    ? "opacity-100 outline-brand-teal-dark"
                     : "opacity-45 outline-transparent hover:opacity-80"
                 }`}
               >
@@ -178,20 +184,19 @@ export default function CategoryShowcase() {
 
         {/* List and detail */}
         <div className="flex flex-col">
-          <ul className="flex flex-col font-glacial text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-normal md:leading-[1.16]">
+          <ul className="flex flex-col font-montreal text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-normal md:leading-[1.16]">
             {items.map((item, i) => (
               <li key={item.id}>
                 <button
                   type="button"
-                  onClick={() => setActive(i)}
+                  onClick={() => choose(i)}
                   aria-pressed={i === active}
                   aria-controls="corporate-photo corporate-detail"
                   className={`inline-flex items-baseline text-left transition-colors duration-500 ease-smooth motion-reduce:transition-none ${
                     i === active ? "text-head" : "text-[#b9b5bc] hover:text-[#716b76]"
                   }`}
                 >
-                  {i === active ? <span className="mr-[0.35em]">—</span> : null}
-                  {item.name}
+                  <SelectionLabel active={i === active} replayKey={selectionTick}>{item.name}</SelectionLabel>
                 </button>
               </li>
             ))}
@@ -211,7 +216,7 @@ export default function CategoryShowcase() {
             <Link
               key={`${current.id}-cta`}
               href={current.href}
-              className="inline-flex h-[34px] animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-ink bg-transparent px-6 pt-[1px] text-[14px] leading-none font-normal text-ink transition-colors motion-reduce:animate-none hover:bg-ink/5"
+              className="inline-flex h-7 animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-brand-teal bg-transparent px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-brand-teal uppercase transition-colors hover:bg-brand-teal/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal motion-reduce:animate-none"
             >
               {current.cta}
             </Link>

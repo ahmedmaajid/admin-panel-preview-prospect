@@ -1,6 +1,5 @@
 import Image from "next/image";
-import Flourish from "@/components/ui/Flourish";
-import Button from "@/components/ui/Button";
+import Link from "next/link";
 import Container from "@/components/ui/Container";
 
 // Small round cover thumbnails next to the "More about us" button (decorative)
@@ -12,18 +11,23 @@ export default function About() {
       as="section"
       id="about"
       aria-label="About Colour Press"
-      className="relative isolate flex flex-col items-center overflow-hidden bg-bg p-[clamp(48px,6vw,96px)] text-center sm:p-section"
+      className="relative isolate flex flex-col items-center overflow-hidden bg-bg px-5 py-[clamp(64px,8vw,112px)] text-center"
     >
-      {/* <Flourish className="top-1/2 left-[24%] w-[min(520px,70%)] -translate-x-1/2 -translate-y-1/2 text-tint" /> */}
-      <p className="reveal max-w-[980px] font-serif text-[clamp(42px,5.4vw,72px)] leading-[0.98] font-normal tracking-[-0.025em] text-ink">
+      <p className="reveal max-w-[920px] font-montreal text-[clamp(28px,3.4vw,44px)] leading-[1.03] font-normal tracking-[-0.025em] text-balance text-ink">
         <span className="block font-normal">Quiet, considered paper</span>
-        <span className="block italic text-subtle">for the days you want to remember.</span>
+        <span className="block">for the days you want to remember.</span>
       </p>
       <div
-        className="reveal mt-[clamp(26px,3vw,44px)] flex items-center justify-center gap-4"
+        className="reveal mt-[clamp(24px,2.8vw,38px)] flex items-center justify-center gap-4"
         style={{ "--d": ".1s" }}
       >
-        <Button compact variant="outline" href="/about" className="font-glacial font-normal! tracking-[-0.015em]!">More about us</Button>
+        <Link
+          href="/about"
+          className="group inline-flex h-9 items-center gap-3 rounded-full bg-[#111] py-1 pr-1 pl-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-white transition-opacity duration-300 hover:opacity-80"
+        >
+          <span>More about us</span>
+          <span className="grid size-7 place-items-center rounded-full bg-white text-[16px] text-[#111] transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true">→</span>
+        </Link>
         <span className="flex" aria-hidden="true">
           {faces.map((name, i) => (
             <Image

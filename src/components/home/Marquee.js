@@ -39,7 +39,7 @@ export default function Marquee() {
   return (
     <section
       aria-label="What we make"
-      className="relative w-full min-w-0 overflow-hidden bg-bg py-5 font-glacial sm:py-9 lg:py-11"
+      className="relative w-full min-w-0 overflow-hidden bg-bg py-5 font-montreal sm:py-9 lg:py-11"
     >
       <div className="[mask-image:linear-gradient(90deg,transparent,#000_24px,#000_calc(100%-24px),transparent)] sm:[mask-image:linear-gradient(90deg,transparent,#000_48px,#000_calc(100%-48px),transparent)] motion-reduce:[mask-image:none]">
         <div className="flex w-max animate-marquee [animation-duration:56s] hover:[animation-play-state:paused] sm:[animation-duration:72s] motion-reduce:w-full motion-reduce:animate-none">

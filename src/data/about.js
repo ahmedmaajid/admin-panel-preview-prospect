@@ -33,14 +33,14 @@ export const slides = [
     id: "made",
     title: "Made to order",
     text: `Nothing waits on a shelf. Every planner and notebook is made once you order it. Personalised pieces take ${PROCESSING_TIME} to make. ${DELIVERY_AFTER_DISPATCH}`,
-    images: [{ src: "/images/categories/notebooks.webp", alt: "Notebooks in a row" }],
+    images: [{ src: "https://images.pexels.com/photos/7718812/pexels-photo-7718812.jpeg", alt: "A stack of notebooks with different cover textures" }],
     textSide: "right",
   },
   {
     id: "personal",
     title: "Personalised by hand",
     text: `Add a name or initials in ${list(FOIL_COLOURS.map(low))} foil, choose the font and where it sits, and see it in the preview before you order. Each piece is printed and bound by hand.`,
-    images: [{ src: "/images/personalise/dot-foil.webp", alt: "A name foiled on a cover" }],
+    images: [{ src: "https://images.pexels.com/photos/7699527/pexels-photo-7699527.jpeg", alt: "A person writing in a notebook" }],
     textSide: "left",
   },
   {
@@ -48,8 +48,8 @@ export const slides = [
     title: "Considered materials",
     text: `${COVER_TYPES.map((c) => c.label).join(" or ")}, ${list(BINDINGS.map((b) => low(b.label)))}, with ruled, blank or dotted pages. Premium off-white paper is there when you want it.`,
     images: [
-      { src: "/images/personalise/dot-cover.webp", alt: "Cover colours" },
-      { src: "/images/categories/personalised.webp", alt: "A personalised cover" },
+      { src: "https://images.pexels.com/photos/5827826/pexels-photo-5827826.jpeg", alt: "A notebook and beige pen on a wooden workspace" },
+      { src: "https://images.pexels.com/photos/8947770/pexels-photo-8947770.jpeg", alt: "An open notebook beside dried botanical leaves" },
     ],
     textSide: "right",
   },
@@ -57,13 +57,13 @@ export const slides = [
     id: "gifting",
     title: "Built for gifting",
     text: "Gift wrap, greeting cards and gift sets with a matching pen in a box. For teams and clients, we foil your logo and make every piece to match.",
-    images: [{ src: "/images/categories/gift-sets.webp", alt: "A gift set in a box" }],
+    images: [{ src: "https://images.pexels.com/photos/6833319/pexels-photo-6833319.jpeg", alt: "Hands wrapping a book in kraft paper" }],
     textSide: "left",
   },
 ];
 
 export const closing = {
-  image: { src: "/images/gift/banner.webp", alt: "Wrapped Colour Press gifts" },
+  image: { src: "https://images.pexels.com/photos/15422285/pexels-photo-15422285.jpeg", alt: "A kraft spiral notebook and pencils on a wooden desk" },
   tagline: site.name,
   title: "Made around your year",
   text: site.shareDescription,

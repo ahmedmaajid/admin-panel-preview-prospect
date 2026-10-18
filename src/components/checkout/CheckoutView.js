@@ -16,6 +16,7 @@ import {
   optionLine,
   orderTotals,
   personalLine,
+  productFor,
   readJson,
   suggestAddons,
   validateForm,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/checkout";
 import { site } from "@/lib/site";
 import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
+import CheckoutCustomisation from "./CheckoutCustomisation";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
@@ -63,7 +65,7 @@ function RadioRow({ name, checked, onChange, title, detail }) {
   );
 }
 
-function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon }) {
+function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked }) {
   const totals = orderTotals(items, orderAddons, areaId);
   const area = deliveryChoice(areaId);
   const ideas = suggestAddons(items, orderAddons);
@@ -86,6 +88,7 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
               </div>
               {optionLine(item) && <p className="mt-1 text-[13px] font-normal text-[#111]">{optionLine(item)}</p>}
               {personalLine(item) && <p className="mt-1 text-[13px] font-normal text-[#111]">{personalLine(item)}</p>}
+              {productFor(item) && <button type="button" disabled={editingLocked} onClick={() => onEdit(index)} className="mt-2 inline-flex min-h-7 items-center rounded-full bg-brand-teal/10 px-3 font-montreal text-[12px] text-brand-teal-dark transition-colors hover:bg-brand-teal/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal-dark disabled:opacity-40">Edit customisation</button>}
               {itemAddons(item).map((row) => (
                 <p key={row.name} className="mt-1 text-[13px] font-normal text-[#111]">
                   {row.name} {lkr(row.price)}
@@ -195,6 +198,8 @@ function CheckoutForm({ buy, initial }) {
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editNotice, setEditNotice] = useState("");
   const submissionLock = useRef(false);
   const submissionRequest = useRef(null);
 
@@ -210,6 +215,19 @@ function CheckoutForm({ buy, initial }) {
       localStorage.setItem("cp-bag", JSON.stringify(next));
       window.dispatchEvent(new CustomEvent("bag:sync", { detail: next }));
     }
+  };
+
+  const saveCustomisation = (nextItem) => {
+    if (submissionLock.current || createdOrderId || editingIndex === null) return;
+    // Give the edited configuration its own identity so a future add-to-bag
+    // action cannot merge the old choices into this updated line.
+    const product = productFor(nextItem);
+    persist(items.map((item, index) => index === editingIndex ? {
+      ...nextItem, key: `${product.slug}|edited|${crypto.randomUUID()}`,
+    } : item));
+    setEditingIndex(null);
+    setEditNotice("Customisation saved. Your order total has been updated.");
+    setSubmissionMessage("");
   };
 
   const set = (key) => (value) => {
@@ -326,6 +344,8 @@ function CheckoutForm({ buy, initial }) {
               items={items}
               orderAddons={orderAddons}
               areaId={form.area}
+              onEdit={setEditingIndex}
+              editingLocked={submitting || !!createdOrderId}
               onQty={(index, delta) =>
                 persist(items.flatMap((item, i) => (i === index ? (item.qty + delta < 1 ? [] : [{ ...item, qty: item.qty + delta }]) : [item])))
               }
@@ -339,6 +359,7 @@ function CheckoutForm({ buy, initial }) {
 
       <div className="mx-auto grid max-w-[1080px] gap-0 px-5 py-8 md:grid-cols-[minmax(0,520px)_1px_minmax(0,400px)] md:justify-center md:gap-8 md:px-8 md:py-10">
         <section>
+          {editNotice && <p role="status" className="mb-4 rounded-sm bg-brand-teal/10 px-3 py-2 text-sm text-brand-teal-dark">{editNotice}</p>}
           <div className="grid grid-cols-2 text-[14px] font-medium">
             <p className={`border-b pb-2 ${step === 1 ? "border-[#111]" : "border-[#E5E5E5]"}`}>1 Your details</p>
             <p className={`border-b pb-2 ${step === 2 ? "border-[#111]" : "border-[#E5E5E5]"}`}>2 Payment</p>
@@ -509,6 +530,8 @@ function CheckoutForm({ buy, initial }) {
             items={items}
             orderAddons={orderAddons}
             areaId={form.area}
+            onEdit={setEditingIndex}
+            editingLocked={submitting || !!createdOrderId}
             onQty={(index, delta) =>
               persist(items.flatMap((item, i) => (i === index ? (item.qty + delta < 1 ? [] : [{ ...item, qty: item.qty + delta }]) : [item])))
             }
@@ -529,6 +552,13 @@ function CheckoutForm({ buy, initial }) {
           {step === 1 ? "Continue to payment" : payLabel}
         </button>
       </div>
+      {editingIndex !== null && items[editingIndex] && productFor(items[editingIndex]) && <CheckoutCustomisation
+        key={items[editingIndex].key}
+        item={items[editingIndex]}
+        product={productFor(items[editingIndex])}
+        onSave={saveCustomisation}
+        onCancel={() => setEditingIndex(null)}
+      />}
     </main>
   );
 }

@@ -4,16 +4,18 @@ import { closing } from "@/data/about";
 
 export default function AboutClosing() {
   return (
-    <section className="relative h-screen min-h-[560px]" aria-labelledby="about-closing-title">
-      <Image src={closing.image.src} alt={closing.image.alt} fill sizes="100vw" className="object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
-      <div className="absolute bottom-0 left-0 max-w-[418px] p-6 text-white lg:px-16 lg:py-28">
-        <p className="text-[12px] font-medium">{closing.tagline}</p>
-        <h2 id="about-closing-title" className="mt-3 max-w-[312px] text-[32px] leading-[32px] font-normal lg:text-[44px] lg:leading-[44px]">{closing.title}</h2>
-        <p className="mt-4 max-w-[368px] text-[14px] leading-[18px] opacity-85">{closing.text}</p>
-        <Link href={closing.cta.href} className="mt-6 inline-flex h-[30px] items-center rounded-full border border-white px-[27px] text-[12px] font-medium text-white transition-opacity duration-300 ease-smooth hover:opacity-70">
-          {closing.cta.label}
-        </Link>
+    <section className="relative isolate flex min-h-[520px] w-full items-end overflow-hidden bg-ink text-white md:min-h-[560px] md:items-center md:justify-end lg:h-[clamp(560px,44vw,680px)]" aria-labelledby="about-closing-title">
+      <Image src={closing.image.src} alt={closing.image.alt} fill sizes="100vw" className="-z-20 object-cover object-[50%_55%]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-black/75 via-black/25 to-transparent md:bg-linear-to-l md:from-black/75 md:via-black/30 md:to-transparent" />
+      <div className="relative px-6 py-10 sm:px-10 md:w-[46%] md:py-16 lg:px-16">
+        <div className="max-w-[368px]">
+          <p className="font-glacial text-[14px] font-normal">{closing.tagline}</p>
+          <h2 id="about-closing-title" className="mt-4 max-w-[312px] font-montreal text-[32px] leading-[1.04] font-normal tracking-[-0.025em] lg:text-[44px]">{closing.title}</h2>
+          <p className="mt-4 font-glacial text-[14px] leading-[21px] tracking-[-0.015em]">{closing.text}</p>
+          <Link href={closing.cta.href} className="mt-7 inline-flex h-7 items-center rounded-full border border-white px-6 font-montreal text-[14px] leading-none font-normal tracking-normal uppercase transition-colors duration-300 ease-smooth hover:bg-white hover:text-ink">
+            {closing.cta.label}
+          </Link>
+        </div>
       </div>
     </section>
   );

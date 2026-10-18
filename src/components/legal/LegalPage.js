@@ -37,7 +37,7 @@ export function Reveal({ children, className = "", ...rest }) {
   );
 }
 
-// title: a string, or { plain, accent } with the accent in Instrument Serif italic.
+// title: a string, or { plain, accent } with a restrained Montreal accent.
 // Rule, label, big heading and the faint decorative number. Place inside a `relative` container.
 export function LegalHeader({ code, number, title, numberClassName = "right-6 top-10 md:right-10 md:top-16", headingClassName = "text-[36px] leading-[40px] md:text-[56px] md:leading-[60px]", children }) {
   return (
@@ -54,13 +54,13 @@ export function LegalHeader({ code, number, title, numberClassName = "right-6 to
       <header className="relative">
         <div className="h-px w-[120px] bg-ink/20" />
         {code && <p className="mt-4 text-[12px] font-medium text-ink">{code}</p>}
-        <h1 className={`mt-6 ${headingClassName} font-normal text-ink`}>
+        <h1 className={`mt-6 ${headingClassName} font-montreal font-normal tracking-[-0.035em] text-ink`}>
           {typeof title === "string" ? (
             title
           ) : (
             <>
               {title.plain}{" "}
-              <em className="font-instrument text-[1.05em] italic">{title.accent}</em>
+              <span className="font-montreal text-[1.02em] font-normal">{title.accent}</span>
             </>
           )}
         </h1>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import SelectionLabel from "@/components/ui/SelectionLabel";
 
 // "Our Story" home section, modelled on lujoliving.com.
 // Desktop (lg+): sticky tab menu on the left, text slides scroll normally in the
@@ -109,23 +110,17 @@ function Media({ s, sizes, active, reduced, sound, setSound }) {
   );
 }
 
-function Tab({ slide, active, onClick, mobile }) {
+function Tab({ slide, active, onClick }) {
   return (
     <a
       href={`#${slide.id}`}
       onClick={onClick}
       aria-current={active ? "true" : undefined}
-      className={`relative flex items-center font-glacial text-[13px] leading-none font-normal whitespace-nowrap text-head transition-[opacity,padding] duration-500 ease-smooth motion-reduce:transition-none ${
+      className={`relative inline-flex items-center py-1 font-montreal text-[13px] leading-none font-normal whitespace-nowrap text-head transition-[opacity,color] duration-300 ease-smooth motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${
         active ? "opacity-100" : "opacity-75"
-      } ${mobile ? (active ? "pl-[27px]" : "pl-0") : "gap-16"}`}
+      }`}
     >
-      <span
-        aria-hidden="true"
-        className={`h-px w-[19px] flex-none origin-left bg-brand-teal transition-[opacity,transform] duration-500 ease-smooth motion-reduce:transition-none ${
-          mobile ? "absolute top-[5px] left-0" : ""
-        } ${active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"}`}
-      />
-      {slide.tab}
+      <SelectionLabel active={active}>{slide.tab}</SelectionLabel>
     </a>
   );
 }
@@ -135,7 +130,7 @@ function Cta({ cta }) {
   return (
     <Link
       href={cta.href}
-      className="mt-8 inline-flex h-[34px] items-center justify-center rounded-full border border-ink px-6 pt-[1px] font-glacial text-[14px] leading-none font-normal text-ink transition-colors duration-300 hover:bg-ink/5"
+      className="mt-8 inline-flex h-7 items-center justify-center rounded-full border border-ink px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors duration-300 hover:bg-ink hover:text-white"
     >
       {cta.label}
     </Link>
@@ -146,12 +141,10 @@ function Copy({ slide, mobile }) {
   return (
     <>
       <h2
-        className={`mb-5 font-serif font-normal tracking-[-0.025em] text-head ${
-          mobile ? "text-[clamp(38px,10vw,50px)] leading-[0.98]" : "text-[clamp(42px,4vw,58px)] leading-[0.98]"
-        }`}
+        className={`mb-4 font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-head ${mobile ? "" : "whitespace-nowrap"}`}
       >
         <span className="block font-normal">{slide.title}</span>
-        <span className="block italic text-subtle">{slide.accent}</span>
+        <span className="block text-subtle">{slide.accent}</span>
       </h2>
       <p
         className={`font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink ${mobile ? "max-w-[380px]" : "max-w-[30rem]"}`}
@@ -313,7 +306,7 @@ export default function OurStory() {
           {slides.map((s, i) => (
             <div key={s.id} id={`${s.id}-m`}>
               <div className="px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-8 pb-14">
-                <p className="mb-6 font-glacial text-[13px] leading-none font-normal text-head">{s.tab}</p>
+                <p className="mb-6 font-montreal text-[13px] leading-none font-normal text-head">{s.tab}</p>
                 <Copy slide={s} mobile />
               </div>
               <div className="relative aspect-[393/513] w-full overflow-hidden">

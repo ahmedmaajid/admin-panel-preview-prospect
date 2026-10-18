@@ -268,7 +268,7 @@ export default function CartDrawer() {
               <Link
                 href="/shop"
                 onClick={() => setOpen(false)}
-                className="mt-6 flex w-full items-center justify-center bg-head px-6 py-3.5 text-[13px] font-medium text-cream uppercase"
+                className="mt-6 flex h-8 w-full items-center justify-center bg-brand-teal px-6 font-montreal text-[13px] font-normal text-ink uppercase transition-colors hover:bg-brand-teal/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal-dark"
               >
                 Continue shopping
               </Link>
@@ -398,7 +398,7 @@ export default function CartDrawer() {
                 setOpen(false);
                 router.push(buyNow ? "/checkout?buy=1" : "/checkout");
               }}
-              className="mt-4 flex w-full items-center justify-center rounded-full bg-taupe px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-taupe-dark active:scale-[0.98]"
+              className="mt-4 flex w-full items-center justify-center rounded-full bg-[#e71880] px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-[#e71890] active:scale-[0.98]"
             >
               Checkout
             </button>

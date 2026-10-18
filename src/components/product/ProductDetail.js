@@ -48,7 +48,7 @@ const optionCard = (on) =>
 const choiceLabel =
   "mb-3 flex w-full items-baseline gap-1 text-[14px] font-normal text-[#111]";
 const sideCta =
-  "flex h-8 w-full items-center rounded-full justify-center gap-2 border border-[#D6D2C4] px-3 text-[14px] font-normal whitespace-nowrap text-head transition-colors duration-300 hover:bg-[#F4EFE6]";
+  "flex h-8 w-full items-center rounded-full justify-center gap-2 border border-[#D6D2C4] px-3 font-glacial text-[14px] font-normal tracking-[-0.015em] whitespace-nowrap text-head transition-colors duration-300 hover:bg-[#F4EFE6]";
 
 // Card badges: Visa wordmark and Mastercard circles, each on a white hairline card (32x20)
 function CustomiseMark() {
@@ -216,6 +216,18 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     opts,
     price,
     img: chosenCover?.image ?? product.images?.[0]?.url,
+    config: {
+      sku: product.sku || product.slug,
+      coverId: chosenCover?.id || "",
+      coverType: cover,
+      cover: ownDesign || chosenCover?.name || "",
+      bindingId: `${cover}-${binding}`,
+      binding: `${COVER_LABEL[cover]} ${BIND_LABEL[binding] || binding}`,
+      pageId: innerPage || "",
+      pages: pageLabel || "",
+      colour: colourName,
+      file: ownDesign || "",
+    },
   });
   const addToCart = () => {
     const item = lineItem();
@@ -685,7 +697,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               <button
                 type="button"
                 onClick={addToCart}
-                className="flex h-9 w-full items-center justify-center rounded-full bg-brand-navy px-3 font-montreal text-[13px] font-normal text-cream transition-opacity duration-300 hover:opacity-90"
+                className="flex h-9 w-full items-center justify-center rounded-full bg-brand-navy px-3 font-glacial text-[13px] font-normal tracking-[-0.015em] text-cream transition-opacity duration-300 hover:opacity-90"
               >
                 Add to cart
               </button>

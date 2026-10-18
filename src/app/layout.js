@@ -1,5 +1,4 @@
 import localFont from "next/font/local";
-import { Instrument_Serif } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import StorefrontOnly from "@/components/layout/StorefrontOnly";
@@ -17,7 +16,6 @@ const switzer = localFont({
   display: "swap",
 });
 
-// Only used for small italic accents below the fold, so it is not preloaded
 // Cursive accent. Self-hosted so the wordmark does not depend on Google at dev time.
 const parisienne = localFont({
   src: "./fonts/Parisienne-Regular.woff2",
@@ -43,46 +41,23 @@ const glacial = localFont({
   src: [
     { path: "./fonts/GlacialIndifference-Regular.woff2", weight: "400", style: "normal" },
     { path: "./fonts/GlacialIndifference-Regular.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/GlacialIndifference-Italic.woff2", weight: "400", style: "italic" },
     { path: "./fonts/GlacialIndifference-Bold.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-glacial",
   display: "swap",
 });
 
-// Upright Instrument Serif for home section headings (font-serif)
-const instrumentUpright = Instrument_Serif({
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-instrument-normal",
-});
-
 const montreal = localFont({
   // PP Neue Montreal OTF weights and italics from the supplied font package.
   src: [
     { path: "./fonts/PPNeueMontreal-Hairline.otf", weight: "100", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-HairlineItalic.otf", weight: "100", style: "italic" },
     { path: "./fonts/PPNeueMontreal-Light.otf", weight: "300", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-LightItalic.otf", weight: "300", style: "italic" },
     { path: "./fonts/PPNeueMontreal-Regular.otf", weight: "400", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-Italic.otf", weight: "400", style: "italic" },
     { path: "./fonts/PPNeueMontreal-Medium.woff2", weight: "500", style: "normal" },
     { path: "./fonts/PPNeueMontreal-Semibold.otf", weight: "600", style: "normal" },
-    { path: "./fonts/PPNeueMontreal-SemiboldItalic.otf", weight: "600", style: "italic" },
   ],
   variable: "--font-pp-montreal",
   display: "swap",
-});
-
-const instrumentSerif = localFont({
-  src: "./fonts/InstrumentSerif-Italic.woff2",
-  weight: "400",
-  style: "italic",
-  variable: "--font-instrument-serif",
-  display: "swap",
-  preload: false,
 });
 
 export const metadata = {
@@ -152,7 +127,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
-      className={`${switzer.variable} ${instrumentSerif.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable} ${instrumentUpright.variable}`}
+      className={`${switzer.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable}`}
       suppressHydrationWarning
     >
       <head>

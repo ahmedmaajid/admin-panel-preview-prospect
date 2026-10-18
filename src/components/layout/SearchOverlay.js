@@ -102,7 +102,7 @@ export default function SearchOverlay({ open, onClose }) {
       className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bg font-glacial text-[#111]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="min-h-full px-[calc(var(--spacing-inset)+var(--spacing-fp))] pt-6 pb-16 md:pt-10">
+      <div className="min-h-full px-2.5 pt-4 pb-10 sm:px-[calc(var(--spacing-inset)+var(--spacing-fp))] sm:pt-6 sm:pb-16 md:pt-10">
         <form role="search" action="/shop" className="flex items-center gap-6 border-b border-[#ddd8d0] pb-4">
           <label htmlFor={inputId} className="sr-only">Search</label>
           <input
@@ -115,7 +115,7 @@ export default function SearchOverlay({ open, onClose }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
-            className="min-w-0 flex-1 bg-transparent text-[clamp(36px,5vw,64px)] leading-none font-normal text-[#111] outline-none placeholder:text-[#c9c5be] [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent font-montreal text-[clamp(30px,5vw,64px)] leading-none font-normal tracking-normal text-[#111] outline-none placeholder:text-[#c9c5be] [&::-webkit-search-cancel-button]:hidden"
           />
           <button type="button" onClick={onClose} aria-label="Close search" className="grid size-10 shrink-0 place-items-center text-[#111]">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -148,17 +148,17 @@ export default function SearchOverlay({ open, onClose }) {
                 </svg>
               </Link>
             </div>
-            <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,220px)]">
+            <ul className="mt-4 grid grid-cols-2 gap-1 sm:mt-6 sm:gap-2 sm:grid-cols-[repeat(auto-fill,220px)]">
               {results.map((r) => (
                 <li key={r.key} className="min-w-0 bg-[#f2f0eb]">
                   <Link href={r.href} onClick={onClose} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#111]">
                     <div className="relative aspect-square">
-                      <Image src={r.image} alt="" fill sizes="(max-width: 639px) 45vw, 220px" className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+                      <Image src={r.image} alt="" fill sizes="(max-width: 639px) 48vw, 220px" className="object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3" />
                     </div>
-                    <div className="flex flex-1 flex-col px-3 pt-2 pb-5 sm:px-4">
-                      <p className="text-[16px] leading-[1.3] font-normal tracking-[-0.02em] text-[#111]">{r.label}</p>
-                      <p className="mt-1.5 text-[12px] leading-[1.5] font-normal uppercase text-[#8a8881]">{r.sub}</p>
-                      <p className="mt-auto pt-3 text-right font-glacial text-[13px] leading-[1.5] font-medium tracking-[-0.02em] text-[#393732]">From LKR {rupees.format(r.price)}</p>
+                    <div className="flex flex-1 flex-col px-2 pt-2 pb-3 sm:px-4 sm:pb-5">
+                      <p className="line-clamp-2 text-[13px] leading-[1.25] font-normal tracking-[-0.015em] text-[#111] sm:text-[15px]">{r.label}</p>
+                      <p className="mt-1 text-[10px] leading-[1.35] font-normal uppercase text-[#77746e] sm:mt-1.5 sm:text-[12px]">{r.sub}</p>
+                      <p className="mt-auto pt-2 text-right font-glacial text-[11px] leading-[1.4] font-normal tracking-[-0.015em] text-[#393732] sm:pt-3 sm:text-[13px]">From LKR {rupees.format(r.price)}</p>
                     </div>
                   </Link>
                 </li>

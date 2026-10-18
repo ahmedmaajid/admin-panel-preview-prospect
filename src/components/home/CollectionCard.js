@@ -16,11 +16,17 @@ export default function CollectionCard({ product, listing = false }) {
   }).format(basePrice || 0);
 
   return (
-    <article className="flex h-full w-full min-w-0 flex-col bg-[#f6f5f2] p-1.5 text-[#111] sm:p-2">
+    <article
+      className={`flex h-full w-full min-w-0 flex-col text-[#111] ${
+        listing
+          ? "bg-[#f2f0eb] p-1"
+          : "bg-[#f6f5f2] px-0.5 pb-3 sm:px-1 sm:pb-4"
+      }`}
+    >
       <Link href={href} className="flex min-w-0 flex-1 flex-col">
-        <div className="relative aspect-[6/7] overflow-hidden rounded-sm">
+        <div className="relative aspect-[6/7] overflow-hidden">
           {listing && product.isNew ? (
-            <span className="absolute top-3 left-3 z-[1] text-[12px] font-normal text-brand-pink">
+            <span className="absolute top-3 left-3 z-[1] font-montreal text-[10px] font-normal tracking-[0.04em] text-[#fff] uppercase sm:text-[11px] bg-[#17b7ab] py-.5 px-2 rounded-full">
               New
             </span>
           ) : null}
@@ -28,22 +34,22 @@ export default function CollectionCard({ product, listing = false }) {
             src={image}
             alt={`${name} cover`}
             fill
-            sizes="(max-width: 639px) 72vw, (max-width: 1023px) 40vw, 25vw"
+            sizes="(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"
             className="object-cover"
           />
         </div>
 
-        <div className="mt-auto min-w-0 pt-4">
-          <h3 title={name} className={`max-w-full font-glacial text-[16px] leading-[1.3] font-normal text-[#111] ${listing ? "truncate" : "max-w-[16rem] whitespace-normal"}`}>
+        <div className={`mt-auto min-w-0 ${listing ? "px-3 pt-3 pb-3 sm:px-4 sm:pt-3.5" : "px-1 pt-3.5 sm:px-1.5"}`}>
+          <h3 title={name} className={`max-w-full font-montreal text-[14px] leading-[1.25] font-normal tracking-normal text-[#111] sm:text-[16px] ${listing ? "line-clamp-2" : "max-w-[16rem] whitespace-normal"}`}>
             {listing ? product.cardName || name : name}
           </h3>
           {listing ? (
-            <p className="mt-1.5 flex min-w-0 flex-col gap-1 text-[12px] leading-[1.35] text-[#111] md:text-[13px] font-normal">
-              <span title={product.cardMeta} className="block truncate">{product.cardMeta || product.layoutLabel || product.categoryLabel}</span>
-              <span className="shrink-0 font-glacial">From Rs {from}</span>
+            <p className="mt-1.5 flex min-w-0 flex-col gap-1 font-normal">
+              <span title={shortDescription} className="line-clamp-2 font-montreal text-[11px] leading-[1.4] tracking-normal text-[#5f5c56] uppercase sm:text-[12px]">{shortDescription}</span>
+              <span className="shrink-0 text-right font-glacial text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">From Rs {from}</span>
             </p>
           ) : (
-            <p className="mt-1.5 line-clamp-2 max-w-[18rem] font-glacial text-[10px] leading-[1.45] font-normal text-[#111] text-ellipsis hidden md:text-[11px]">
+            <p className="mt-1.5 line-clamp-2 hidden max-w-[18rem] text-ellipsis font-montreal text-[10px] leading-[1.45] font-normal tracking-normal text-[#111] uppercase md:block md:text-[11px]">
               {shortDescription}
             </p>
           )}
@@ -51,11 +57,11 @@ export default function CollectionCard({ product, listing = false }) {
       </Link>
 
       {listing ? (
-        <div className="pb-4" />
+        <div />
       ) : (
-        <div className="mt-3 flex items-center justify-between gap-3 pb-2 md:pb-3">
+        <div className="mt-3 flex items-center justify-between gap-3 px-1 sm:px-1.5">
           <AddToCartButton
-            className="text-[12px] text-black"
+            className="font-montreal text-[12px] tracking-normal text-black"
             item={{
               key: slug,
               title: name,

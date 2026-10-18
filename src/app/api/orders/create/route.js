@@ -29,7 +29,7 @@ function references(body) {
 function catalogueUnit(item) {
   const product = products.find((row) => row.slug === item?.productSlug && row.isActive !== false);
   if (!product?.prices) return null;
-  const cover = String(item?.selection?.cover || "").toLowerCase();
+  const cover = String(item?.selection?.coverType || [item?.selection?.cover, item?.selection?.binding].filter(Boolean).join(" ")).toLowerCase();
   if (cover.includes("soft")) return product.prices.softcover;
   if (cover.includes("hard")) return product.prices.hardcover;
   return product.prices.softcover ?? product.prices.hardcover ?? null;

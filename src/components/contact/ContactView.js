@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/legal/LegalPage";
 import { contact } from "@/data/contact";
 
-const btn = "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors duration-300";
+const btn = "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-4 font-glacial text-sm font-normal tracking-[-0.015em] transition-colors duration-300";
 
 function WhatsAppIcon() {
   return (
@@ -23,7 +23,7 @@ function Faq({ item, open, onToggle, id }) {
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={id}
-        className="flex w-full items-center justify-between gap-6 py-5 text-left text-lg leading-snug font-normal md:text-xl"
+        className="flex w-full items-center justify-between gap-6 py-5 text-left font-montreal text-lg leading-snug font-normal tracking-normal md:text-xl"
       >
         <span>{item.q}</span>
         <span aria-hidden="true" className="relative size-3.5 shrink-0">
@@ -45,8 +45,8 @@ export default function ContactView() {
   const { heading, intro, blocks, faqTitle, faqs, faqLink, closing } = contact;
 
   return (
-    <main className="px-5 pt-28 pb-24 text-neutral-900 md:px-10 md:pt-36">
-      <h1 className="text-[18vw] leading-[0.9] font-normal md:text-[15vw]">{heading}</h1>
+    <main className="px-5 pt-28 pb-24 font-glacial tracking-[-0.015em] text-neutral-900 md:px-10 md:pt-36">
+      <h1 className="font-montreal text-[18vw] leading-[0.9] font-normal tracking-[-0.04em] md:text-[15vw]">{heading}</h1>
 
       <div className="mt-10 grid gap-10 md:mt-16 md:grid-cols-2 md:gap-8">
         <Reveal>
@@ -55,7 +55,7 @@ export default function ContactView() {
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10">
           {blocks.map((b) => (
             <Reveal key={b.title}>
-              <h2 className="text-2xl leading-tight font-normal">{b.title}</h2>
+              <h2 className="font-montreal text-2xl leading-tight font-normal tracking-normal">{b.title}</h2>
               <div className="mt-2 space-y-0.5 text-sm text-neutral-900/75">
                 {b.lines.map((line, i) =>
                   b.href && i === 0 ? (
@@ -74,7 +74,7 @@ export default function ContactView() {
 
       <section className="mt-20 md:mt-28 md:w-1/2">
         <Reveal>
-          <h2 className="mb-6 text-3xl font-normal md:text-4xl">{faqTitle}</h2>
+          <h2 className="mb-6 font-montreal text-3xl font-normal tracking-normal md:text-4xl">{faqTitle}</h2>
           <div className="border-b border-neutral-900/15">
             {faqs.map((f, i) => (
               <Faq key={f.q} id={`contact-faq-${i}`} item={f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
@@ -87,7 +87,7 @@ export default function ContactView() {
       </section>
 
       <Reveal className="mt-28 flex flex-col items-center gap-6 text-center md:mt-40">
-        <p className="text-[12vw] leading-none font-normal md:text-[7vw]">{closing.text}</p>
+        <p className="font-montreal text-[12vw] leading-none font-normal tracking-[-0.035em] md:text-[7vw]">{closing.text}</p>
         <a href={closing.href} target="_blank" rel="noopener noreferrer" className={`${btn} border-[#128C7E] text-[#128C7E] hover:bg-[#128C7E]/10`}>
           <WhatsAppIcon />
           {closing.label}

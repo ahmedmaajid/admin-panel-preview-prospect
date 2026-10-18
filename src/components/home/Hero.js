@@ -102,9 +102,9 @@ export default function Hero() {
         </div>
 
         <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left md:justify-center">
-          <h1 className="max-w-[11em] animate-rise font-serif text-[clamp(44px,5.2vw,72px)] leading-[0.98] font-normal tracking-[-0.025em] text-white [animation-delay:0.5s]">
+          <h1 className="max-w-[16em] animate-rise font-montreal text-[clamp(20px,2.6vw,28px)] leading-[1.15] font-normal tracking-normal text-white [animation-delay:0.5s]">
             <span className="block font-normal">2027 Year Planners,</span>
-            <span className="block italic">made around your year.</span>
+            <span className="block">made around your year.</span>
           </h1>
           <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-[#f3f0ea] [animation-delay:0.56s]">
             Choose your layout, pick a cover and add your name. Or send us your
@@ -113,13 +113,13 @@ export default function Hero() {
           <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
             <Link
               href="/shop/planners"
-              className="inline-flex h-8 items-center rounded-full bg-cream px-4 text-[13px] font-normal text-head transition-colors hover:bg-white"
+              className="inline-flex h-7 items-center justify-center rounded-full  bg-cream px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-white"
             >
               Choose your planner
             </Link>
             <Link
               href="/shop/customised"
-              className="inline-flex h-8 items-center rounded-full border border-white/70 px-4 text-[13px] font-normal text-white transition-colors hover:bg-white hover:text-head"
+              className="inline-flex h-7 items-center justify-center rounded-full border border-white px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors "
             >
               Upload your own design
             </Link>

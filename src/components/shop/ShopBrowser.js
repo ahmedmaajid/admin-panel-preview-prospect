@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import CollectionCard from "@/components/home/CollectionCard";
+import SelectionLabel from "@/components/ui/SelectionLabel";
 
 function buildPriceBands(products) {
   const prices = products.map((product) => product.basePrice).filter(Number.isFinite);
@@ -208,7 +209,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
   return (
     <div className="mt-6 mb-20 w-full min-w-0 max-w-full font-glacial tracking-[-0.015em] text-[#111]">
       <header className="px-5 pt-16 pb-10 md:px-10 md:pt-24 md:pb-14">
-        <h1 className="tracking-tighter text-4xl leading-[1.05] font-normal sm:text-[48px]">{activeCategory?.label || "Shop all"}</h1>
+        <h1 className="font-montreal text-[38px] leading-[1.02] font-normal tracking-[-0.04em] sm:text-[46px]">{activeCategory?.label || "Shop all"}</h1>
         {searchTerm && (
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[14px] font-normal">
             <p className="min-w-0 break-words">Results for &quot;{searchTerm}&quot;</p>
@@ -222,7 +223,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
         </p>
       </header>
 
-      <div className="mb-[2px] flex w-full min-w-0 flex-col gap-5 bg-[#f6f5f2] px-5 py-4 md:flex-row md:items-center md:justify-between md:px-10">
+      <div className="flex w-full min-w-0 flex-col gap-5 bg-[#f6f5f2] px-5 py-4 md:flex-row md:items-center md:justify-between md:px-10">
         <nav aria-label="Shop categories" className="flex w-full min-w-0 flex-nowrap gap-5 overflow-x-auto whitespace-nowrap md:flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Link
             href={urlFor({ category: "" })}
@@ -245,9 +246,9 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
           ))}
         </nav>
         <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[14px] font-normal md:w-auto md:shrink-0 md:justify-start md:gap-4">
-          <button type="button" onClick={openPanel} className="inline-flex items-center gap-2" aria-haspopup="dialog">
+          <button type="button" onClick={openPanel} className="inline-flex items-center gap-2" aria-haspopup="dialog" aria-label={activeCount ? `Filter (${activeCount})` : "Filter"}>
             <FilterIcon />
-            Filter{activeCount ? ` (${activeCount})` : ""}
+            Filter{activeCount > 0 && <span aria-live="polite">(<SelectionLabel active replayKey={activeCount} tone="purple">{activeCount}</SelectionLabel>)</span>}
           </button>
           <div ref={sortRef} className="relative">
             <button
@@ -319,7 +320,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
         </div>
       ) : (
         <>
-          <ul aria-label="Products" className={`grid w-full min-w-0 gap-[2px] ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-4"}`}>
+          <ul aria-label="Products" className={`grid w-full min-w-0 gap-1 ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
             {visible.slice(0, shown).map((product) => (
               <li key={product.slug} className="min-w-0">
                 <CollectionCard product={product} listing />
@@ -352,7 +353,7 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
         className={`fixed right-0 top-0 z-[71] flex h-dvh w-full max-w-[596px] flex-col gap-12 bg-[#f7f5f2] px-4 pt-5 pb-4 font-glacial tracking-[-0.015em] text-black shadow-[-4px_0_60px_rgba(0,0,0,0.03)] transition-all duration-500 ease-in-out md:gap-8 md:px-8 md:pt-[31px] md:pb-10 ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-[32px] leading-none font-normal">Filter</h2>
+          <h2 className="font-montreal text-[28px] leading-none font-normal tracking-[-0.035em]">Filter</h2>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex size-6 items-center justify-center">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M18 6L6 18" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -394,10 +395,10 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() => (group.id === "personal" ? setDraft((current) => ({ ...current, personal: !current.personal })) : toggleDraft(group.id, option.id))}
-                                  className={`size-[15px] appearance-none rounded-none border border-[#111] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111] ${option.hex ? "checked:outline checked:outline-1 checked:outline-offset-2 checked:outline-black" : "bg-transparent checked:bg-[#111]"}`}
+                                  className={`size-[15px] appearance-none rounded-none border border-[#111] transition-[background-color,border-color,outline-color] duration-250 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-purple ${option.hex ? "checked:outline checked:outline-1 checked:outline-offset-2 checked:outline-brand-purple" : "bg-transparent checked:border-brand-purple checked:bg-brand-purple/15"}`}
                                   style={option.hex ? { backgroundColor: option.hex } : undefined}
                                 />
-                                {!option.hex && <svg viewBox="0 0 15 15" aria-hidden="true" className={`pointer-events-none absolute inset-0 text-white transition-opacity duration-150 ${checked ? "opacity-100" : "opacity-0"}`}>
+                                {!option.hex && <svg viewBox="0 0 15 15" aria-hidden="true" className={`pointer-events-none absolute inset-0 text-brand-purple transition-[opacity,transform] duration-200 motion-reduce:transition-none ${checked ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}>
                                   <path d="M3.5 7.6 6.1 10.2 11.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
                                 </svg>}
                               </span>
