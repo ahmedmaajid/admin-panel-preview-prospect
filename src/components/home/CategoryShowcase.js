@@ -216,7 +216,7 @@ export default function CategoryShowcase() {
             <Link
               key={`${current.id}-cta`}
               href={current.href}
-              className="inline-flex h-7 animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-brand-teal bg-transparent px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-brand-teal uppercase transition-colors hover:bg-brand-teal/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal motion-reduce:animate-none"
+              className="inline-flex h-7 animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-ink bg-transparent px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink motion-reduce:animate-none"
             >
               {current.cta}
             </Link>

@@ -268,7 +268,7 @@ export default function CartDrawer() {
               <Link
                 href="/shop"
                 onClick={() => setOpen(false)}
-                className="mt-6 flex h-8 w-full items-center justify-center bg-brand-teal px-6 font-montreal text-[13px] font-normal text-ink uppercase transition-colors hover:bg-brand-teal/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal-dark"
+                className="mt-6 flex h-8 w-full items-center justify-center bg-brand-navy px-6 font-montreal text-[13px] font-normal text-cream uppercase transition-colors hover:bg-brand-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-navy-dark"
               >
                 Continue shopping
               </Link>
