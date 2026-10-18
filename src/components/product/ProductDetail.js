@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { HandHelping } from "lucide-react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
@@ -163,29 +162,30 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const [coin, setCoin] = useState(null);
   const [variantsOpen, setVariantsOpen] = useState(false);
   const [showVariantsCoach, setShowVariantsCoach] = useState(true);
+  const variantsCoachRef = useRef(null);
   const [barOn, setBarOn] = useState(false);
   const ctaRef = useRef(null);
 
   useEffect(() => {
-    let frame;
-    try {
-      frame = window.requestAnimationFrame(() => {
-        setShowVariantsCoach(window.sessionStorage.getItem(`cp-variants-coach:${product.slug}`) !== "seen");
-      });
-    } catch {
-      // Keep the coach mark visible when session storage is unavailable.
-    }
-    return () => frame && window.cancelAnimationFrame(frame);
-  }, [product.slug]);
+    const hint = variantsCoachRef.current;
+    if (!showVariantsCoach || !hint) return;
+    let timer;
+    // Give visitors ten seconds from when the hint first enters view.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      timer = window.setTimeout(() => setShowVariantsCoach(false), 10000);
+      observer.disconnect();
+    });
+    observer.observe(hint);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [showVariantsCoach]);
 
   const openVariants = () => {
     setVariantsOpen((open) => !open);
     setShowVariantsCoach(false);
-    try {
-      window.sessionStorage.setItem(`cp-variants-coach:${product.slug}`, "seen");
-    } catch {
-      // Session storage can be unavailable in private browsing.
-    }
   };
 
   // Sticky bar appears once the main CTA block has scrolled up out of view
@@ -460,9 +460,9 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 </span>
                 <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth group-hover:text-brand-teal-dark ${variantsOpen ? "rotate-45" : "animate-[variant-nudge_2.6s_ease-in-out_3] motion-reduce:animate-none"}`}>+</span>
                 {showVariantsCoach && !variantsOpen && (
-                  <span className="pointer-events-none absolute top-full right-0 z-10 mt-2 inline-flex items-center gap-1.5 rounded-sm bg-ink px-2.5 py-1.5 font-glacial text-[11px] leading-none text-cream animate-[coach-in_450ms_ease-out_both] motion-reduce:animate-none">
-                    <HandHelping size={13} strokeWidth={1.5} aria-hidden="true" />
-                    Tap to choose options
+                  <span ref={variantsCoachRef} className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 inline-flex max-w-full items-center gap-2 rounded-sm bg-black px-3 py-2 font-montreal text-[12px] leading-snug text-white animate-[coach-in_450ms_ease-out_both] motion-reduce:animate-none">
+                    <span aria-hidden="true" className="text-[19px] leading-none animate-[coach-bounce_1.5s_ease-in-out_infinite] motion-reduce:animate-none">👇🏼</span>
+                    Click to choose options
                   </span>
                 )}
               </button>
