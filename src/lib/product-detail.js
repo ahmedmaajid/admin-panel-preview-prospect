@@ -1,5 +1,9 @@
 import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
+// Register every referenced model in each serverless runtime before populate().
+import "@/models/AddOn";
+import "@/models/Category";
+import "@/models/CoverDesign";
 import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
 
