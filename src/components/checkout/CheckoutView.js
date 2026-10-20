@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { calcLineTotal, DELIVERY_AREAS, FULFILMENT } from "@/config/pricing";
 import {
@@ -65,6 +65,24 @@ function RadioRow({ name, checked, onChange, title, detail }) {
   );
 }
 
+function PaymentMarks() {
+  return <span className="inline-flex shrink-0 items-center gap-1.5" aria-label="Visa and Mastercard">
+    <svg viewBox="0 0 34 22" role="img" aria-label="Visa" className="h-[22px] w-[34px] rounded-[4px] bg-white px-1 py-0.5">
+      <path fill="#1A1F71" d="M12.9 15.9h-2.2l1.4-9h2.2l-1.4 9Zm8-8.8a5.7 5.7 0 0 0-2-.3c-2.2 0-3.7 1.2-3.7 2.8 0 1.2 1.1 1.9 2 2.3.9.4 1.2.7 1.2 1.1 0 .6-.7.9-1.3.9-.9 0-1.5-.1-2.3-.5l-.3-.2-.3 2c.5.2 1.5.4 2.6.4 2.4 0 3.9-1.2 3.9-2.9 0-1-.6-1.8-2-2.4-.9-.4-1.4-.7-1.4-1.1 0-.4.4-.8 1.4-.8.8 0 1.4.2 1.8.3l.2.1.3-1.8Zm3.6-.2h1.7l1.8 9h-2l-.3-1.4h-2.8l-.5 1.4h-2.3l3.2-7.8c.2-.7.7-1.2 1.2-1.2Zm-.9 5.8h1.8l-.7-3.4-.3.8-.8 2.6Z" />
+      <path fill="#F7B600" d="m6.9 6.9 2.1 6.2.2 1.1c.9-2.2 1.7-4.6 2-7.3h2.2c-.5 3.3-1.8 6.5-3.8 9h-2L4.8 6.9h2.1Z" />
+    </svg>
+    <svg viewBox="0 0 34 22" role="img" aria-label="Mastercard" className="h-[22px] w-[34px] rounded-[4px] bg-white px-1 py-0.5">
+      <circle cx="13" cy="11" r="7" fill="#EB001B" /><circle cx="21" cy="11" r="7" fill="#F79E1B" /><path fill="#FF5F00" d="M17 5.1a7 7 0 0 1 0 11.8 7 7 0 0 1 0-11.8Z" />
+    </svg>
+  </span>;
+}
+
+function PaymentButton({ children, onClick, disabled, className = "" }) {
+  return <button type="button" onClick={onClick} disabled={disabled} aria-busy={disabled} className={`flex items-center justify-center gap-3 rounded-full bg-[#111] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-wait disabled:opacity-65 ${className}`}>
+    <span>{children}</span><PaymentMarks />
+  </button>;
+}
+
 function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked }) {
   const totals = orderTotals(items, orderAddons, areaId);
   const area = deliveryChoice(areaId);
@@ -83,8 +101,8 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[14px] font-medium text-[#111]">{item.title}</p>
-                <p className="text-[14px] font-normal text-[#111]">{lkr(calcLineTotal(item))}</p>
+                <p className="min-w-0 flex-1 font-montreal text-[14px] font-medium leading-snug text-[#111]">{item.title}</p>
+                <p className="shrink-0 whitespace-nowrap font-montreal text-[14px] font-normal tabular-nums text-[#111]">{lkr(calcLineTotal(item))}</p>
               </div>
               {optionLine(item) && <p className="mt-1 text-[13px] font-normal text-[#111]">{optionLine(item)}</p>}
               {personalLine(item) && <p className="mt-1 text-[13px] font-normal text-[#111]">{personalLine(item)}</p>}
@@ -174,6 +192,7 @@ function clientSnapshot(buy) {
 }
 
 export default function CheckoutView() {
+  const router = useRouter();
   const params = useSearchParams();
   const buy = params.get("buy") === "1";
   const snapshot = useSyncExternalStore(subscribe, () => clientSnapshot(buy), () => null);
@@ -185,10 +204,10 @@ export default function CheckoutView() {
       </div>
     );
   }
-  return <CheckoutForm buy={buy} initial={JSON.parse(snapshot)} />;
+  return <CheckoutForm buy={buy} initial={JSON.parse(snapshot)} router={router} />;
 }
 
-function CheckoutForm({ buy, initial }) {
+function CheckoutForm({ buy, initial, router }) {
   const [items, setItems] = useState(initial.items);
   const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
   const [errors, setErrors] = useState({});
@@ -294,8 +313,32 @@ function CheckoutForm({ buy, initial }) {
       if (typeof data?.orderId !== "string" || !data.orderId.trim()) {
         throw new Error("We could not read the order confirmation. Please contact us before trying again.");
       }
-      setCreatedOrderId(data.orderId);
-      setSubmissionMessage(`Order ${data.orderId} saved. Payment has not been completed yet.`);
+      const selectedArea = deliveryChoice(form.area);
+      const confirmation = {
+        orderId: data.orderId,
+        placedAt: data.placedAt || new Date().toISOString(),
+        status: "pending",
+        paymentStatus: data.paymentStatus || "unpaid",
+        total: data.total,
+        subtotal: data.subtotal,
+        fulfilmentFee: data.fulfilmentFee,
+        items: data.items || [],
+        orderAddons: data.orderAddOns || [],
+        customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email, phone: form.phone },
+        fulfilment: {
+          method: form.area === "pickup" ? "pickup" : "delivery",
+          label: selectedArea?.label || "Delivery",
+          address: form.area === "pickup" ? "" : [form.address, form.city, form.district, form.postal].filter(Boolean).join(", "),
+        },
+        billingAddress: form.billingDifferent ? [form.billAddress, form.billCity, form.billDistrict, form.billPostal].filter(Boolean).join(", ") : "",
+        gift: form.gift,
+        giftMessage: form.gift ? form.giftMessage : "",
+        note: form.showNotes ? form.notes : "",
+        estimate: estimateText(items, form.area),
+        buyNow: buy,
+      };
+      sessionStorage.setItem("cp-order-confirmation", JSON.stringify(confirmation));
+      router.replace(`/checkout/confirmed?order=${encodeURIComponent(data.orderId)}`);
     } catch (error) {
       setSubmissionMessage(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
     } finally {
@@ -306,7 +349,7 @@ function CheckoutForm({ buy, initial }) {
 
   if (!items.length) {
     return (
-      <main className="grid min-h-screen place-items-center bg-white px-6 font-sans text-[#111]">
+      <main className="grid min-h-screen place-items-center bg-white px-6 font-montreal text-[#111]">
         <div className="text-center">
           <p className="text-[18px] font-medium">Your bag is empty</p>
           <Link href="/shop" className="mt-4 inline-block text-[14px] underline">
@@ -317,10 +360,10 @@ function CheckoutForm({ buy, initial }) {
     );
   }
 
-  const payLabel = submitting ? "Submitting…" : createdOrderId ? "Order saved" : `Pay ${lkr(totals.total)}`;
+  const payLabel = submitting ? "Saving your order…" : createdOrderId ? "Order placed" : `Place order · ${lkr(totals.total)}`;
 
   return (
-    <main className="min-h-screen bg-white font-sans text-[#111]">
+    <main className="min-h-screen bg-white font-montreal text-[#111]">
       <header className="flex items-center justify-between border-b border-[#EFEFEF] px-5 py-4 md:px-10">
         <Link href="/" className="text-[18px] font-medium">
           {site.shortName}
@@ -510,12 +553,10 @@ function CheckoutForm({ buy, initial }) {
                 </button>
               </div>
               <fieldset>
-                <legend className="mb-3 text-[14px] font-normal">Card and online payments, processed by PayHere.</legend>
-                <RadioRow name="pay" checked title="Online card payment with PayHere" onChange={() => {}} />
+                <legend className="mb-3 text-[14px] font-normal">Payment</legend>
+                <RadioRow name="pay" checked title="Card payment" detail="Payment is not collected online yet. Colour Press will contact you to arrange payment." onChange={() => {}} />
               </fieldset>
-              <button type="button" onClick={pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="hidden h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white md:block">
-                {payLabel}
-              </button>
+              <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="hidden h-12 w-full md:flex">{payLabel}</PaymentButton>
               <a href={whatsAppHref(items, orderAddons, form.area, customer)} className="block text-center text-[14px] underline">
                 Order on WhatsApp instead
               </a>
@@ -540,17 +581,13 @@ function CheckoutForm({ buy, initial }) {
             onRemoveAddon={(slug) => setOrderAddons((current) => current.filter((row) => row.slug !== slug))}
           />
           {step === 2 && (
-            <button type="button" onClick={pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="mt-5 h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
-              {payLabel}
-            </button>
+            <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="mt-5 h-12 w-full">{payLabel}</PaymentButton>
           )}
         </aside>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-[#EFEFEF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-        <button type="button" onClick={step === 1 ? continueToPay : pay} disabled={submitting || !!createdOrderId} aria-busy={submitting} className="h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white">
-          {step === 1 ? "Continue to payment" : payLabel}
-        </button>
+        {step === 1 ? <button type="button" onClick={continueToPay} className="h-12 w-full rounded-full bg-[#111] text-[14px] font-medium text-white">Continue to payment</button> : <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="h-12 w-full">{payLabel}</PaymentButton>}
       </div>
       {editingIndex !== null && items[editingIndex] && productFor(items[editingIndex]) && <CheckoutCustomisation
         key={items[editingIndex].key}

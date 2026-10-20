@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
 import { parseCategoryInput } from "@/lib/category-input";
 import Category from "@/models/Category";
+import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -16,6 +17,7 @@ export async function POST(request) {
     const parsed = parseCategoryInput(body);
     if (parsed.error) return json({ message: parsed.error }, 400);
     const category = await Category.create(parsed.data);
+    await invalidateStorefrontProducts();
     return json({ category: category.toObject() }, 201);
   } catch (error) {
     if (error.code === 11000) return json({ message: "That category slug is already in use." }, 409);

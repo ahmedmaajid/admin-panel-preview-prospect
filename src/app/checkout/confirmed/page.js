@@ -1,80 +1,43 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useSyncExternalStore } from "react";
-import { lkr } from "@/lib/checkout";
-import { site } from "@/lib/site";
+import { Suspense, useEffect, useMemo, useSyncExternalStore } from "react";
+import OrderReceipt from "@/components/checkout/OrderReceipt";
 
-function Confirmed() {
-  const params = useSearchParams();
-  const number = params.get("order") || "";
-  const raw = useSyncExternalStore(
-    (onStoreChange) => {
-      window.addEventListener("storage", onStoreChange);
-      return () => window.removeEventListener("storage", onStoreChange);
-    },
-    () => localStorage.getItem("cp-orders") || "[]",
-    () => null,
-  );
+const subscribe = (callback) => {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+};
+const readConfirmation = () => {
+  try { return sessionStorage.getItem("cp-order-confirmation") || ""; }
+  catch { return ""; }
+};
+const serverConfirmation = () => null;
+
+function ConfirmationContent() {
+  const orderId = useSearchParams().get("order") || "";
+  const savedJson = useSyncExternalStore(subscribe, readConfirmation, serverConfirmation);
+  const order = useMemo(() => {
+    try {
+      const saved = JSON.parse(savedJson || "null");
+      return saved?.orderId === orderId ? saved : null;
+    } catch { return null; }
+  }, [savedJson, orderId]);
 
   useEffect(() => {
-    const buy = sessionStorage.getItem("cp-last-order-buy") === "1";
-    if (buy) sessionStorage.removeItem("cp-buy-now");
-    else {
-      localStorage.setItem("cp-bag", "[]");
-      window.dispatchEvent(new CustomEvent("bag:sync", { detail: [] }));
-    }
-  }, [number]);
+    if (!order) return;
+    try {
+      if (order.buyNow) sessionStorage.removeItem("cp-buy-now");
+      else {
+        localStorage.setItem("cp-bag", "[]");
+        window.dispatchEvent(new CustomEvent("bag:sync", { detail: [] }));
+      }
+    } catch { /* A blocked storage write must not hide the receipt. */ }
+  }, [order]);
 
-  if (raw == null) return <div className="min-h-screen bg-white" />;
-  let orders = [];
-  try {
-    orders = JSON.parse(raw);
-  } catch {
-    orders = [];
-  }
-  const order = Array.isArray(orders) ? orders.find((row) => row.number === number) : null;
-
-  return (
-    <main className="min-h-screen bg-white px-5 py-16 font-sans text-[#111]">
-      <div className="mx-auto max-w-[640px]">
-        <p className="text-[22px] font-medium">Order confirmed. Thank you for shopping with Colour Press.</p>
-        <p className="mt-3 text-[16px] font-normal">Your order #{number} has been received.</p>
-        {order && (
-          <div className="mt-8 space-y-3 text-[14px] font-normal">
-            {order.items.map((item) => (
-              <p key={item.key}>
-                {item.qty} x {item.title}
-                {item.options ? `, ${item.options}` : ""} {lkr(item.lineTotal)}
-              </p>
-            ))}
-            <p>Total {lkr(order.total)}</p>
-            {order.delivery?.method === "pickup" ? (
-              <p>Pickup</p>
-            ) : (
-              <p>
-                {order.delivery?.address}, {order.delivery?.city}, {order.delivery?.district} {order.delivery?.postal}
-              </p>
-            )}
-            <p>{order.estimate}</p>
-          </div>
-        )}
-        <p className="mt-8 text-[14px]">
-          Colour Press {site.contact.phone}
-        </p>
-        <Link href="/shop" className="mt-6 inline-block text-[14px] underline">
-          Back to shop
-        </Link>
-      </div>
-    </main>
-  );
+  return <OrderReceipt key={orderId} order={order} orderId={orderId} ready={savedJson !== null} />;
 }
 
 export default function ConfirmedPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
-      <Confirmed />
-    </Suspense>
-  );
+  return <Suspense fallback={<div className="min-h-screen animate-pulse bg-[#f4f3f0]" />}><ConfirmationContent /></Suspense>;
 }

@@ -3,21 +3,24 @@ import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import CollectionCard from "@/components/home/CollectionCard";
 import { site } from "@/lib/site";
-import { getAllProducts } from "@/lib/products";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getHomeProducts } from "@/lib/home-products";
+import HomeProductSkeleton from "./HomeProductSkeleton";
 
-export default async function Collection() {
+async function CollectionProducts() {
+  await connection();
+  let data;
+  try { data = await getHomeProducts(); }
+  catch { return <p className="mt-8 text-sm text-mid">Our planners are temporarily unavailable. Please try again shortly.</p>; }
+  if (!data.collection.length) return <p className="mt-8 text-sm text-mid">New planners are on their way. Check back soon.</p>;
+  return <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-[2px] overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    {data.collection.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-6px)/4)]"><CollectionCard product={product} home /></li>)}
+  </ul>;
+}
+
+export default function Collection() {
   const year = site.collectionYear;
-  const catalogue = await getAllProducts();
-  const products = catalogue
-    .filter((product) => product.category === "planners")
-    .map((product) => ({
-      slug: product.slug,
-      name: product.name,
-      shortDescription: product.shortDescription,
-      basePrice: product.basePrice,
-      image: product.images?.[0]?.url,
-    }));
-
   return (
     <Container
       as="section"
@@ -63,19 +66,7 @@ export default async function Collection() {
         <Button compact variant="outline" href="/shop/planners">Shop all planners</Button>
       </div>
 
-      <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {products.map((p, i) => {
-          return (
-            <li
-              key={p.slug}
-              className="reveal w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-3*var(--gap))/4)]"
-              style={{ "--d": `${0.04 + i * 0.05}s` }}
-            >
-              <CollectionCard product={p} />
-            </li>
-          );
-        })}
-      </ul>
+      <Suspense fallback={<HomeProductSkeleton />}><CollectionProducts /></Suspense>
     </Container>
   );
 }

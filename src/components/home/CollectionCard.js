@@ -8,9 +8,9 @@ const rupees = new Intl.NumberFormat("en-LK", {
   maximumFractionDigits: 2,
 });
 
-export default function CollectionCard({ product, listing = false }) {
+export default function CollectionCard({ product, listing = false, home = false }) {
   const { slug, name, shortDescription, basePrice, image, layout } = product;
-  const href = listing ? productHref(slug) : productHrefForLayout(layout) ?? productHref(slug);
+  const href = listing || home ? productHref(slug) : productHrefForLayout(layout) ?? productHref(slug);
   const from = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
   }).format(basePrice || 0);
@@ -20,7 +20,7 @@ export default function CollectionCard({ product, listing = false }) {
       className={`flex h-full w-full min-w-0 flex-col text-[#111] ${
         listing
           ? "bg-[#f2f0eb] p-1"
-          : "bg-[#f6f5f2] px-0.5 pb-3 sm:px-1 sm:pb-4"
+          : `${home ? "bg-transparent" : "bg-[#f6f5f2]"} px-0.5 pb-3 sm:px-1 sm:pb-4`
       }`}
     >
       <Link href={href} className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +39,7 @@ export default function CollectionCard({ product, listing = false }) {
           />
         </div>
 
-        <div className={`mt-auto min-w-0 ${listing ? "px-3 pt-3 pb-3 sm:px-4 sm:pt-3.5" : "px-1 pt-3.5 sm:px-1.5"}`}>
+        <div className={`mt-auto min-w-0 ${listing ? "px-2 pt-3 pb-3 sm:px-4 sm:pt-3.5" : "px-1 pt-3.5 sm:px-1.5"}`}>
           <h3 title={name} className={`max-w-full font-montreal text-[14px] leading-[1.25] font-normal tracking-normal text-[#111] sm:text-[16px] ${listing ? "line-clamp-2" : "max-w-[16rem] whitespace-normal"}`}>
             {listing ? product.cardName || name : name}
           </h3>
@@ -49,7 +49,7 @@ export default function CollectionCard({ product, listing = false }) {
               <span className="shrink-0 text-right font-glacial text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">From Rs {from}</span>
             </p>
           ) : (
-            <p className="mt-1.5 line-clamp-2 hidden max-w-[18rem] text-ellipsis font-montreal text-[10px] leading-[1.45] font-normal tracking-normal text-[#111] uppercase md:block md:text-[11px]">
+            <p className="mt-1.5 line-clamp-2  max-w-[18rem] text-ellipsis font-montreal text-[10px] leading-[1.45] font-normal tracking-normal text-[#111] uppercase md:block md:text-[11px]">
               {shortDescription}
             </p>
           )}
@@ -60,7 +60,7 @@ export default function CollectionCard({ product, listing = false }) {
         <div />
       ) : (
         <div className="mt-3 flex items-center justify-between gap-3 px-1 sm:px-1.5">
-          <AddToCartButton
+          {home ? <Link href={href} className="inline-flex min-h-7 items-center font-montreal text-[12px] tracking-normal text-black underline underline-offset-4">Choose options</Link> : <AddToCartButton
             className="font-montreal text-[12px] tracking-normal text-black"
             item={{
               key: slug,
@@ -69,8 +69,8 @@ export default function CollectionCard({ product, listing = false }) {
               price: basePrice,
               img: image,
             }}
-          />
-            <p className="shrink-0 font-glacial text-[13px] leading-none font-normal whitespace-nowrap text-[#111] md:text-[14px]">
+          />}
+            <p className="shrink-0 font-glacial text-[13px] leading-none font-normal whitespace-nowrap tracking-normal text-[#111] md:text-[14px]">
             LKR {rupees.format(basePrice)}
           </p>
         </div>

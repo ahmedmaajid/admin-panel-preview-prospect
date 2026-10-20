@@ -12,6 +12,13 @@ export async function GET(request) {
       sort: params.get("sort"),
       query: params.get("q"),
       category: params.get("category"),
+      layout: params.get("layout"),
+      cover: params.get("cover"),
+      binding: params.get("binding"),
+      pages: params.get("pages"),
+      colour: params.get("colour"),
+      price: params.get("price"),
+      personal: params.get("personal"),
     });
     return NextResponse.json(data, {
       headers: {

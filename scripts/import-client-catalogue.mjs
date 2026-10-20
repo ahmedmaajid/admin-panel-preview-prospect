@@ -164,7 +164,7 @@ for (let index = 0; index < products.length; index += 1) {
       basePrice: Math.min(hardcoverPrice, softcoverPrice), quoteOnly: Boolean(item.corporate),
       layouts: [{ label: layoutLabel, value: layoutValue, hardcoverPrice, softcoverPrice }],
       coverTypes: ["hardcover", "softcover"], bindings: ["spiral", "hardbound"], spiralColours: ["black", "white"], innerPages,
-      customisation: { coverDesigns: coverIds, allowOwnDesign: Boolean(item.ownDesign || item.corporate), ownDesignPrice: item.ownDesign ? 500 : 0, allowPersonalisation: !item.corporate, personalisationPrice: 500, maxNameLength: 24, placements },
+      customisation: { coverDesigns: coverIds, allowOwnDesign: ["planner", "notebook"].includes(item.type) || Boolean(item.ownDesign || item.corporate), ownDesignPrice: item.ownDesign ? 500 : 0, allowPersonalisation: !item.corporate, personalisationPrice: 500, maxNameLength: 24, placements },
       addOns: selectedAddOns,
       specs: [
         { label: "Made", value: "Made to order in Sri Lanka" },

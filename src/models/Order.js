@@ -19,11 +19,14 @@ const OrderItemSchema = new Schema(
     cover: { name: String, thumbnail: String, priceAdd: Number },
     colour: { name: String, hex: String },
     ownDesignUrl: String,                            // customer's PDF on Cloudinary
+    designFileName: String,
+    note: String,
 
     personalisation: {
       text: String,        // "SHASHI"
       font: String,
       placement: String,
+      foil: String,
       price: Number,
     },
 
@@ -44,11 +47,19 @@ const OrderSchema = new Schema(
       name: { type: String, required: true },
       phone: { type: String, required: true },
       email: String,
+      company: String,
       address: String,                               // required only for delivery (checked in API)
       city: String,
       district: String,
+      postalCode: String,
+      country: String,
       note: String,
     },
+
+    billingAddress: { line1: String, city: String, district: String, postalCode: String, country: String },
+    isGift: { type: Boolean, default: false },
+    giftMessage: String,
+    orderAddOns: [{ name: String, price: Number }],
 
     items: { type: [OrderItemSchema], required: true },
 

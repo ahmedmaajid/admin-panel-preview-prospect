@@ -1,84 +1,19 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
-import CollectionCard from "@/components/home/CollectionCard";
-import { getAllProducts } from "@/lib/products";
-import SelectionLabel from "@/components/ui/SelectionLabel";
+import { getHomeProducts } from "@/lib/home-products";
+import ShopMixProducts from "./ShopMixProducts";
+import HomeProductSkeleton from "./HomeProductSkeleton";
 
-const sorts = [
-  { id: "bestsellers", label: "Best sellers" },
-  { id: "new", label: "New arrivals" },
-  { id: "gifts", label: "Gifts" },
-  { id: "under", label: "Under Rs 3,000" },
-];
-
-function pick(products, sort) {
-  const flagged = {
-    bestsellers: products.filter((p) => p.bestseller || p.isFeatured),
-    new: products.filter((p) => p.isNew),
-    gifts: products.filter(
-      (p) => p.isGift || p.tags?.includes("gift") || p.category === "gift-sets",
-    ),
-    under: products.filter((p) => p.basePrice <= 3000),
-  }[sort];
-  const list = flagged?.length ? flagged : products;
-  return list.slice(0, 12);
-}
-
-function toCard(product) {
-  return {
-    slug: product.slug,
-    name: product.name,
-    shortDescription: product.shortDescription,
-    basePrice: product.basePrice,
-    layout: product.layout,
-    image: product.images?.[0]?.url,
-  };
+async function ShopMixContent() {
+  await connection();
+  let data;
+  try { data = await getHomeProducts(); }
+  catch { return <p className="mt-8 text-sm text-mid">Products are temporarily unavailable. Please try again shortly.</p>; }
+  return <ShopMixProducts groups={data.mix} />;
 }
 
 export default function ShopMix() {
-  const [products, setProducts] = useState([]);
-  const [sort, setSort] = useState("bestsellers");
-  const [shown, setShown] = useState("bestsellers");
-  const [visible, setVisible] = useState(true);
-  const [selectionTick, setSelectionTick] = useState(0);
-  const changeTimer = useRef(null);
-
-  useEffect(() => () => window.clearTimeout(changeTimer.current), []);
-
-  useEffect(() => {
-    let alive = true;
-    getAllProducts().then((list) => {
-      if (alive) setProducts(list);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const choose = (id) => {
-    setSelectionTick((value) => value + 1);
-    if (id === sort) return;
-    window.clearTimeout(changeTimer.current);
-    setSort(id);
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) {
-      setShown(id);
-      setVisible(true);
-      return;
-    }
-    setVisible(false);
-    changeTimer.current = window.setTimeout(() => {
-      setShown(id);
-      setVisible(true);
-    }, 220);
-  };
-
-  const cards = pick(products, shown).map(toCard);
-
   return (
     <section
       aria-labelledby="shop-mix-title"
@@ -102,45 +37,7 @@ export default function ShopMix() {
         </p>
       </div>
 
-      <div
-        className="mt-6 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex flex-nowrap gap-x-6 overflow-x-auto px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] lg:mx-0 lg:mt-8 lg:px-0 [&::-webkit-scrollbar]:hidden"
-        role="group"
-        aria-label="Sort products"
-      >
-        {sorts.map((item) => {
-          const on = item.id === sort;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => choose(item.id)}
-              aria-pressed={on}
-              className={`shrink-0 pb-2 font-glacial text-[14px] font-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${
-                on
-                  ? "text-brand-teal-dark"
-                  : "text-[#8a847a] hover:text-[#111]"
-              }`}
-            >
-              <SelectionLabel active={on} replayKey={selectionTick}>{item.label}</SelectionLabel>
-            </button>
-          );
-        })}
-      </div>
-
-      <ul
-        className={`mt-10 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 transition-opacity duration-500 ease-smooth motion-reduce:transition-none md:grid md:grid-cols-4 md:overflow-visible ${
-          visible ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {cards.map((product) => (
-          <li
-            key={product.slug}
-            className="w-[72%] shrink-0 snap-start sm:w-[40%] md:w-auto"
-          >
-            <CollectionCard product={product} />
-          </li>
-        ))}
-      </ul>
+      <Suspense fallback={<HomeProductSkeleton grid />}><ShopMixContent /></Suspense>
 
       <Link
         href="/shop"

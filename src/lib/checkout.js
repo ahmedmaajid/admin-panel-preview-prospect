@@ -26,11 +26,14 @@ export function readJson(store, key, fallback) {
 
 export function productFor(item) {
   const key = String(item?.key || "");
-  return (
+  const catalogueProduct = (
     products
       .filter((product) => key === product.slug || key.startsWith(`${product.slug}|`) || key.startsWith(`${product.slug}-`))
       .sort((a, b) => b.slug.length - a.slug.length)[0] || null
   );
+  if (catalogueProduct) return catalogueProduct;
+  const snapshot = item?.checkoutProduct;
+  return snapshot?.slug && snapshot.slug === item?.config?.sku ? snapshot : null;
 }
 
 export function isPersonalised(item) {
@@ -69,12 +72,13 @@ export function personalLine(item) {
 }
 
 export function itemAddons(item) {
+  const productAddons = productFor(item)?.addons || [];
   const names = item?.config?.addons;
   const named = Array.isArray(names) ? names : [];
   const extra = item?.lineAddons || [];
   return [
-    ...named.map((name) => ({ name, price: ADD_ONS.find((row) => row.name === name)?.price || 0, source: "item" })),
-    ...extra.map((row) => ({ name: row.name, price: ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0, source: "line" })),
+    ...named.map((name) => ({ name, price: productAddons.find((row) => row.name === name)?.price ?? ADD_ONS.find((row) => row.name === name)?.price ?? 0, source: "item" })),
+    ...extra.map((row) => ({ name: row.name, price: productAddons.find((add) => add.slug === row.slug || add.name === row.name)?.price ?? ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price ?? 0, source: "line" })),
   ];
 }
 

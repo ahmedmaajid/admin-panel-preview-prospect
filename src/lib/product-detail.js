@@ -93,6 +93,8 @@ function serializeProduct(product) {
     isFeatured: Boolean(product.isFeatured),
     isNew: Boolean(product.isNewArrival),
     personal: Boolean(product.customisation?.allowPersonalisation || product.customisation?.allowOwnDesign),
+    allowOwnDesign: Boolean(product.customisation?.allowOwnDesign),
+    ownDesignPrice: Number(product.customisation?.ownDesignPrice) || 0,
     preview: {
       coverImage: covers[0]?.image || image,
       nameArea: { x: 50, y: 78, w: 62, align: "middle" },

@@ -71,6 +71,19 @@
   }
 }
 
+@keyframes order-check-pop {
+  from { opacity: 0; transform: scale(.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes order-check-ring {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes order-check-mark {
+  to { stroke-dashoffset: 0; }
+}
+
 /* ===== Brand tokens =====
    Every value here becomes a Tailwind class, e.g. bg-bg, text-ink, text-foil-dark,
    px-pad, font-sans. Values match the Colour Press concept home page. */
@@ -588,4 +601,13 @@ html.story-nav-hidden header {
 /* Glacial has no Medium; a faint stroke on Regular gives labels/CTAs a medium feel without the harsh Bold */
 @utility glacial-medium {
   -webkit-text-stroke: 0.25px currentColor;
+}
+
+.receipt-paper::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -8px;
+  height: 8px;
+  background: linear-gradient(135deg, white 25%, transparent 25%) -8px 0 / 16px 16px,
+    linear-gradient(225deg, white 25%, transparent 25%) -8px 0 / 16px 16px;
 }

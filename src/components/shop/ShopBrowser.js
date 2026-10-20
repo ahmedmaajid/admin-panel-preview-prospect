@@ -6,21 +6,6 @@ import Link from "next/link";
 import CollectionCard from "@/components/home/CollectionCard";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 
-function buildPriceBands(products) {
-  const prices = products.map((product) => product.basePrice).filter(Number.isFinite);
-  if (!prices.length) return [];
-  const min = Math.min(...prices);
-  const step = (Math.max(...prices) - min) / 3;
-  const low = Math.round((min + step) / 100) * 100;
-  const high = Math.round((min + step * 2) / 100) * 100;
-  const format = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 });
-  return [
-    { id: `under-${low}`, label: `Under Rs ${format.format(low)}`, match: (price) => price < low },
-    { id: `${low}-${high}`, label: `Rs ${format.format(low)} to ${format.format(high)}`, match: (price) => price >= low && price <= high },
-    { id: `above-${high}`, label: `Above Rs ${format.format(high)}`, match: (price) => price > high },
-  ].filter((band) => prices.some(band.match));
-}
-
 const SORTS = [
   { id: "bestsellers", label: "Best sellers" },
   { id: "new", label: "New arrivals" },
@@ -34,28 +19,26 @@ function countFilters(params) {
   return ["category", "layout", "cover", "binding", "pages", "colour", "price"].reduce((sum, key) => sum + list(params, key).length, 0) + (params.get("personal") === "1" ? 1 : 0);
 }
 
-export default function ShopBrowser({ products, categories, initialCategory = null }) {
+export default function ShopBrowser({ initialData, initialCategory = null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const categories = initialData.categories;
+  const facets = initialData.facets;
+  const [items, setItems] = useState(initialData.products);
+  const [pagination, setPagination] = useState(initialData.pagination);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
+  const moreRequest = useRef(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({});
   const [openedGroup, setOpenedGroup] = useState("category");
   const queryKey = params.toString();
-  const filterKey = `${pathname}?${queryKey}`;
-  const [seen, setSeen] = useState(filterKey);
-  const [shown, setShown] = useState(12);
-  if (seen !== filterKey) {
-    setSeen(filterKey);
-    setShown(12);
-  }
   const compact = params.get("view") === "single";
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef(null);
   const panelRef = useRef(null);
 
-  const priceBands = useMemo(() => buildPriceBands(products), [products]);
-  const groups = useMemo(() => buildGroups(products, categories, priceBands), [products, categories, priceBands]);
   const filterParams = useMemo(() => {
     const current = new URLSearchParams(queryKey);
     if (initialCategory) {
@@ -63,15 +46,48 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
     }
     return current;
   }, [initialCategory, queryKey]);
+  const groups = [
+    { id: "category", label: "Category", options: facets.categories },
+    { id: "layout", label: "Layout", options: facets.layout },
+    { id: "cover", label: "Cover type", options: facets.cover },
+    { id: "binding", label: "Binding", options: facets.binding },
+    { id: "pages", label: "Inside pages", options: facets.pages },
+    { id: "colour", label: "Cover colour", options: facets.colour },
+    { id: "price", label: "Price", options: facets.price },
+    ...(facets.personal ? [{ id: "personal", label: "Personalisable", options: [{ id: "yes", label: "Personalisable" }] }] : []),
+  ].filter((group) => group.options.length);
   const activeCount = countFilters(filterParams);
   const sort = filterParams.get("sort") || "bestsellers";
   const searchTerm = (filterParams.get("q") || "").trim();
 
-  const visible = useMemo(() => {
-    const filtered = products.filter((product) => matches(product, filterParams, priceBands));
-    const ranked = [...filtered].sort((a, b) => compare(a, b, sort));
-    return ranked;
-  }, [products, filterParams, priceBands, sort]);
+  const visible = items;
+
+  useEffect(() => () => moreRequest.current?.abort(), []);
+
+  const loadMore = async () => {
+    if (loadingMore || !pagination.hasMore) return;
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    setLoadingMore(true);
+    setMoreError("");
+    const query = new URLSearchParams(filterParams);
+    query.set("page", String(pagination.page + 1));
+    query.set("limit", "20");
+    try {
+      const response = await fetch(`/api/products?${query}`, { signal: controller.signal });
+      if (!response.ok) throw new Error("Request failed");
+      const data = await response.json();
+      setItems((current) => [...current, ...data.products]);
+      setPagination(data.pagination);
+    } catch (error) {
+      if (error.name !== "AbortError") setMoreError("Could not load more products. Please try again.");
+    } finally {
+      if (moreRequest.current === controller) {
+        moreRequest.current = null;
+        setLoadingMore(false);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!sortOpen) return undefined;
@@ -321,17 +337,18 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
       ) : (
         <>
           <ul aria-label="Products" className={`grid w-full min-w-0 gap-1 ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
-            {visible.slice(0, shown).map((product) => (
+            {visible.map((product) => (
               <li key={product.slug} className="min-w-0">
                 <CollectionCard product={product} listing />
               </li>
             ))}
           </ul>
-          {shown < visible.length && (
-            <div className="flex justify-center py-12">
-              <button type="button" onClick={() => setShown((count) => count + 12)} className="h-8 rounded-full border border-[#111] px-5 text-[13px] font-normal transition-colors hover:bg-ink/5">
-                Load more
+          {(pagination.hasMore || moreError) && (
+            <div className="flex flex-col items-center gap-3 py-12">
+              <button type="button" onClick={loadMore} disabled={loadingMore} className="h-8 rounded-full border border-[#111] px-5 text-[13px] font-normal transition-colors hover:bg-ink/5 disabled:cursor-wait disabled:opacity-50">
+                {loadingMore ? "Loading…" : "Load more"}
               </button>
+              {moreError && <p role="alert" className="text-[13px] text-mid">{moreError}</p>}
             </div>
           )}
         </>
@@ -425,69 +442,6 @@ export default function ShopBrowser({ products, categories, initialCategory = nu
       </aside>
     </div>
   );
-}
-
-function buildGroups(products, categories, priceBands) {
-  const present = (pick) => {
-    const map = new Map();
-    products.forEach((product) => {
-      pick(product).forEach((option) => {
-        if (option?.id) map.set(option.id, option);
-      });
-    });
-    return [...map.values()];
-  };
-  const groups = [
-    { id: "category", label: "Category", options: categories },
-    { id: "layout", label: "Layout", options: present((product) => [{ id: product.layout, label: product.layoutLabel }]) },
-    { id: "cover", label: "Cover type", options: present((product) => product.covers) },
-    { id: "binding", label: "Binding", options: present((product) => product.bindings) },
-    { id: "pages", label: "Inside pages", options: present((product) => product.pages) },
-    { id: "colour", label: "Cover colour", options: present((product) => product.colours) },
-    {
-      id: "price",
-      label: "Price",
-      options: priceBands,
-    },
-  ];
-  if (products.some((product) => product.personal)) {
-    groups.push({ id: "personal", label: "Personalisable", options: [{ id: "yes", label: "Personalisable" }] });
-  }
-  return groups.filter((group) => group.options.length);
-}
-
-function matches(product, params, priceBands) {
-  const has = (key, value) => {
-    const chosen = list(params, key);
-    return !chosen.length || chosen.includes(value);
-  };
-  const covers = list(params, "cover");
-  const bindings = list(params, "binding");
-  const pages = list(params, "pages");
-  const colours = list(params, "colour");
-  const prices = list(params, "price");
-  const categories = list(params, "category");
-  const terms = (params.get("q") || "").toLowerCase().replace(/-/g, " ").trim().split(/\s+/).filter(Boolean);
-  const searchText = [product.name, product.category, product.categoryLabel, ...(product.categoryIds || []), product.layout, product.layoutLabel, product.shortDescription, product.description]
-    .filter(Boolean).join(" ").replace(/-/g, " ").toLowerCase();
-  return (
-    terms.every((term) => searchText.includes(term)) &&
-    (!categories.length || categories.some((id) => (product.categoryIds || [product.category]).includes(id))) &&
-    has("layout", product.layout) &&
-    (!covers.length || covers.some((id) => product.covers.some((item) => item.id === id))) &&
-    (!bindings.length || bindings.some((id) => product.bindings.some((item) => item.id === id))) &&
-    (!pages.length || pages.some((id) => product.pages.some((item) => item.id === id))) &&
-    (!colours.length || colours.some((id) => product.colours.some((item) => item.id === id))) &&
-    (!prices.length || prices.some((id) => priceBands.find((band) => band.id === id)?.match(product.basePrice))) &&
-    (params.get("personal") === "1" ? product.personal : true)
-  );
-}
-
-function compare(a, b, sort) {
-  if (sort === "price-asc") return a.basePrice - b.basePrice;
-  if (sort === "price-desc") return b.basePrice - a.basePrice;
-  if (sort === "new") return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
-  return Number(b.bestseller) - Number(a.bestseller);
 }
 
 function FilterIcon() {

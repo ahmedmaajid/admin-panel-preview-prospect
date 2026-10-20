@@ -3,6 +3,7 @@ import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
 import { parseCategoryInput } from "@/lib/category-input";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
+import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const validId = (id) => /^[a-f0-9]{24}$/i.test(id);
@@ -21,6 +22,7 @@ export async function PATCH(request, context) {
     if (parsed.error) return json({ message: parsed.error }, 400);
     const category = await Category.findByIdAndUpdate(id, { $set: parsed.data }, { new: true, runValidators: true }).lean();
     if (!category) return json({ message: "Category not found." }, 404);
+    await invalidateStorefrontProducts();
     return json({ category });
   } catch (error) {
     if (error.code === 11000) return json({ message: "That category slug is already in use." }, 409);
@@ -38,6 +40,7 @@ export async function DELETE(request, context) {
     if (await Product.exists({ category: id })) return json({ message: "This category is used by products. Reassign them or hide the category instead." }, 409);
     const category = await Category.findByIdAndDelete(id);
     if (!category) return json({ message: "Category not found." }, 404);
+    await invalidateStorefrontProducts();
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch {
     return json({ message: "Unable to remove this category. Please retry." }, 503);

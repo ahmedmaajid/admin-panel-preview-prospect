@@ -21,9 +21,9 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ShopCategoryPage({ params }) {
+export default async function ShopCategoryPage({ params, searchParams }) {
   const { category } = await params;
   if (Object.hasOwn(CATEGORY_ALIASES, category)) permanentRedirect(PRODUCT_CATEGORIES[CATEGORY_ALIASES[category]].href);
   if (!Object.hasOwn(PRODUCT_CATEGORIES, category)) notFound();
-  return <ShopPage initialCategory={category} />;
+  return <ShopPage initialCategory={category} searchParams={searchParams} />;
 }

@@ -8,6 +8,7 @@ import ProductList from "./ProductList";
 import AddOnManager from "./AddOnManager";
 import CoverDesignManager from "./CoverDesignManager";
 import { adminFetch } from "@/lib/admin-fetch";
+import OrderManager from "./OrderManager";
 
 const statusClasses = { new: "bg-[#eaf4ff] text-[#0071e3]", inproduction: "bg-[#fff5d9] text-[#906300]", ready: "bg-[#e8f7ed] text-[#278242]", pending: "bg-[#fff5d9] text-[#906300]", processing: "bg-[#eaf4ff] text-[#0071e3]", confirmed: "bg-[#e8f7ed] text-[#278242]", shipped: "bg-[#edf5ee] text-[#4d5b4e]", delivered: "bg-[#edf5ee] text-[#4d5b4e]", cancelled: "bg-[#fff0ee] text-[#a0332b]" };
 const initialDashboard = { stats: [{ label: "New orders", value: "12", detail: "4 since yesterday" }, { label: "In production", value: "18", detail: "2 ready to review" }, { label: "Revenue this month", value: "LKR 142,500", detail: "Up 12% from last month" }], orders: [{ id: "CP1048", customer: "Sharon Perera", item: "2027 Weekly Planner", status: "New", total: "LKR 7,500" }, { id: "CP1047", customer: "Ayesha Silva", item: "Hardcover notebook", status: "In production", total: "LKR 4,200" }, { id: "CP1046", customer: "Nimal Fernando", item: "Personalised planner", status: "Ready", total: "LKR 9,800" }], fulfilment: { count: 3, detail: "Three orders are ready to pack and dispatch." } };
@@ -32,7 +33,7 @@ export default function AdminPortal() {
 
       <section className="min-w-0 p-1 md:p-2">
         <header className="flex items-center justify-between rounded-sm bg-white px-4 py-3"><div><p className="mb-1 text-sm text-[#86868b]">Admin</p><h1 className="m-0 text-[22px] font-medium tracking-[-0.04em]">{active}</h1></div><span className="grid size-[26px] place-items-center rounded-full bg-[#1d1d1f] text-sm font-medium text-white md:hidden">CP</span></header>
-        {active === "Overview" ? <Overview dashboard={dashboard} /> : active === "Add Product" ? <AddProduct /> : active === "Category" ? <CategoryManager /> : active === "Cover Designs" ? <CoverDesignManager /> : active === "Product List" ? <ProductList /> : active === "Add-ons" ? <AddOnManager /> : <ComingSoon section={active} />}
+        {active === "Overview" ? <Overview dashboard={dashboard} /> : active === "Orders" ? <OrderManager /> : active === "Add Product" ? <AddProduct /> : active === "Category" ? <CategoryManager /> : active === "Cover Designs" ? <CoverDesignManager /> : active === "Product List" ? <ProductList /> : active === "Add-ons" ? <AddOnManager /> : <ComingSoon section={active} />}
       </section>
     </main>
   );

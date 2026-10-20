@@ -7,6 +7,7 @@ import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
 
 import CustomPreview from "@/components/product/CustomPreview";
+import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (n) => `LKR ${money.format(n)}`;
@@ -37,16 +38,24 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const editing = Boolean(editItem);
   const saved = editItem?.config || {};
   const covers = product.covers ?? [];
-  const colours = product.colours ?? [];
   const bindings = (product.bindings ?? []).filter((item) => item && typeof item === "object");
   const pages = product.pages ?? [];
   const addons = (product.addons ?? []).filter((item) => !editing || item.slug !== "custom-foiling");
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
   const [open, setOpen] = useState(editing);
-  const [ownFile, setOwnFile] = useState(saved.file || "");
+  const [savedFile, setSavedFile] = useState(saved.file || "");
+  const [savedFileUrl, setSavedFileUrl] = useState(saved.ownDesignUrl || "");
+  const ownFile = editing ? savedFile : selection.file || "";
+  const ownFileUrl = editing ? savedFileUrl : selection.ownDesignUrl || "";
+  const changeDesign = (file, url) => {
+    if (editing) { setSavedFile(file); setSavedFileUrl(url); }
+    else onSelect?.({ file, ownDesignUrl: url });
+  };
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [fileUploadError, setFileUploadError] = useState("");
   const coverId = selection.coverId || covers[0]?.id || "";
-  const colourId = selection.colourId ?? colours[0]?.id ?? "";
+  const colourId = selection.colourId ?? "";
   const bindingId =
     bindings.find((item) => item.cover === selection.cover && (item.binding ?? item.id) === selection.binding)?.id ?? bindings[0]?.id ?? "";
   const pageId = selection.innerPage || pages[0]?.id || pages[0]?.value || "";
@@ -61,12 +70,31 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const [step, setStep] = useState(0);
   const [previewLarge, setPreviewLarge] = useState(false);
   const [view, setView] = useState("cover");
+  const uploadOwnFile = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setUploadingFile(true);
+    setFileUploadError("");
+    try {
+      const uploaded = await uploadCustomerDesign(file, product.slug);
+      changeDesign(uploaded.name, uploaded.url);
+    } catch (error) {
+      setFileUploadError(error instanceof Error ? error.message : "The PDF could not be uploaded.");
+    } finally {
+      setUploadingFile(false);
+      input.value = "";
+    }
+  };
   const closing = useRef(false);
   const closeRef = useRef(() => {});
   const panelRef = useRef(null);
 
   const cover = covers.find((item) => item.id === coverId) ?? covers[0];
-  const colour = colours.find((item) => item.id === colourId);
+  const colours = cover?.allowsColour && cover.colours?.length
+    ? cover.colours.map((item, index) => ({ ...item, id: item.id || `${cover.id}-${index}` }))
+    : product.colours ?? [];
+  const colour = colours.find((item) => item.id === colourId) || colours[0];
   const binding = bindings.find((item) => item.id === bindingId) ?? bindings[0];
   const page = pages.find((item) => (item.id ?? item.value) === pageId);
   const font = FONTS.find((item) => item.id === fontId) ?? FONTS[0];
@@ -88,7 +116,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       if (item.slug === "book-ribbon" || item.id === "book-ribbon") return ["ribbon"];
       return [item.slug || item.id];
     });
-  const total = bindingPrice + (foilOn ? FOIL_PRICE : 0) + addonTotal;
+  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : 0) + (foilOn ? FOIL_PRICE : 0) + addonTotal;
 
 
   const write = (patch, mode) => {
@@ -115,7 +143,6 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       cover: urlBinding?.cover,
       binding: urlBinding?.binding ?? urlBinding?.id,
     });
-    if (params.get("file")) setOwnFile(params.get("file"));
     if (pageValue) setPageId(pageValue);
     setName(params.get("name") || "");
     setInitials(params.get("initials") || "");
@@ -191,11 +218,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         foil: foilId,
         addons: picked.join(","),
         note: cardNote,
-        file: ownFile,
       },
       "replace",
     );
-  }, [editing, open, cover?.id, colourId, showColour, binding?.id, pageId, name, initials, place, fontId, foilId, picked, cardNote, ownFile]);
+  }, [editing, open, cover?.id, colourId, showColour, binding?.id, pageId, name, initials, place, fontId, foilId, picked, cardNote, ownFile, ownFileUrl]);
 
   const close = () => {
     if (editing) {
@@ -215,6 +241,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const mark = (value) => (value || "").trim().toUpperCase();
 
   const add = () => {
+    if (uploadingFile || (ownFile && !ownFileUrl)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
       ownFile ? `Own design: ${ownFile}` : cover?.name,
@@ -232,7 +259,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     const key = [
       product.slug,
       cover?.id,
-      ownFile,
+      ownFileUrl || ownFile,
       showColour ? colourId : "",
       binding?.id,
       selection.binding === "spiral" ? selection.spiralColour || "black" : "",
@@ -254,9 +281,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       unitPrice: total,
       qty,
       img: previewSrc,
+      checkoutProduct: { ...product, prices: { ...product.prices, [selection.cover || binding?.cover || "hardcover"]: bindingPrice } },
       config: {
         ...saved,
         sku: product.sku,
+        layout: selection.layout || saved.layout,
+        layoutLabel: selection.layoutLabel || saved.layoutLabel,
         coverId,
         coverType: selection.cover || binding?.cover,
         bindingId,
@@ -274,6 +304,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         addons: chosenAddons.map((item) => item.name),
         note: cardNote,
         file: ownFile,
+        ownDesignUrl: ownFileUrl,
         total,
       },
     };
@@ -303,7 +334,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const choice = (on) => `inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-normal text-ink transition-[border-color,background-color] duration-200 ${on ? "border-brand-teal bg-brand-teal/10" : "border-ink/15 bg-white hover:border-ink/40"}`;
   const steps = [
     editing ? { id: "options", label: "Product options" } : null,
-    !isGift ? { id: "design", label: "Own design" } : null,
+    !isGift && product.allowOwnDesign !== false ? { id: "design", label: "Own design" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
     { id: "name", label: "Personalisation" },
     addons.length > 0 ? { id: "addons", label: "Add-ons" } : null,
@@ -416,17 +447,19 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <div className="text-[15px] font-normal text-[#111]">
               {ownFile ? (
                 <p>
-                  {ownFile}{" "}
-                  <button type="button" onClick={() => setOwnFile("")} className="underline">
+                  {ownFile} · uploaded{" "}
+                  <button type="button" onClick={() => changeDesign("", "")} className="underline">
                     Remove
                   </button>
                 </p>
               ) : (
-                <label className="cursor-pointer underline">
-                  Upload your own design
-                  <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(event) => setOwnFile(event.target.files?.[0]?.name ?? "")} />
+                <label className={`block cursor-pointer rounded-sm border border-dashed border-[#ccc7bd] bg-[#faf9f6] p-4 ${uploadingFile ? "pointer-events-none opacity-60" : "hover:border-[#777]"}`}>
+                  <span className="block text-[14px] underline underline-offset-4">{uploadingFile ? "Uploading your PDF…" : "Upload your own design"}</span>
+                  <span className="mt-2 block text-[12px] text-[#777]">Print-ready HD PDF · up to 10 MB{product.ownDesignPrice > 0 ? ` · ${rs(product.ownDesignPrice)} per book` : ""}</span>
+                  <input type="file" accept="application/pdf,.pdf" disabled={uploadingFile} className="sr-only" onChange={uploadOwnFile} />
                 </label>
               )}
+              {fileUploadError && <p role="alert" className="mt-2 text-[13px] text-[#a33]">{fileUploadError}</p>}
             </div>
           )}
 
@@ -545,11 +578,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </button>
             <p className="text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} className="h-10 rounded-full bg-brand-navy px-4 font-glacial text-[13px] font-normal tracking-[-0.015em] text-white transition-opacity hover:opacity-90">
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl)} className="h-10 rounded-full bg-brand-navy px-4 font-glacial text-[13px] font-normal tracking-[-0.015em] text-white transition-opacity hover:opacity-90 disabled:opacity-40">
                 {editing ? "Save changes" : name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
               </button>
             ) : (
-              <button type="button" onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-brand-navy px-4 text-[13px] font-normal text-white transition-opacity hover:opacity-90">
+              <button type="button" disabled={uploadingFile} onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-brand-navy px-4 text-[13px] font-normal text-white transition-opacity hover:opacity-90 disabled:opacity-40">
                 Next
               </button>
             )}

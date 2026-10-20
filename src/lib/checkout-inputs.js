@@ -90,11 +90,12 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
   const errors = validateCheckoutForm(form);
   const lines = [];
   if (!Array.isArray(items) || !items.length || items.length > 50) errors.items = "Your bag must contain between 1 and 50 items";
-  const addOnSlug = (row) => ADD_ONS.find((addon) => addon.slug === row?.slug || addon.name === row?.name)?.slug;
+  const addOnSlug = (row, product) => ADD_ONS.find((addon) => addon.slug === row?.slug || addon.name === row?.name)?.slug
+    || product?.addons?.find((addon) => addon.slug === row?.slug || addon.name === row?.name || addon.id === row?.id)?.slug;
   for (const item of Array.isArray(items) ? items : []) {
     const key = typeof item?.key === "string" ? item.key : "";
     const product = products.filter((row) => row.isActive !== false && (key === row.slug || key.startsWith(`${row.slug}|`) || key.startsWith(`${row.slug}-`)))
-      .sort((a, b) => b.slug.length - a.slug.length)[0];
+      .sort((a, b) => b.slug.length - a.slug.length)[0] || item?.checkoutProduct;
     if (!product || !Number.isInteger(item?.qty) || item.qty < 1 || item.qty > 20) {
       errors.items = "Check your bag: each product needs a quantity between 1 and 20";
       continue;
@@ -103,10 +104,10 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     const text = (value) => cleanCheckoutText(value);
     const names = Array.isArray(config.addons) ? config.addons : [];
     const extras = Array.isArray(item.lineAddons) ? item.lineAddons : [];
-    const addOns = [...names.map((name) => addOnSlug({ name })), ...extras.map(addOnSlug)];
+    const addOns = [...names.map((name) => addOnSlug({ name }, product)), ...extras.map((row) => addOnSlug(row, product))];
     if (addOns.some((slug) => !slug)) errors.items = "An item in your bag has an unrecognised add-on";
     const selection = {
-      coverType: text(config.coverType),
+      layout: text(config.layout), coverType: text(config.coverType),
       cover: text(config.cover), colour: text(config.colour), binding: text(config.binding), spiralColour: text(config.spiralColour),
       pages: product.type === "notebook" ? text(config.pages) : "",
     };
@@ -114,13 +115,13 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
       name: text(config.name), initials: text(config.initials), font: text(config.font),
       placement: text(config.place), foil: text(config.foil),
     };
-    if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.note).length > 500) {
+    if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
       errors.items = "An item in your bag has details that are too long";
     }
     lines.push({
       productSlug: product.slug, quantity: item.qty, selection, personalisation,
       addOnSlugs: [...new Set(addOns.filter(Boolean))],
-      designFileName: text(config.file), note: text(config.note),
+      designFileName: text(config.file), designFileUrl: text(config.ownDesignUrl), note: text(config.note),
     });
   }
   const orderSlugs = (Array.isArray(orderAddons) ? orderAddons : []).map(addOnSlug);

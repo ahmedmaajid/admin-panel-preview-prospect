@@ -8,6 +8,7 @@ import { getProductDetailBySlug } from "@/lib/product-detail";
 import CollectionCard from "@/components/home/CollectionCard";
 import { productJsonLd } from "@/lib/jsonLd";
 import { site } from "@/lib/site";
+import { ProductSkeleton } from "@/components/ui/ShopSkeleton";
 
 // Every catalogue product is prerendered at build time. Unknown slugs hit notFound().
 // (dynamicParams can't be set: next.config uses cacheComponents.)
@@ -61,7 +62,7 @@ async function ProductContent({ params }) {
 
   return (
     <>
-      <Suspense>
+      <Suspense fallback={<ProductSkeleton />}>
       <ProductDetail
         breadcrumb={
           <nav aria-label="Breadcrumb">
@@ -106,6 +107,8 @@ async function ProductContent({ params }) {
           preview: product.preview ?? null,
           sku: product.sku ?? product.slug,
           type: product.type,
+          allowOwnDesign: product.allowOwnDesign ?? true,
+          ownDesignPrice: product.ownDesignPrice || 0,
           prices: {
             hardcover: product.layouts[0]?.hardcoverPrice ?? product.basePrice,
             softcover: product.layouts[0]?.softcoverPrice ?? product.basePrice,
@@ -145,7 +148,7 @@ async function ProductContent({ params }) {
 // Every catalogue slug is still prerendered by generateStaticParams.
 export default function ProductPage({ params }) {
   return (
-    <Suspense fallback={<div className="min-h-[80vh]" aria-hidden="true" />}>
+    <Suspense fallback={<ProductSkeleton />}>
       <ProductContent params={params} />
     </Suspense>
   );
