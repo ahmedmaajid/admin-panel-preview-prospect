@@ -2,28 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardList, ShoppingBag, Users, ReceiptText, MessagesSquare, Mail, Gift, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store } from "lucide-react";
 
 const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
 ];
-const products = ["Product List", "Category", "Cover Designs", "Add Product", "Add-ons", "Shopping Cart", "Checkout"];
-const secondary = [
-  { label: "Customers", value: "Customers", icon: Users },
-  { label: "Invoices", value: "Invoices", icon: ReceiptText },
-];
-const communication = [
-  { label: "Chats", value: "Chats", icon: MessagesSquare },
-  { label: "Email", value: "Email", icon: Mail },
-  { label: "Promotion", value: "Promotion", icon: Gift },
-];
+const products = ["Product List", "Category", "Cover Designs", "Add Product", "Add-ons"];
 const row = "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 motion-reduce:transition-none";
 
 export default function AdminSidebar({ active, onSelect }) {
   const [productsOpen, setProductsOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const productActive = active === "Products" || products.includes(active);
+  const productActive = active === "Products" || active === "Edit Product" || products.includes(active);
 
   function select(value) {
     onSelect(value);
@@ -68,10 +59,7 @@ export default function AdminSidebar({ active, onSelect }) {
               </li>)}
             </ul>}
           </div>
-          {secondary.map(item)}
         </div>
-        <div className="my-3 h-px shrink-0 bg-neutral-200/60" />
-        <div className="grid gap-1">{communication.map(item)}</div>
         <div className="pt-6 md:mt-auto">{item({ label: "Settings", value: "Settings", icon: Settings })}</div>
       </nav>
     </aside>

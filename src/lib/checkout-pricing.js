@@ -1,0 +1,118 @@
+import Product from "@/models/Product";
+import AddOn from "@/models/AddOn";
+import "@/models/Category";
+import "@/models/CoverDesign";
+import "@/models/AddOn";
+import { FULFILMENT } from "@/config/pricing";
+import { CheckoutError, minorUnits } from "./payment-core.js";
+import { customerDesignExists } from "./cloudinary-upload.js";
+
+const fail = (message) => { throw new CheckoutError(message); };
+function designUrl(url, slug, owner) {
+  if (!url) return "";
+  try {
+    const cloud = new URL((process.env.CLOUDINARY_URI || "").replace(/^CLOUDINARY_URL=/, "")).hostname;
+    const asset = new URL(url);
+    const path = `/${cloud}/raw/upload/`;
+    const id = decodeURIComponent(asset.pathname.slice(path.length).replace(/^v\d+\//, ""));
+    if (asset.protocol !== "https:" || asset.host !== "res.cloudinary.com" || !asset.pathname.startsWith(path) ||
+      !id.startsWith(`colourpress/files/customer-designs/${slug}/${owner}/`) || !/\/[^/]+\.pdf$/i.test(id) || asset.search) throw new Error();
+    return asset.toString();
+  } catch { fail("Please upload your cover PDF again in this browser before paying."); }
+}
+export async function priceCheckout(body, owner) {
+  const products = await Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
+    .populate("category", "isActive")
+    .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
+    .populate({ path: "addOns", match: { isActive: true } }).lean();
+  const bySlug = new Map(products.map((product) => [product.slug, product]));
+  const verified = new Set();
+  for (const item of body.items) {
+    if (!item.designFileUrl || verified.has(item.designFileUrl)) continue;
+    const url = designUrl(item.designFileUrl, item.productSlug, owner);
+    if (!await customerDesignExists(url)) fail("Your cover PDF is missing or too large. Please upload it again.");
+    verified.add(url);
+  }
+  // Order-level extras (such as gift wrap) are catalogue add-ons, not tied to
+  // whichever products happen to be in the cart. Validate their current price
+  // and availability from MongoDB just like item-level add-ons.
+  const orderAllowed = new Map((await AddOn.find({
+    slug: { $in: body.orderAddOnSlugs }, isActive: true, showAtCheckout: true,
+  }).lean()).map((addon) => [addon.slug, addon]));
+  const items = body.items.map((item) => {
+    const product = bySlug.get(item.productSlug);
+    if (!product || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
+    const s = item.selection;
+    const custom = product.customisation || {};
+    const layout = product.layouts.find((row) => row.value === s.layout);
+    if (product.layouts.length && !layout) fail(`Choose a valid layout for ${product.name}.`);
+    if (!product.layouts.length && s.layout && s.layout !== "default") fail("Invalid layout.");
+    if (product.coverTypes.length && !product.coverTypes.includes(s.coverType)) fail("Choose a valid cover type.");
+    const binding = ["spiral", "hardbound"].find((value) =>
+      [value, `${s.coverType === "hardcover" ? "Hardcover" : "Softcover"} ${value === "spiral" ? "Spiral bound" : "Hardbound"}`.toLowerCase(),
+        `${s.coverType} ${value === "spiral" ? "spiral bound" : "hard bound"}`].includes(s.binding?.toLowerCase()));
+    if (product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
+    if (binding === "spiral" && !product.spiralColours.includes(s.spiralColour)) fail("Choose an available spiral colour.");
+    if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
+    let unit = minorUnits(layout ? layout[`${s.coverType}Price`] : product.basePrice);
+    const addOns = [];
+    const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
+    const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
+    const chosen = new Set(item.addOnSlugs);
+    const p = item.personalisation;
+    const personalText = [p.name, p.initials].filter(Boolean).join(" ");
+    const foil = p.foil && p.foil !== "None" ? p.foil : "";
+    if (personalText || foil) {
+      if (!custom.allowPersonalisation || personalText.length > (custom.maxNameLength || 20)) fail("This personalisation is not available for the product.");
+      if (!["Montreal", "Clean", "Plain"].includes(p.font) || !["Top", "Bottom", "Right"].includes(p.placement)) fail("Choose a valid font and placement.");
+      const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right" }[p.placement];
+      if (custom.placements?.length && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
+      if (foil && !["Gold", "Silver", "Rose", "Rose gold"].includes(foil)) fail("Choose an available foil colour.");
+      if (foil) chosen.add("custom-foiling");
+    }
+    for (const slug of chosen) {
+      const addon = allowed.get(slug);
+      if (!addon) fail(`An add-on is unavailable for ${product.name}.`);
+      addOns.push(addCharge(addon.name, addon.price));
+    }
+    const personalPrice = personalText ? minorUnits(custom.personalisationPrice || 0) : 0;
+    unit += personalPrice;
+    const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
+    let cover;
+    if (ownDesignUrl) {
+      if (!custom.allowOwnDesign) fail("This product does not accept an uploaded cover.");
+      addOns.push(addCharge("Own cover design", custom.ownDesignPrice));
+      cover = { name: "Customer cover design", thumbnail: "", priceAdd: 0 };
+    } else if (custom.coverDesigns?.length) {
+      const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
+      if (!design) fail("Choose an available cover design.");
+      const charge = addCharge(design.name, design.priceAdd);
+      cover = { name: design.name, thumbnail: design.image?.url || design.thumbnail, priceAdd: charge.price };
+      if (s.colour && (!design.allowsColour || !design.colours.some((colour) => colour.name === s.colour))) fail("Choose an available cover colour.");
+    } else if (s.cover || s.colour) fail("This cover choice is no longer available.");
+    let innerPages;
+    if (product.innerPages.length) {
+      const page = product.innerPages.find((row) => [row.value, row.label].includes(s.pages));
+      if (!page) fail("Choose an available inner page style.");
+      innerPages = { label: page.label, priceAdd: addCharge(page.label, page.priceAdd).price };
+    } else if (s.pages) fail("This page style is unavailable.");
+    return {
+      product: product._id, productCode: product.slug, name: product.name, image: product.images?.[0]?.url || "",
+      layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
+      binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
+      colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
+      note: item.note, personalisation: { text: personalText, font: personalText ? p.font : "", placement: personalText ? p.placement : "", foil, price: personalPrice / 100 },
+      quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
+    };
+  });
+  const orderAddOns = body.orderAddOnSlugs.map((slug) => {
+    const addon = orderAllowed.get(slug);
+    if (!addon || slug !== "gift-wrap") fail("Gift wrap is currently unavailable. Remove it and try again, or contact us for help.");
+    return { name: addon.name, price: minorUnits(addon.price) / 100 };
+  });
+  const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
+  const feeMinor = minorUnits(FULFILMENT[body.fulfilment.method].fee);
+  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0);
+  if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) fail("The order amount is invalid.");
+  return { items, orderAddOns, subtotalMinor, feeMinor, totalMinor };
+}

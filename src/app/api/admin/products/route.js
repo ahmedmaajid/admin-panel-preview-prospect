@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
 import { parseProductInput, ProductInputError } from "@/lib/product-input";
+import { validateProductReferences } from "@/lib/product-references";
 import AddOn from "@/models/AddOn";
 import Category from "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
@@ -26,23 +27,6 @@ async function readJson(request) {
   }
 }
 
-async function allReferencesExist(Model, ids) {
-  if (ids.length === 0) return true;
-  return await Model.countDocuments({ _id: { $in: ids } }) === ids.length;
-}
-
-async function validateReferences(product) {
-  const [categoryExists, coverDesignsExist, addOnsExist] = await Promise.all([
-    Category.exists({ _id: product.category }),
-    allReferencesExist(CoverDesign, product.customisation.coverDesigns),
-    allReferencesExist(AddOn, product.addOns),
-  ]);
-
-  if (!categoryExists) throw new ProductInputError("Select an existing category.");
-  if (!coverDesignsExist) throw new ProductInputError("One or more selected cover designs no longer exist.");
-  if (!addOnsExist) throw new ProductInputError("One or more selected add-ons no longer exist.");
-}
-
 function escapeSearch(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -60,7 +44,7 @@ async function listProducts(request) {
   }
 
   const products = await Product.find(filter)
-    .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings spiralColours layouts isActive isFeatured isNewArrival tags")
+    .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings spiralColours layouts isActive isFeatured isNewArrival tags createdAt")
     .populate("category", "name")
     .sort({ updatedAt: -1 })
     .limit(200)
@@ -86,6 +70,7 @@ async function listProducts(request) {
       isFeatured: Boolean(product.isFeatured),
       isNewArrival: Boolean(product.isNewArrival),
       tags: product.tags || [],
+      createdAt: product.createdAt?.toISOString() || null,
     })),
   });
 }
@@ -100,10 +85,11 @@ export async function GET(request) {
       return await listProducts(request);
     }
 
+    const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
     const [categories, covers, addOns] = await Promise.all([
       Category.find().select("name").sort({ order: 1, name: 1 }).lean(),
-      CoverDesign.find({ isActive: { $ne: false } }).select("name code image thumbnail priceAdd").sort({ order: 1, name: 1 }).lean(),
-      AddOn.find({ isActive: true }).select("name price").sort({ order: 1, name: 1 }).lean(),
+      CoverDesign.find(includeInactive ? {} : { isActive: { $ne: false } }).select("name code image thumbnail priceAdd isActive").sort({ order: 1, name: 1 }).lean(),
+      AddOn.find(includeInactive ? {} : { isActive: true }).select("name price isActive").sort({ order: 1, name: 1 }).lean(),
     ]);
 
     return json({ categories, covers, addOns });
@@ -123,7 +109,7 @@ export async function POST(request) {
     }
 
     const productData = parseProductInput(await readJson(request));
-    await validateReferences(productData);
+    await validateProductReferences(productData);
 
     const product = new Product(productData);
     await product.save();

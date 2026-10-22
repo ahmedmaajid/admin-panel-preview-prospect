@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductDetail from "@/components/product/ProductDetail";
 import ProductAccordions from "@/components/product/ProductAccordions";
-import { getAllProducts, getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
+import { getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
 import { getProductDetailBySlug } from "@/lib/product-detail";
+import { getStorefrontProducts } from "@/lib/storefront-products";
 import CollectionCard from "@/components/home/CollectionCard";
 import { productJsonLd } from "@/lib/jsonLd";
 import { site } from "@/lib/site";
@@ -55,7 +56,7 @@ async function ProductContent({ params }) {
   if (!product) notFound();
 
   const category = PRODUCT_CATEGORIES[product.category];
-  const catalogue = await getAllProducts();
+  const catalogue = (await getStorefrontProducts({ page: 1, limit: 20, sort: "bestsellers" })).products.filter((item) => !item.quoteOnly);
   const same = catalogue.filter((item) => item.slug !== product.slug && item.category === product.category);
   const rest = catalogue.filter((item) => item.slug !== product.slug && item.category !== product.category);
   const related = [...same, ...rest].slice(0, 4);
@@ -126,7 +127,7 @@ async function ProductContent({ params }) {
           <div className="flex gap-3 overflow-x-auto md:grid md:grid-cols-4">
             {related.map((item) => (
               <div key={item.slug} className="w-[72%] shrink-0 md:w-auto">
-                <CollectionCard product={{ ...item, image: item.images?.[0]?.url || "/images/categories/notebooks.webp" }} />
+                <CollectionCard product={item} />
               </div>
             ))}
           </div>

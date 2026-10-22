@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ["escapade-outsmart-unhook.ngrok-free.dev"],
   cacheComponents: true,
   partialPrefetching: false,
   // This folder is the project root (ignores a stray package-lock.json one level up)

@@ -14,7 +14,7 @@ const SORTS = {
 };
 const labelFor = (options, value) => options.find((option) => option.value === value)?.label || value;
 const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
-const values = (value) => [...new Set(String(value || "").split(",").map((item) => item.trim()).filter(Boolean))].slice(0, 20);
+const values = (value) => [...new Set(String(value || "").split(",").map((item) => item.trim()).filter(Boolean))].slice(0, 20).sort();
 
 function publicCategory(category) {
   const id = categoryId(category.slug);
@@ -119,7 +119,7 @@ export async function getStorefrontProducts(options = {}) {
   const filters = { page, limit, sort, query, category: selectedCategories, ...selected };
   const version = await getStorefrontCacheVersion();
   const digest = createHash("sha256").update(JSON.stringify(filters)).digest("hex").slice(0, 24);
-  const cacheKey = `colourpress:storefront:products:v${version}:${digest}`;
+  const cacheKey = `colourpress:storefront:products:s2:v${version}:${digest}`;
   const cached = await getRedisJson(cacheKey);
   if (cached) return { ...cached, cache: "redis" };
 
@@ -134,11 +134,17 @@ export async function getStorefrontProducts(options = {}) {
   const scope = categoryMatch(selectedCategories, categories);
   const facetDigest = createHash("sha256").update(JSON.stringify({ query, selectedCategories })).digest("hex").slice(0, 24);
   const facetKey = `colourpress:storefront:facets:v${version}:${facetDigest}`;
-  let facets = await getRedisJson(facetKey);
-  if (!facets) {
-    facets = await getFacets(baseFilter, scope, categories);
-    await setRedisJson(facetKey, facets, 120);
-  }
+  // On a cache miss, calculate filters alongside the product query.
+  // Price filters alone need those bands before their query can be built.
+  const facetsRequest = (async () => {
+    const cachedFacets = await getRedisJson(facetKey);
+    if (cachedFacets) return cachedFacets;
+    const fresh = await getFacets(baseFilter, scope, categories);
+    await setRedisJson(facetKey, fresh, 3600);
+    return fresh;
+  })();
+  // Attach the rejection handler immediately while other queries are prepared.
+  const facetsResult = facetsRequest.then(value => ({ value }), error => ({ error }));
   const conditions = [];
   if (scope) conditions.push(scope);
   if (selected.layout.length) conditions.push({ "layouts.0.value": { $in: selected.layout } });
@@ -148,7 +154,9 @@ export async function getStorefrontProducts(options = {}) {
   if (selected.colour.length) conditions.push({ _id: { $exists: false } });
   if (selected.personal) conditions.push({ $or: [{ "customisation.allowPersonalisation": true }, { "customisation.allowOwnDesign": true }] });
   if (selected.price.length) {
-    const bands = facets.price.filter((band) => selected.price.includes(band.id));
+    const priceFacets = await facetsResult;
+    if (priceFacets.error) throw priceFacets.error;
+    const bands = priceFacets.value.price.filter((band) => selected.price.includes(band.id));
     conditions.push(bands.length ? { $or: bands.map((band) => {
       const range = {};
       if (band.min !== undefined) range.$gte = band.min;
@@ -159,17 +167,63 @@ export async function getStorefrontProducts(options = {}) {
     }) } : { _id: { $exists: false } });
   }
   const filter = conditions.length ? { ...baseFilter, $and: conditions } : baseFilter;
-  const [rows, total] = await Promise.all([
+  const [rows, total, resolvedFacets] = await Promise.all([
     Product.find(filter)
-      .select("name slug type category shortDescription description images basePrice quoteOnly layouts isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
+      .select("name slug type category shortDescription description basePrice quoteOnly layouts isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
+      .slice("images", 1)
       .sort(SORTS[sort]).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),
+    facetsResult,
   ]);
+  if (resolvedFacets.error) throw resolvedFacets.error;
+  const facets = resolvedFacets.value;
   const result = {
     products: rows.map((product) => productCard(product, categoryById.get(String(product.category)))),
     categories: facets.categories, facets,
     pagination: { page, limit, total, pages: Math.ceil(total / limit), hasMore: page * limit < total },
   };
-  await setRedisJson(cacheKey, result, 120);
+  await setRedisJson(cacheKey, result, 3600);
+  return { ...result, cache: "miss" };
+}
+
+export async function getStorefrontSearchResults(value) {
+  const query = String(value || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (query.length < 2) return { products: [], cache: "empty" };
+
+  const version = await getStorefrontCacheVersion();
+  const digest = createHash("sha256").update(query.toLowerCase()).digest("hex").slice(0, 24);
+  const cacheKey = `colourpress:storefront:search:v${version}:${digest}`;
+  const cached = await getRedisJson(cacheKey);
+  if (cached) return { ...cached, cache: "redis" };
+
+  await connectDB();
+  const categories = await Category.find({ isActive: true }).select("name").lean();
+  const categoryById = new Map(categories.map((category) => [String(category._id), category.name]));
+  const rows = await Product.find(
+    {
+      isActive: true,
+      category: { $in: categories.map((category) => category._id) },
+      "images.0.url": { $exists: true, $ne: "" },
+      $text: { $search: query },
+    },
+    { score: { $meta: "textScore" } },
+  )
+    .select("name slug shortDescription basePrice quoteOnly category images score")
+    .sort({ score: { $meta: "textScore" }, isFeatured: -1, _id: 1 })
+    .limit(6)
+    .lean();
+
+  const result = {
+    products: rows.map((product) => ({
+      id: String(product._id),
+      slug: product.slug,
+      name: product.name,
+      meta: product.shortDescription || categoryById.get(String(product.category)) || "Colour Press",
+      price: Number(product.basePrice) || 0,
+      quoteOnly: Boolean(product.quoteOnly),
+      image: product.images?.[0]?.url || "",
+    })),
+  };
+  await setRedisJson(cacheKey, result, 3600);
   return { ...result, cache: "miss" };
 }

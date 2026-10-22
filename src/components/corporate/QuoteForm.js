@@ -6,7 +6,7 @@ import { btn, wrap } from "./styles";
 
 // Bare field. The row around it draws the lines, so the input stays borderless.
 const input =
-  "block w-full rounded-none border-0 bg-transparent p-0 pt-2 text-[20px] leading-7 text-ink outline-none placeholder:text-ink/25";
+  "block w-full rounded-none border-0 bg-transparent p-0 pt-2 font-montreal text-[20px] leading-7 text-ink outline-none placeholder:text-ink/25";
 const label = "text-[12px] font-medium text-ink";
 
 // Fade up 12px in a 60ms stagger once the section is in view (see data-shown on the section).
@@ -68,12 +68,12 @@ function Row({
   );
 }
 
-// For now the enquiry opens WhatsApp with a prefilled message.
-// Later this will post to the admin panel (enquiries) instead of, or as well as, WhatsApp.
 export default function QuoteForm() {
   const sectionRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [sending, setSending] = useState(false);
   const [bad, setBad] = useState({ name: false, contact: false });
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function QuoteForm() {
     );
   const clear = (k) => bad[k] && setBad((b) => ({ ...b, [k]: false }));
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.currentTarget));
     const next = { name: !d.name?.trim(), contact: !d.contact?.trim() };
@@ -108,28 +108,32 @@ export default function QuoteForm() {
       return;
     }
     setError("");
-    const lines = [
-      "Hello Colour Press, I would like a corporate quote.",
-      `Name: ${d.name}`,
-      d.company && `Company: ${d.company}`,
-      `Contact: ${d.contact}`,
-      products.length && `Product: ${products.join(", ")}`,
-      d.quantity && `Quantity: ${d.quantity}`,
-      d.date && `Needed by: ${d.date}`,
-      d.message && `Message: ${d.message}`,
-    ].filter(Boolean);
-    window.open(
-      `${WHATSAPP_URL}?text=${encodeURIComponent(lines.join("\n"))}`,
-      "_blank",
-      "noopener",
-    );
+    setSuccess(false);
+    setSending(true);
+    const form = e.currentTarget;
+    try {
+      const response = await fetch("/api/corporate-enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...d, products }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Unable to send your enquiry. Please try again.");
+      form.reset();
+      setProducts([]);
+      setSuccess(true);
+    } catch (err) {
+      setError(err.message || "Unable to send your enquiry. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <section
       ref={sectionRef}
       id="quote"
-      className="group scroll-mt-24 font-sans text-ink"
+      className="group scroll-mt-24 font-montreal tracking-normal text-ink"
       aria-labelledby="quote-title"
     >
       <div className={`${wrap} border-t border-ink/15 py-16 lg:py-[120px]`}>
@@ -138,7 +142,7 @@ export default function QuoteForm() {
             <h2
               id="quote-title"
               style={reveal(0).style}
-              className={`${reveal(0).className} text-[30px] leading-[32px] font-normal lg:text-[40px] lg:leading-[44px]`}
+              className={`${reveal(0).className} text-[27px] leading-[30px] font-normal tracking-tight lg:text-[36px] lg:leading-[40px]`}
             >
               {quote.title}
             </h2>
@@ -289,8 +293,8 @@ export default function QuoteForm() {
               style={reveal(10).style}
               className={`${reveal(10).className} flex flex-wrap items-center gap-2 border-t border-ink/15 pt-6 sm:col-span-2`}
             >
-              <button type="submit" className={btn}>
-                Send enquiry
+              <button type="submit" disabled={sending} className={`${btn} disabled:opacity-50`}>
+                {sending ? "Sending…" : "Send enquiry"}
               </button>
               <a
                 href={`${WHATSAPP_URL}?text=${encodeURIComponent(quote.whatsappText)}`}
@@ -306,6 +310,7 @@ export default function QuoteForm() {
                   {error}
                 </p>
               )}
+              {success && <p role="status" className="w-full pt-2 text-[12px] text-green-700">Thank you. Your enquiry has been sent.</p>}
             </div>
           </form>
         </div>

@@ -138,6 +138,7 @@ export default function RootLayout({ children }) {
     // suppressHydrationWarning: inline scripts add classes to <html> before React loads
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${switzer.variable} ${parisienne.variable} ${montreal.variable} ${interTight.variable} ${glacial.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >

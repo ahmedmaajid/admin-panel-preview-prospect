@@ -42,10 +42,6 @@ function DesktopArt() {
       </defs>
 
       <g aria-hidden="true" style={{ ...cap, fontSize: 11 }}>
-        <text x="40" y="52">STATIONERY MADE TO ORDER</text>
-        <text x="40" y="70">WRITTEN IN YOUR NAME</text>
-        <text x="1400" y="52" textAnchor="end">PERSONALISED PLANNERS, JOURNALS</text>
-        <text x="1400" y="70" textAnchor="end">AND NOTEBOOKS, FOILED BY HAND</text>
         <text x="720" y="812" textAnchor="middle">CHOOSE YOUR COVER, LAYOUT AND NAME IN FOIL</text>
       </g>
       <Pill x={40} y={790} w={104} h={30} size={11}>PLANNERS</Pill>
@@ -85,7 +81,6 @@ function MobileArt() {
       </defs>
 
       <g aria-hidden="true">
-        <text x="24" y="36" style={{ ...cap, fontSize: 13 }}>STATIONERY MADE TO ORDER</text>
         <text x="576" y="726" textAnchor="end" style={{ ...cap, fontSize: 12 }}>WRITTEN IN YOUR NAME</text>
         <path stroke={INK} strokeWidth="1.2" d="M560 30h16M568 22v16M24 720h16M32 712v16" />
       </g>
@@ -109,7 +104,7 @@ function MobileArt() {
 
 export default function TypeArt() {
   return (
-    <TypeArtReveal aria-label="Colour Press" className="ta overflow-hidden bg-bg px-[clamp(20px,3vw,48px)] py-[clamp(20px,3vw,48px)]">
+    <TypeArtReveal aria-label="Colour Press" className="ta ta-footer overflow-hidden bg-bg px-[clamp(20px,3vw,48px)] py-[clamp(20px,3vw,48px)]">
       <DesktopArt />
       <MobileArt />
     </TypeArtReveal>

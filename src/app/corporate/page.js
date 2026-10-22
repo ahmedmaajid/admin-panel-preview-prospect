@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function CorporatePage() {
   return (
-    <main id="main" className="font-sans text-[13px] font-normal leading-[1.55] text-ink">
+    <main id="main" className="font-sans text-[13px] font-normal leading-[1.55] tracking-[-0.01em] text-ink">
       <CorporateHero />
       <WhatWeMake />
       <Customise />

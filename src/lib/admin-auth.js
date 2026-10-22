@@ -100,7 +100,7 @@ export function hasSessionSecret() {
 export function createSessionToken(admin) {
   const secret = sessionSecret();
   if (!secret) throw new Error("ADMIN_SESSION_SECRET is not configured.");
-  const payload = Buffer.from(JSON.stringify({ sub: admin.id, username: admin.username, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: admin.id, username: admin.username, version: admin.sessionVersion || 0, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS })).toString("base64url");
   const signature = createHmac("sha256", secret).update(payload).digest("base64url");
   return `${payload}.${signature}`;
 }

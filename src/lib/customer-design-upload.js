@@ -6,6 +6,8 @@ export async function uploadCustomerDesign(file, productSlug) {
   }
   if (!file.size || file.size > MAX_PDF_BYTES) throw new Error("The PDF must be smaller than 10 MB.");
 
+  const session = await fetch("/api/checkout/session", { method: "POST" });
+  if (!session.ok) throw new Error("Uploads are temporarily unavailable. Please try again shortly.");
   const signedResponse = await fetch("/api/uploads/customer-design", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

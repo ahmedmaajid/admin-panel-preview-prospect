@@ -32,14 +32,14 @@ export default function WhatWeMake() {
 
         <div className="order-1 flex flex-col lg:order-2 lg:justify-between">
           <div>
-            <h2 id="make-title" className="text-[13px] font-normal text-ink opacity-60">{makeIntro.title}</h2>
+            <h2 id="make-title" className="font-montreal text-[13px] font-normal tracking-tight text-ink opacity-60">{makeIntro.title}</h2>
             <ul className="mt-6 lg:mt-10">
               {services.map((s, i) => {
                 const on = i === active;
                 return (
                   <li key={s.id}>
                     <button type="button" aria-pressed={on} onClick={() => setActive(i)} onMouseEnter={() => setActive(i)}
-                      className={`relative block py-1 text-left text-[30px] leading-[32px] font-normal text-ink transition-[opacity,padding] duration-500 ease-smooth lg:text-[40px] lg:leading-[44px] ${on ? "pl-10 opacity-100" : "opacity-50 hover:pl-2 hover:opacity-100"}`}>
+                      className={`relative block py-1 text-left font-montreal text-[30px] leading-[32px] font-normal text-ink transition-[opacity,padding] duration-500 ease-smooth lg:text-[40px] lg:leading-[44px] ${on ? "pl-10 opacity-100" : "opacity-50 hover:pl-2 hover:opacity-100"}`}>
                       <span aria-hidden="true" className={`absolute top-1/2 left-0 h-[3px] w-8 -translate-y-1/2 bg-ink transition-[translate,opacity] duration-500 ease-smooth ${on ? "translate-x-0 opacity-100 delay-200" : "-translate-x-3 opacity-0"}`} />
                       {s.name}
                     </button>
@@ -52,7 +52,7 @@ export default function WhatWeMake() {
             {services.map((s, i) => (
               <div key={s.id} aria-hidden={i !== active} className={`[grid-area:1/1] ${fade} ${i === active ? "opacity-100" : "pointer-events-none opacity-0"}`}>
                 <p className="max-w-[368px] text-[16px] leading-[21px] text-ink">{s.text}</p>
-                <a href="#quote" tabIndex={i === active ? 0 : -1} className={`${btn} mt-5`}>{makeIntro.cta}</a>
+                <a href="#quote" tabIndex={i === active ? 0 : -1} className={`${btn} mt-5 font-montreal`}>{makeIntro.cta}</a>
               </div>
             ))}
           </div>

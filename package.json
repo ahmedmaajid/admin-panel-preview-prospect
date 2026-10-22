@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test tests/*.test.mjs",
+    "test:payments:db": "node scripts/test-payment-database.mjs",
     "seed:addons": "node --env-file=.env.local scripts/seed-addons.mjs"
   },
   "dependencies": {

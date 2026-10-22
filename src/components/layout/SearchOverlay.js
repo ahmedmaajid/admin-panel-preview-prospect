@@ -2,62 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { LAYOUTS, FROM_PRICE } from "@/config/pricing";
+import { useEffect, useId, useRef, useState } from "react";
 import { mainNav } from "@/lib/site";
-import { productHrefForLayout } from "@/lib/products";
 
 const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Cover image per layout (transparent webps already in /public)
-const LAYOUT_IMAGES = {
-  notebook: "/images/categories/notebooks.webp",
-  "dated-full": "/images/covers/root-thumb.webp",
-  "dated-half": "/images/covers/hold-thumb.webp",
-  "notebook-planner": "/images/categories/personalised.webp",
-  daily: "/images/covers/aurea-thumb.webp",
-  weekly: "/images/covers/verdure-thumb.webp",
-};
-
-// Small searchable index built from pricing.js and site.js (no invented products)
-const INDEX = [
-  ...LAYOUTS.map((l) => ({
-    key: `layout-${l.value}`,
-    label: l.label,
-    sub: "Hardcover or softcover",
-    price: Math.min(l.hardcover, l.softcover),
-    image: LAYOUT_IMAGES[l.value],
-    href: productHrefForLayout(l.value) ?? `/shop?q=${encodeURIComponent(l.label)}`,
-  })),
-  {
-    key: "cat-personalised",
-    label: "Personalised Stationery",
-    sub: "Monograms, made yours",
-    price: FROM_PRICE,
-    image: "/images/categories/personalised.webp",
-    href: "/shop/personalised-stationery",
-  },
-  {
-    key: "cat-gifts",
-    label: "Gift Sets",
-    sub: "Wrapped, ready to give",
-    price: FROM_PRICE,
-    image: "/images/categories/gift-sets.webp",
-    href: "/shop/gift-sets",
-  },
-  ...mainNav
-    .filter((n) => n.href.startsWith("/shop"))
-    .map((n) => ({ key: `nav-${n.href}`, label: n.menuLabel ?? n.label, href: n.href })),
-];
-
 const COLLECTIONS = mainNav.map((n) => ({ label: n.label, href: n.href }));
-
-const norm = (s) => s.toLowerCase().trim();
 
 export default function SearchOverlay({ open, onClose }) {
   const inputId = useId();
   const inputRef = useRef(null);
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
 
   // Lock scroll, autofocus, close on Escape
   useEffect(() => {
@@ -82,15 +40,33 @@ export default function SearchOverlay({ open, onClose }) {
     };
   }, [open, onClose]);
 
-  const q = norm(query);
+  const q = query.trim();
 
-  // Faded inline completion: first label that starts with what was typed
-  const results = useMemo(() => {
-    const words = q.split(/\s+/).filter(Boolean);
-    const products = INDEX.filter((i) => i.price != null);
-    if (!words.length) return [];
-    return products.filter((i) => words.every((w) => norm(`${i.label} ${i.sub ?? ""}`).includes(w)));
-  }, [q]);
+  useEffect(() => {
+    if (!open || q.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      setSearchError(false);
+      try {
+        const response = await fetch(`/api/products/search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+        setResults(data.products || []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setResults([]);
+          setSearchError(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, q]);
 
   if (!open) return null;
 
@@ -113,7 +89,12 @@ export default function SearchOverlay({ open, onClose }) {
             autoComplete="off"
             spellCheck="false"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setResults([]);
+              setSearching(false);
+              setSearchError(false);
+            }}
             placeholder="Search"
             className="min-w-0 flex-1 bg-transparent font-montreal text-[clamp(30px,5vw,64px)] leading-none font-normal tracking-normal text-[#111] outline-none placeholder:text-[#c9c5be] [&::-webkit-search-cancel-button]:hidden"
           />
@@ -137,6 +118,8 @@ export default function SearchOverlay({ open, onClose }) {
               ))}
             </ul>
           </div>
+        ) : searching ? (
+          <p className="mt-8 text-[15px] font-normal text-[#625f59]">Searching products…</p>
         ) : results.length > 0 ? (
           <div className="mt-6 font-glacial">
             <div className="flex items-center justify-between gap-4">
@@ -150,21 +133,23 @@ export default function SearchOverlay({ open, onClose }) {
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-1 sm:mt-6 sm:gap-2 sm:grid-cols-[repeat(auto-fill,220px)]">
               {results.map((r) => (
-                <li key={r.key} className="min-w-0 bg-[#f2f0eb]">
-                  <Link href={r.href} onClick={onClose} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#111]">
+                <li key={r.id} className="min-w-0 bg-[#f2f0eb]">
+                  <Link href={`/products/${r.slug}`} onClick={onClose} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#111]">
                     <div className="relative aspect-square">
                       <Image src={r.image} alt="" fill sizes="(max-width: 639px) 48vw, 220px" className="object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3" />
                     </div>
                     <div className="flex flex-1 flex-col px-2 pt-2 pb-3 sm:px-4 sm:pb-5">
-                      <p className="line-clamp-2 text-[13px] leading-[1.25] font-normal tracking-[-0.015em] text-[#111] sm:text-[15px]">{r.label}</p>
-                      <p className="mt-1 text-[10px] leading-[1.35] font-normal uppercase text-[#77746e] sm:mt-1.5 sm:text-[12px]">{r.sub}</p>
-                      <p className="mt-auto pt-2 text-right font-glacial text-[11px] leading-[1.4] font-normal tracking-[-0.015em] text-[#393732] sm:pt-3 sm:text-[13px]">From LKR {rupees.format(r.price)}</p>
+                      <p className="line-clamp-2 text-[13px] leading-[1.25] font-normal tracking-[-0.015em] text-[#111] sm:text-[15px]">{r.name}</p>
+                      <p className="mt-1 line-clamp-2 text-[10px] leading-[1.35] font-normal text-[#77746e] sm:mt-1.5 sm:text-[12px]">{r.meta}</p>
+                      <p className="mt-auto pt-2 text-right font-glacial text-[11px] leading-[1.4] font-normal tracking-[-0.015em] text-[#393732] sm:pt-3 sm:text-[13px]">{r.quoteOnly ? "Request a quote" : `From LKR ${rupees.format(r.price)}`}</p>
                     </div>
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
+        ) : searchError ? (
+          <p className="mt-8 text-[15px] font-normal text-[#111]">Search is temporarily unavailable. Please try again.</p>
         ) : (
           <p className="mt-8 text-[15px] font-normal text-[#111]">
             Nothing found yet.{" "}

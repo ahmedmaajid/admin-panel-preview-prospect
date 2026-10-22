@@ -6,38 +6,38 @@ import { productCard } from "@/lib/storefront-products";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
 
+export const HOME_SELECTIONS = ["collection", "bestsellers", "new", "gifts", "under"];
 const newest = { createdAt: -1, _id: -1 };
 const featured = { isFeatured: -1, ...newest };
-const cardFields = { name: 1, slug: 1, type: 1, category: 1, shortDescription: 1, images: { $slice: ["$images", 1] }, basePrice: 1, layouts: { $slice: ["$layouts", 1] }, isFeatured: 1, isNewArrival: 1, createdAt: 1 };
-const group = (filter, sort, limit) => [{ $match: filter }, { $sort: sort }, { $limit: limit }, { $project: cardFields }];
-
-// Both sections share this result within a request. Redis shares it across requests;
-// the storefront version changes whenever products or categories are changed.
-export const getHomeProducts = cache(async () => {
-  const version = await getStorefrontCacheVersion();
-  const key = `colourpress:home:products:s1:v${version}`;
-  const cached = await getRedisJson(key);
-  if (Array.isArray(cached?.collection) && ["bestsellers", "new", "gifts", "under"].every((tab) => Array.isArray(cached?.mix?.[tab]))) return cached;
-
+const versionForRequest = cache(getStorefrontCacheVersion);
+const categoriesForRequest = cache(async () => {
   await connectDB();
-  const categories = await Category.find({ isActive: true }).select("name slug").lean();
+  return Category.find({ isActive: true }).select("name slug").lean();
+});
+
+// Exactly eight products at most, for this selection only. React deduplicates
+// calls within a render; Redis shares results across requests for one hour.
+export const getHomeProducts = cache(async (selection) => {
+  if (!HOME_SELECTIONS.includes(selection)) throw new Error("Unknown homepage selection.");
+  const version = await versionForRequest();
+  const key = `colourpress:home:products:s2:v${version}:${selection}`;
+  const cached = await getRedisJson(key);
+  if (Array.isArray(cached?.products) && cached.products.length <= 8) return { ...cached, cache: "redis" };
+
+  const categories = await categoriesForRequest();
   const categoryMap = new Map(categories.map((category) => [String(category._id), category]));
-  const giftCategories = categories.filter((category) => category.slug === "gift-sets").map((category) => category._id);
-  const [groups] = await Product.aggregate([
-    { $match: { isActive: true, quoteOnly: { $ne: true }, basePrice: { $gt: 0 }, category: { $in: categories.map((category) => category._id) }, "images.0.url": { $exists: true, $ne: "" } } },
-    { $facet: {
-      collection: group({ type: "planner" }, featured, 8),
-      bestsellers: group({}, featured, 12),
-      new: group({ isNewArrival: true }, newest, 12),
-      gifts: group({ $or: [{ type: "gift-set" }, { category: { $in: giftCategories } }, { tags: "gift" }] }, featured, 12),
-      under: group({ basePrice: { $lt: 3000 } }, { basePrice: 1, _id: 1 }, 12),
-    } },
-  ]);
-  const cards = (rows) => rows.map((product) => productCard(product, categoryMap.get(String(product.category))));
-  const result = {
-    collection: cards(groups.collection),
-    mix: { bestsellers: cards(groups.bestsellers), new: cards(groups.new), gifts: cards(groups.gifts), under: cards(groups.under) },
-  };
-  await setRedisJson(key, result, 120);
-  return result;
+  const filter = { isActive: true, quoteOnly: { $ne: true }, basePrice: { $gt: 0 }, category: { $in: categories.map((category) => category._id) }, "images.0.url": { $exists: true, $ne: "" } };
+  if (selection === "collection") filter.type = "planner";
+  if (selection === "new") filter.isNewArrival = true;
+  if (selection === "gifts") filter.$or = [{ type: "gift-set" }, { category: { $in: categories.filter((category) => category.slug === "gift-sets").map((category) => category._id) } }, { tags: "gift" }];
+  if (selection === "under") filter.basePrice = { $gt: 0, $lt: 3000 };
+
+  const rows = await Product.find(filter)
+    .select("name slug type category shortDescription basePrice layouts isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
+    .slice("images", 1)
+    .sort(selection === "new" ? newest : selection === "under" ? { basePrice: 1, _id: 1 } : featured)
+    .limit(8).lean();
+  const result = { products: rows.map((product) => productCard(product, categoryMap.get(String(product.category)))) };
+  await setRedisJson(key, result, 3600);
+  return { ...result, cache: "miss" };
 });

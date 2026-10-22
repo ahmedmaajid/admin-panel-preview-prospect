@@ -8,9 +8,9 @@ import HomeProductSkeleton from "./HomeProductSkeleton";
 async function ShopMixContent() {
   await connection();
   let data;
-  try { data = await getHomeProducts(); }
+  try { data = await getHomeProducts("bestsellers"); }
   catch { return <p className="mt-8 text-sm text-mid">Products are temporarily unavailable. Please try again shortly.</p>; }
-  return <ShopMixProducts groups={data.mix} />;
+  return <ShopMixProducts initialProducts={data.products} />;
 }
 
 export default function ShopMix() {

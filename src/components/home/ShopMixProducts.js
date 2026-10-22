@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import CollectionCard from "./CollectionCard";
+import HomeProductSkeleton from "./HomeProductSkeleton";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 
 const sorts = [
@@ -11,77 +12,52 @@ const sorts = [
   { id: "under", label: "Under Rs 3,000" },
 ];
 
-export default function ShopMixProducts({ groups }) {
+export default function ShopMixProducts({ initialProducts }) {
   const [sort, setSort] = useState("bestsellers");
-  const [shown, setShown] = useState("bestsellers");
-  const [visible, setVisible] = useState(true);
+  const [products, setProducts] = useState(initialProducts);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [selectionTick, setSelectionTick] = useState(0);
-  const changeTimer = useRef(null);
+  const selections = useRef(new Map([["bestsellers", initialProducts]]));
+  const controller = useRef(null);
+  useEffect(() => () => controller.current?.abort(), []);
 
-  useEffect(() => () => window.clearTimeout(changeTimer.current), []);
-
-  const choose = (id) => {
+  const choose = async (id, retry = false) => {
     setSelectionTick((value) => value + 1);
-    if (id === sort) return;
-    window.clearTimeout(changeTimer.current);
+    if (id === sort && !retry) return;
+    controller.current?.abort();
     setSort(id);
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) {
-      setShown(id);
-      setVisible(true);
-      return;
+    setError("");
+    const cached = selections.current.get(id);
+    if (cached) { setProducts(cached); setLoading(false); return; }
+    const request = new AbortController();
+    controller.current = request;
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/home/products?selection=${encodeURIComponent(id)}`, { signal: request.signal });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.products)) throw new Error("Products are temporarily unavailable.");
+      if (request.signal.aborted) return;
+      selections.current.set(id, data.products);
+      setProducts(data.products);
+    } catch (cause) {
+      if (!request.signal.aborted) setError(cause.message || "Products are temporarily unavailable.");
+    } finally {
+      if (!request.signal.aborted) setLoading(false);
     }
-    setVisible(false);
-    changeTimer.current = window.setTimeout(() => {
-      setShown(id);
-      setVisible(true);
-    }, 220);
   };
 
-  const cards = groups[shown] || [];
-
   return <>
-      <div
-        className="mt-6 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex flex-nowrap gap-x-6 overflow-x-auto px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] lg:mx-0 lg:mt-8 lg:px-0 [&::-webkit-scrollbar]:hidden"
-        role="group"
-        aria-label="Sort products"
-      >
-        {sorts.map((item) => {
-          const on = item.id === sort;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => choose(item.id)}
-              aria-pressed={on}
-              className={`shrink-0 pb-2 font-glacial text-[14px] font-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${
-                on
-                  ? "text-brand-teal-dark"
-                  : "text-[#8a847a] hover:text-[#111]"
-              }`}
-            >
-              <SelectionLabel active={on} replayKey={selectionTick}>{item.label}</SelectionLabel>
-            </button>
-          );
-        })}
-      </div>
-
-      <ul
-        className={`mt-10 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-(--gap) overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [--gap:2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 transition-opacity duration-500 ease-smooth motion-reduce:transition-none md:grid md:grid-cols-4 md:overflow-visible ${
-          visible ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {cards.map((product) => (
-          <li
-            key={product.slug}
-            className="w-[72%] shrink-0 snap-start sm:w-[40%] md:w-auto"
-          >
-            <CollectionCard product={product} home />
-          </li>
-        ))}
-      </ul>
-    {!cards.length && <p className="py-8 text-sm text-mid">No products in this selection yet.</p>}
+    <div className="mt-6 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex flex-nowrap gap-x-6 overflow-x-auto px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] lg:mx-0 lg:mt-8 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sort products">
+      {sorts.map((item) => <button key={item.id} type="button" onClick={() => choose(item.id)} aria-pressed={item.id === sort} className={`inline-flex shrink-0 items-center py-2 font-glacial text-[12px] font-normal uppercase tracking-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${item.id === sort ? "gap-2 text-brand-teal-dark" : "gap-0 text-[#8a847a] hover:text-[#111]"}`}>
+        <span aria-hidden="true" className={`block h-px bg-current transition-[width,opacity] duration-300 motion-reduce:transition-none ${item.id === sort ? "w-4 opacity-100" : "w-0 opacity-0"}`} />
+        <SelectionLabel active={item.id === sort} replayKey={selectionTick}>{item.label}</SelectionLabel>
+      </button>)}
+    </div>
+    <div aria-busy={loading} aria-live="polite">
+      {loading ? <HomeProductSkeleton grid tabs={false} /> : error ? <div className="py-10 text-sm text-mid"><p>{error}</p><button type="button" onClick={() => choose(sort, true)} className="mt-2 underline underline-offset-4">Try again</button></div> : products.length ? <ul className="mt-10 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-[2px] overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+        {products.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] md:w-auto"><CollectionCard product={product} home /></li>)}
+      </ul> : <p className="py-8 text-sm text-mid">No products in this selection yet.</p>}
+    </div>
   </>;
 }

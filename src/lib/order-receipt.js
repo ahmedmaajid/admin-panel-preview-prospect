@@ -1,5 +1,7 @@
 import { site } from "./site.js";
 
+export const receiptReference = (order) => order.orderReference || order.orderId;
+
 export const receiptMoney = (value) => `LKR ${Number(value || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const receiptDate = (value) => {
   const date = new Date(value);
@@ -7,14 +9,14 @@ export const receiptDate = (value) => {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo",
   }).format(date);
 };
-export const receiptPayment = (order) => order?.paymentStatus === "paid" ? "Paid" : order?.paymentStatus === "refunded" ? "Refunded" : "Payment pending";
+export const receiptPayment = (order) => `${order?.paymentMode === "sandbox" ? "Sandbox · " : ""}${order?.paymentStatus === "paid" && order.paymentReceived === true ? "Paid" : order?.paymentReview ? "Payment review required" : ({ paid: "Paid", refunded: "Refunded", failed: "Payment failed", cancelled: "Payment cancelled", authorized: "Authorized — not captured", chargeback: "Payment reversed" })[order?.paymentStatus] || "Payment pending"}`;
 
 export function receiptItemDetails(item) {
   return [item.layout?.label, item.coverType, item.binding, item.spiralColour && `${item.spiralColour} spiral`, item.innerPages?.label, item.cover?.name, item.colour?.name].filter(Boolean).join(" · ");
 }
 
 export function receiptShareText(order) {
-  return [site.name, `Order receipt: ${order.orderId}`, receiptDate(order.placedAt), receiptPayment(order),
+  return [site.name, `Order receipt: ${receiptReference(order)}`, receiptDate(order.placedAt), receiptPayment(order),
     ...order.items.map((item) => `${item.quantity} × ${item.name} — ${receiptMoney(item.lineTotal)}`),
     `Total: ${receiptMoney(order.total)}`, `Questions? ${site.contact.email} | ${site.contact.phone}`,
   ].join("\n");
@@ -29,7 +31,7 @@ export async function createReceiptPdf(order) {
   const width = 499;
   const right = margin + width;
   let y = 44;
-  pdf.setProperties({ title: `Colour Press - ${order.orderId}`, subject: "Order receipt", author: site.name });
+  pdf.setProperties({ title: `Colour Press - ${receiptReference(order)}`, subject: "Order receipt", author: site.name });
 
   const ensureSpace = (height) => {
     if (y + height <= 770) return;
@@ -71,10 +73,10 @@ export async function createReceiptPdf(order) {
   y += 14;
   text("Order receipt", { size: 26 });
   y += 6;
-  text(`${order.orderId}  |  ${receiptDate(order.placedAt)} (Sri Lanka)`, { muted: true });
+  text(`${receiptReference(order)}  |  ${receiptDate(order.placedAt)} (Sri Lanka)`, { muted: true });
   text(receiptPayment(order), { bold: true });
   if (order.paymentStatus !== "paid" && order.paymentStatus !== "refunded") {
-    text("No payment has been collected online. Our team will arrange payment with you.", { muted: true });
+    text("Payment is not confirmed. If your bank shows a charge, contact Colour Press before paying again.", { muted: true });
   }
   rule();
   text("CUSTOMER", { size: 8, bold: true, muted: true });
@@ -112,7 +114,7 @@ export async function createReceiptPdf(order) {
   ensureSpace(65);
   rule();
   text("Thank you for choosing Colour Press.", { bold: true });
-  text(`Keep ${order.orderId} for order enquiries.`, { size: 9, muted: true });
+  text(`Keep ${receiptReference(order)} for order enquiries.`, { size: 9, muted: true });
   text(`${site.contact.email}  |  ${site.contact.phone}`, { size: 9, muted: true });
   const pages = pdf.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
@@ -120,7 +122,7 @@ export async function createReceiptPdf(order) {
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.setTextColor("#888888");
-    pdf.text(`${order.orderId}  /  ${page} of ${pages}`, right, 810, { align: "right" });
+    pdf.text(`${receiptReference(order)}  /  ${page} of ${pages}`, right, 810, { align: "right" });
   }
   return pdf.output("blob");
 }

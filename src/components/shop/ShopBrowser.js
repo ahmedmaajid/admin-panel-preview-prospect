@@ -337,9 +337,9 @@ export default function ShopBrowser({ initialData, initialCategory = null }) {
       ) : (
         <>
           <ul aria-label="Products" className={`grid w-full min-w-0 gap-1 ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
-            {visible.map((product) => (
+            {visible.map((product, index) => (
               <li key={product.slug} className="min-w-0">
-                <CollectionCard product={product} listing />
+                <CollectionCard product={product} listing priority={index < 2} />
               </li>
             ))}
           </ul>

@@ -1,6 +1,6 @@
-export default function HomeProductSkeleton({ grid = false }) {
+export default function HomeProductSkeleton({ grid = false, tabs = grid }) {
   return <div role="status" aria-label="Loading products">
-    {grid && <div aria-hidden="true" className="mt-6 flex gap-6 overflow-hidden lg:mt-8">
+    {tabs && <div aria-hidden="true" className="mt-6 flex gap-6 overflow-hidden lg:mt-8">
       {[84, 88, 36, 100].map((width) => <span key={width} style={{ width }} className="h-5 shrink-0 animate-pulse bg-[#e6e3dc] motion-reduce:animate-none" />)}
     </div>}
     <ul aria-hidden="true" className={`${grid ? "mt-10 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0" : "mt-[clamp(32px,4vw,56px)]"} -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex gap-[2px] overflow-x-hidden px-[calc(var(--spacing-inset)+var(--spacing-fp))]`}>

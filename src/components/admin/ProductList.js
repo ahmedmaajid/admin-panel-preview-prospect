@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -14,7 +14,15 @@ function priceLabel(product) {
   return `From Rs ${money.format(product.basePrice || 0)}`;
 }
 
-export default function ProductList() {
+function addedAt(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo",
+  }).format(date);
+}
+
+export default function ProductList({ onEdit }) {
   const [products, setProducts] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -24,6 +32,21 @@ export default function ProductList() {
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [reload, setReload] = useState(0);
+  const detailsRef = useRef(null);
+
+  function selectProduct(id) {
+    setSelectedId(id);
+    setConfirming(false);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        detailsRef.current?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          block: "start",
+        });
+        detailsRef.current?.focus({ preventScroll: true });
+      });
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +60,7 @@ export default function ProductList() {
       .catch((reason) => {
         if (reason.name !== "AbortError") setError(reason.message || "Unable to load products.");
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [reload]);
 
@@ -80,7 +103,7 @@ export default function ProductList() {
         </label>
       </section>
 
-      {loading ? <p className="rounded-sm bg-white px-3 py-8 text-neutral-500" role="status">Loading products…</p> : null}
+      {loading ? <div className="flex min-h-40 items-center justify-center gap-3 rounded-sm bg-white px-4 py-8 text-neutral-500" role="status" aria-live="polite"><span aria-hidden="true" className="size-4 rounded-full border-2 border-neutral-200 border-t-blue-500 motion-safe:animate-spin" /><p>Getting products…</p></div> : null}
       {!loading && error && !products.length ? (
         <div className="rounded-sm bg-white p-4">
           <p role="alert" className="text-red-700">{error}</p>
@@ -89,13 +112,15 @@ export default function ProductList() {
       ) : null}
       {!loading && !error && visible.length === 0 ? <p className="rounded-sm bg-white px-3 py-8 text-neutral-500">No products match this search.</p> : null}
 
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0">
       {!loading && visible.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-1 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-1">
           {visible.map((product, index) => {
             const open = product.id === selectedId;
             return (
-              <li key={product.id}>
-                <button type="button" onClick={() => { setSelectedId(open ? "" : product.id); setConfirming(false); }} aria-expanded={open} className={`flex w-full items-center gap-3 rounded-sm bg-white p-3 text-left focus-visible:outline-2 focus-visible:outline-blue-500 ${open ? "outline outline-1 outline-blue-500" : ""}`}>
+              <li key={product.id} className="min-w-0">
+                <button type="button" onClick={() => selectProduct(product.id)} aria-pressed={open} aria-controls="product-details" className={`relative flex w-full items-center gap-3 rounded-sm bg-white px-3 pt-3 pb-8 text-left focus-visible:outline-2 focus-visible:outline-blue-500 ${open ? "outline outline-1 outline-blue-500" : ""}`}>
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-sm bg-neutral-100">
                     {product.image ? <Image src={product.image} alt="" width={56} height={56} unoptimized className="size-full object-cover" /> : null}
                   </span>
@@ -104,47 +129,63 @@ export default function ProductList() {
                     <span className="mt-0.5 block truncate text-neutral-500">{product.category || product.type}</span>
                     <span className="mt-1 block text-neutral-700">{priceLabel(product)}</span>
                   </span>
-                  <span aria-hidden="true" className="pr-1 text-[40px] leading-none font-medium text-neutral-200">{index + 1}</span>
+                  <span aria-hidden="true" className="pr-1 text-2xl leading-none font-medium text-neutral-200">{index + 1}</span>
+                  {product.createdAt ? <time dateTime={product.createdAt} className="absolute right-3 bottom-2 text-[11px] leading-4 font-normal text-neutral-500">Added {addedAt(product.createdAt)}</time> : null}
                 </button>
+
               </li>
             );
           })}
         </ul>
       ) : null}
 
-      {selected ? (
-        <section className="grid gap-3 rounded-sm bg-white p-4" aria-live="polite">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="m-0 text-base font-medium text-neutral-950">{selected.name}</h2>
-              <p className="mt-1 text-neutral-500">{selected.slug}</p>
+
+
+      </div>
+      <section ref={detailsRef} id="product-details" tabIndex={-1} aria-label="Product details" className={`min-w-0 scroll-mt-4 rounded-sm outline-none lg:sticky lg:top-4 ${selected ? "border border-dashed border-neutral-200 bg-white" : "border border-dashed border-neutral-300"}`}>
+        {selected ? (
+          <div className="p-4 sm:p-5">
+            <header className="border-b border-neutral-100 pb-5">
+              <p className="mb-2 text-xs text-neutral-500">Product details</p>
+              <h2 className="m-0 text-xl leading-tight font-medium text-neutral-950">{selected.name}</h2>
+              <p className="mt-2 break-all text-xs text-neutral-500">/{selected.slug}</p>
+              <p className="mt-3 text-base font-medium tracking-normal">{priceLabel(selected)}</p>
+            </header>
+            <div className="grid gap-4 py-5 sm:grid-cols-[120px_minmax(0,1fr)]">
+              {selected.image ? <Image src={selected.image} alt={selected.name} width={160} height={184} unoptimized className="h-40 w-32 rounded-sm object-cover sm:w-full" /> : null}
+              <div>
+                <h3 className="text-xs font-normal text-neutral-500">Overview</h3>
+                <p className="mt-2 leading-relaxed">{selected.shortDescription || "No short description added."}</p>
+                {selected.description && selected.description !== selected.shortDescription ? <details className="mt-3"><summary className="cursor-pointer text-xs text-neutral-500 underline underline-offset-4">Full description</summary><p className="mt-2 whitespace-pre-line leading-relaxed">{selected.description}</p></details> : null}
+              </div>
             </div>
-            <p className="font-medium">{priceLabel(selected)}</p>
-          </div>
-          {selected.image ? <Image src={selected.image} alt="" width={224} height={160} unoptimized className="h-40 w-full rounded-sm object-cover sm:w-56" /> : null}
-          {selected.shortDescription ? <p>{selected.shortDescription}</p> : null}
-          <dl className="grid gap-1 sm:grid-cols-2">
-            <div><dt className="text-neutral-500">Type</dt><dd>{selected.type}</dd></div>
-            <div><dt className="text-neutral-500">Category</dt><dd>{selected.category || "None"}</dd></div>
-            <div><dt className="text-neutral-500">Status</dt><dd>{selected.isActive ? "Visible" : "Hidden"}{selected.isNewArrival ? ", new arrival" : ""}{selected.isFeatured ? ", featured" : ""}</dd></div>
-            <div><dt className="text-neutral-500">Covers</dt><dd>{selected.coverTypes.join(", ") || "None"}</dd></div>
-            <div><dt className="text-neutral-500">Bindings</dt><dd>{selected.bindings.join(", ") || "None"}</dd></div>
-            {selected.bindings.includes("spiral") && <div><dt className="text-neutral-500">Spiral colours</dt><dd>{selected.spiralColours?.join(", ") || "None"}</dd></div>}
-            <div><dt className="text-neutral-500">Layouts</dt><dd>{selected.layouts.join(", ") || "None"}</dd></div>
-          </dl>
-          <div className="flex flex-wrap gap-1">
-            <button type="button" className={`${button} bg-blue-600 text-white hover:bg-blue-700`} onClick={() => setNotice("Editing an existing product is not connected yet. You can review it here or delete it.")}>Edit</button>
-            {confirming ? (
-              <>
+            <h3 className="mb-3 border-t border-neutral-100 pt-5 text-xs font-normal text-neutral-500">Catalogue information</h3>
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-4 [&_dt]:text-xs [&_dt]:text-neutral-500 [&_dd]:mt-1 [&_dd]:break-words">
+              <div><dt>Category</dt><dd>{selected.category || "None"}</dd></div>
+              <div><dt>Type</dt><dd>{selected.type.replaceAll("-", " ")}</dd></div>
+              <div><dt>Visibility</dt><dd>{selected.isActive ? "Visible" : "Hidden"}</dd></div>
+              <div><dt>Highlights</dt><dd>{[selected.isNewArrival && "New arrival", selected.isFeatured && "Featured"].filter(Boolean).join(", ") || "None"}</dd></div>
+              {selected.createdAt ? <div className="col-span-2"><dt>Added · Sri Lanka time</dt><dd><time dateTime={selected.createdAt}>{addedAt(selected.createdAt)}</time></dd></div> : null}
+            </dl>
+            <h3 className="mt-5 mb-3 border-t border-neutral-100 pt-5 text-xs font-normal text-neutral-500">Available options</h3>
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-4 [&_dt]:text-xs [&_dt]:text-neutral-500 [&_dd]:mt-1 [&_dd]:break-words">
+              <div><dt>Cover types</dt><dd>{selected.coverTypes.join(", ") || "None"}</dd></div>
+              <div><dt>Bindings</dt><dd>{selected.bindings.join(", ") || "None"}</dd></div>
+              {selected.bindings.includes("spiral") ? <div><dt>Spiral colours</dt><dd>{selected.spiralColours?.join(", ") || "None"}</dd></div> : null}
+              <div><dt>Layouts</dt><dd>{selected.layouts.join(", ") || "None"}</dd></div>
+              {selected.tags?.length ? <div className="col-span-2"><dt>Tags</dt><dd>{selected.tags.join(", ")}</dd></div> : null}
+            </dl>
+            <footer className="mt-5 flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
+              <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} onClick={() => onEdit(selected.id)}>Edit</button>
+              {confirming ? <>
                 <button type="button" className={`${button} bg-red-600 text-white hover:bg-red-700`} disabled={removing} onClick={removeProduct}>{removing ? "Removing…" : "Confirm delete"}</button>
                 <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} disabled={removing} onClick={() => setConfirming(false)}>Cancel</button>
-              </>
-            ) : (
-              <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} onClick={() => setConfirming(true)}>Delete</button>
-            )}
+              </> : <button type="button" className={`${button} text-neutral-500 hover:bg-neutral-100`} onClick={() => setConfirming(true)}>Delete product</button>}
+            </footer>
           </div>
-        </section>
-      ) : null}
+        ) : <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center"><h2 className="text-base font-medium text-neutral-700">Product details</h2><p className="mt-2 max-w-56 text-sm leading-relaxed text-neutral-500">Select a product to review its description, pricing and available options.</p></div>}
+      </section>
+      </div>
 
       <AlertPopup open={Boolean(notice || (error && products.length))} title={error ? "Something went wrong" : notice.includes("not connected") ? "Edit" : "Product removed"} message={error || notice} tone={error ? "error" : "success"} onClose={() => { setError(""); setNotice(""); }} />
     </div>

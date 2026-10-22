@@ -1,16 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import AddToCartButton from "@/components/cart/AddToCartButton";
-import { productHref, productHrefForLayout } from "@/lib/products";
 
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-export default function CollectionCard({ product, listing = false, home = false }) {
-  const { slug, name, shortDescription, basePrice, image, layout } = product;
-  const href = listing || home ? productHref(slug) : productHrefForLayout(layout) ?? productHref(slug);
+export default function CollectionCard({ product, listing = false, home = false, priority = false }) {
+  const { slug, name, shortDescription, basePrice, image } = product;
+  const href = `/products/${encodeURIComponent(slug)}`;
   const from = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
   }).format(basePrice || 0);
@@ -34,6 +33,7 @@ export default function CollectionCard({ product, listing = false, home = false 
             src={image}
             alt={`${name} cover`}
             fill
+            loading={priority ? "eager" : "lazy"}
             sizes="(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"
             className="object-cover"
           />

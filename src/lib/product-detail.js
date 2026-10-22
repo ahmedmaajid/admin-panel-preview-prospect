@@ -8,6 +8,18 @@ import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
 
 const CATEGORY_IDS = { "2027-year-planners": "planners" };
+// Keep legacy product URLs pointed at their current Mongo catalogue records.
+// The old static slugs remain in generated links/bookmarks, but their copied
+// browser-cart data cannot be priced by the live checkout.
+const LEGACY_PRODUCT_SLUGS = {
+  "weekly-planner": "2027-weekly-planner",
+  "daily-planner": "2027-daily-planner",
+  "notebook-planner": "planner-and-notebook",
+  "dated-diary-full-day": "2027-dated-diary-one-day-per-page",
+  "dated-diary-half-day": "2027-dated-diary-two-days-per-page",
+  notebook: "ruled-everyday-notebook",
+  "planner-gift-set": "2027-planner-and-pen-gift-set",
+};
 const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
 
 const bindingName = (cover, binding) => {
@@ -95,6 +107,7 @@ function serializeProduct(product) {
     personal: Boolean(product.customisation?.allowPersonalisation || product.customisation?.allowOwnDesign),
     allowOwnDesign: Boolean(product.customisation?.allowOwnDesign),
     ownDesignPrice: Number(product.customisation?.ownDesignPrice) || 0,
+    personalisationPrice: Number(product.customisation?.personalisationPrice) || 0,
     preview: {
       coverImage: covers[0]?.image || image,
       nameArea: { x: 50, y: 78, w: 62, align: "middle" },
@@ -107,17 +120,24 @@ function serializeProduct(product) {
 }
 
 export async function getProductDetailBySlug(slug) {
-  const staticProduct = await getStaticProductBySlug(slug);
-  if (staticProduct) return staticProduct;
-
+  const legacySlug = LEGACY_PRODUCT_SLUGS[slug];
+  if (!legacySlug) {
+    const staticProduct = await getStaticProductBySlug(slug);
+    if (staticProduct) return staticProduct;
+  }
   // Mongo-backed products are created after the build, so render them at request time.
   await connection();
   await connectDB();
-  const product = await Product.findOne({ slug, isActive: true })
+  const canonicalSlug = legacySlug || slug;
+  const product = await Product.findOne({ slug: canonicalSlug, isActive: true })
     .populate("category", "name slug")
     .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
     .populate("addOns", "name slug price image description")
     .lean();
-  if (!product?.category) return null;
-  return serializeProduct(product);
+  if (product?.category) return serializeProduct(product);
+
+  // Keep unrelated legacy informational pages working, but never serve a stale
+  // static product for a legacy commerce URL whose Mongo product is unavailable.
+  if (LEGACY_PRODUCT_SLUGS[slug]) return null;
+  return getStaticProductBySlug(slug);
 }

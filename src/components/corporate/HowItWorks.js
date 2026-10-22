@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { howIntro, services, steps } from "@/data/corporate";
+import { howIntro, steps } from "@/data/corporate";
 import { h2, wrap } from "./styles";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,15 +22,15 @@ function Intro({ progress, showProgress }) {
   );
 }
 
-function Card({ step, i, className = "", style, stacked }) {
-  const image = services[i]?.image;
+function Card({ step, className = "", style, stacked }) {
+  const image = step.image;
   return (
     <article className={`${stacked ? "absolute inset-0 flex flex-col overflow-hidden bg-bg" : ""} ${className}`} style={style}>
       <div className={`relative overflow-hidden ${stacked ? "min-h-0 flex-1" : "aspect-[4/5]"}`}>
         {image ? <Image src={image} alt="" fill sizes="320px" className="object-cover" /> : <span className="absolute bottom-2 left-2.5 text-[11px] text-ink opacity-60">{step.placeholder}</span>}
       </div>
       <div data-text className="shrink-0 bg-bg pb-1 transition-opacity duration-300 ease-smooth"><p className="mt-3 text-[11px] text-ink opacity-50">{step.num}</p>
-      <h3 className="mt-0.5 text-[18px] leading-[22px] font-medium text-ink">{step.title}</h3>
+      <h3 className="mt-0.5 font-montreal text-[18px] leading-[22px] font-medium text-ink">{step.title}</h3>
       <p className="text-[18px] leading-[22px] text-ink opacity-60">{step.text}</p></div>
     </article>
   );
@@ -54,9 +54,9 @@ function StaticCards({ reduced }) {
 
   return (
     <div ref={listRef} className="grid max-w-[880px] gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {steps.map((s, i) => (
+      {steps.map((s) => (
         <div key={s.num} data-card className={reduced ? "" : "translate-y-4 opacity-0 transition-[opacity,translate] duration-700 ease-smooth"}>
-          <Card step={s} i={i} className="lg:grid-cols-1" />
+          <Card step={s} className="lg:grid-cols-1" />
         </div>
       ))}
     </div>
@@ -123,7 +123,7 @@ export default function HowItWorks() {
             <div className="relative mt-6 h-[54vh] w-full max-w-[340px] lg:mt-0 lg:h-[420px] lg:max-w-[280px]">
               {steps.map((s, i) => (
                 <div key={s.num} ref={(el) => { cardRefs.current[i] = el; }} className="absolute inset-0 origin-top bg-bg will-change-transform" style={{ transform: i ? "translate3d(0,240%,0)" : undefined }}>
-                  <Card step={s} i={i} stacked />
+                  <Card step={s} stacked />
                 </div>
               ))}
             </div>

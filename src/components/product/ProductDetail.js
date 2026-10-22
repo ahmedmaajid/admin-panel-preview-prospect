@@ -225,7 +225,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     layout[`${cover}Price`] ??
     product.prices[cover] ??
     product.prices.hardcover;
-  const price = bindingPrice + (ownDesignUrl ? product.ownDesignPrice || 0 : 0);
+  const chosenCover =
+    coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
+  const selectedPage = pages.find((p) => p.value === innerPage);
+  const price = bindingPrice + (ownDesignUrl ? product.ownDesignPrice || 0 : chosenCover?.price || 0) + (selectedPage?.priceAdd || selectedPage?.price || 0);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
     const delta = nextPrice - price;
@@ -239,8 +242,6 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     );
   };
   const pageLabel = pages.find((p) => p.value === innerPage)?.label;
-  const chosenCover =
-    coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
   const availableColours = chosenCover?.allowsColour
     ? chosenCover.colours?.length
       ? chosenCover.colours.map((item, index) => ({ ...item, id: item.id || `${chosenCover.id}-${index}` }))
@@ -293,6 +294,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       type: product.type,
       allowOwnDesign: product.allowOwnDesign !== false,
       ownDesignPrice: product.ownDesignPrice || 0,
+      personalisationPrice: product.personalisationPrice || 0,
       covers: product.covers || [],
       colours: product.colours || [],
       bindings: product.bindings || [],

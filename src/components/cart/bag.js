@@ -21,16 +21,33 @@ export function addToBag(item) {
 export function buyNow(item) {
   const line = { ...item, qty: item.qty > 0 ? item.qty : 1 };
   sessionStorage.setItem("cp-buy-now", JSON.stringify([line]));
-  window.location.assign("/checkout?buy=1");
+  window.location.href = "/checkout?buy=1";
+}
+
+function readSavedCount() {
+  if (typeof window === "undefined") return 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem("cp-bag") || "[]");
+    return Array.isArray(saved) ? saved.reduce((total, item) => total + (Number.isInteger(item?.qty) && item.qty > 0 ? item.qty : 0), 0) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function BagCount({ className = "" }) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(readSavedCount);
 
   useEffect(() => {
     const onCount = (event) => setCount(event.detail ?? 0);
+    const onStorage = (event) => {
+      if (event.key === "cp-bag") setCount(readSavedCount());
+    };
     window.addEventListener(BAG_COUNT_EVENT, onCount);
-    return () => window.removeEventListener(BAG_COUNT_EVENT, onCount);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(BAG_COUNT_EVENT, onCount);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   return <span className={className}>{count}</span>;

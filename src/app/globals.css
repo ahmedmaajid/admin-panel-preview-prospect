@@ -534,6 +534,17 @@
   .ta-in .ta-rise {
     animation: ta-rise 1.6s cubic-bezier(0.65, 0, 0.35, 1) 1.6s both;
   }
+  .ta-footer.ta-in .ta-write {
+    animation-duration: 1.35s;
+  }
+  .ta-footer.ta-in .ta-draw {
+    animation-duration: 1.5s;
+    animation-delay: 0.35s;
+  }
+  .ta-footer.ta-in .ta-rise {
+    animation-duration: 0.85s;
+    animation-delay: 0.7s;
+  }
 }
 @keyframes ta-write {
   from {

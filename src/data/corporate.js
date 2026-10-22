@@ -72,37 +72,37 @@ export const customise = [
     title: "Cover colour",
     text: "Twelve house shades or your own, matched to your brand.",
     ratio: "348/340",
-    image: "/images/personalise/dot-cover.webp",
+    image: "/images/products/hd/spiral-planners-flatlay-maroon-ivory-navy.webp",
   },
   {
     title: "Logo foiling",
     text: "Gold, silver, copper or blind, pressed by hand.",
     ratio: "348/437",
-    image: "/images/personalise/dot-foil.webp",
+    image: "/images/products/hd/hardbound-planner-green-gold-foil.webp",
   },
   {
     title: "Paper and ruling",
     text: "Plain, lined, dotted or grid on soft, heavy paper.",
     ratio: "348/340",
-    image: "/images/categories/notebooks.webp",
+    image: "/images/products/hd/hardbound-planner-green-flatlay.webp",
   },
   {
     title: "Personal names",
     text: "Each piece made for one person, name on the cover.",
     ratio: "348/437",
-    image: "/images/categories/personalised.webp",
+    image: "/images/products/hd/spiral-planners-ivory-maroon-foil-name.webp",
   },
   {
     title: "Inside pages",
     text: "Your calendar, values or map printed inside.",
     ratio: "348/340",
-    image: "/images/corporate/teams-offices.webp",
+    image: "/images/products/hd/spiral-planner-ivory-monogram.webp",
   },
   {
     title: "Gift packaging",
     text: "Wrapped, boxed and carded, ready to hand over.",
     ratio: "348/437",
-    image: "/images/categories/gift-sets.webp",
+    image: "/images/products/hd/spiral-planners-trio-navy-ivory-maroon.webp",
   },
 ];
 
@@ -116,6 +116,7 @@ export const steps = [
   {
     num: "01",
     title: "Enquire",
+    image: "/images/corporate/how-it-works/enquiry.png",
     text: "Tell us quantity, product and date.",
     placeholder: "Enquiry",
     tone: "#EDE8DF",
@@ -123,6 +124,7 @@ export const steps = [
   {
     num: "02",
     title: "Proof",
+    image: "/images/corporate/how-it-works/proof.png",
     text: "We send a digital proof within two days.",
     placeholder: "Proof",
     tone: "#E4DED3",
@@ -130,6 +132,7 @@ export const steps = [
   {
     num: "03",
     title: "Make",
+    image: "/images/corporate/how-it-works/make.jpg",
     text: "Each piece is printed and bound by hand.",
     placeholder: "Studio",
     tone: "#DCD5C8",
@@ -137,6 +140,7 @@ export const steps = [
   {
     num: "04",
     title: "Deliver",
+    image: "/images/corporate/how-it-works/packaging.jpg",
     text: "Packed, checked and sent to your door.",
     placeholder: "Delivery",
     tone: "#EDE8DF",

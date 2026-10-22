@@ -11,11 +11,11 @@ import HomeProductSkeleton from "./HomeProductSkeleton";
 async function CollectionProducts() {
   await connection();
   let data;
-  try { data = await getHomeProducts(); }
+  try { data = await getHomeProducts("collection"); }
   catch { return <p className="mt-8 text-sm text-mid">Our planners are temporarily unavailable. Please try again shortly.</p>; }
-  if (!data.collection.length) return <p className="mt-8 text-sm text-mid">New planners are on their way. Check back soon.</p>;
+  if (!data.products.length) return <p className="mt-8 text-sm text-mid">New planners are on their way. Check back soon.</p>;
   return <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-[2px] overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    {data.collection.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-6px)/4)]"><CollectionCard product={product} home /></li>)}
+    {data.products.map((product, index) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-6px)/4)]"><CollectionCard product={product} home priority={index < 2} /></li>)}
   </ul>;
 }
 

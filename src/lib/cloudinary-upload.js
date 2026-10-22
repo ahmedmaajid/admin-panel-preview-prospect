@@ -15,6 +15,23 @@ export function createSignedImageUpload(folder) {
   return createSignedUpload(folder, "jpg,jpeg,png,webp");
 }
 
+export async function customerDesignExists(assetUrl) {
+  const configured = cloudinaryConfig();
+  if (!configured) throw new Error("Cloudinary not configured");
+  const asset = new URL(assetUrl);
+  const prefix = `/${configured.cloudName}/raw/upload/`;
+  if (asset.host !== "res.cloudinary.com" || !asset.pathname.startsWith(prefix)) return false;
+  const publicId = decodeURIComponent(asset.pathname.slice(prefix.length).replace(/^v\d+\//, ""));
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(configured.cloudName)}/resources/raw/upload/${encodeURIComponent(publicId)}`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${configured.apiKey}:${configured.apiSecret}`).toString("base64")}` },
+    cache: "no-store", signal: AbortSignal.timeout(5000),
+  });
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error("Upload verification unavailable");
+  const data = await response.json();
+  return data.public_id === publicId && data.resource_type === "raw" && data.bytes > 0 && data.bytes <= 10 * 1024 * 1024;
+}
+
 export function createSignedUpload(folder, allowedFormats, resourceType = "image") {
   if (!["image", "raw"].includes(resourceType)) return null;
   const configured = cloudinaryConfig();
@@ -35,7 +52,7 @@ export function createCustomerDesignDownload(assetUrl) {
     const prefix = `/${configured.cloudName}/raw/upload/`;
     if (!asset.pathname.startsWith(prefix)) return null;
     const publicId = decodeURIComponent(asset.pathname.slice(prefix.length).replace(/^v\d+\//, ""));
-    if (!/^colourpress\/files\/customer-designs\/[a-z0-9]+(?:-[a-z0-9]+)*\/[^/]+\.pdf$/i.test(publicId)) return null;
+    if (!/^colourpress\/files\/customer-designs\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-f0-9]{64}\/)?[^/]+\.pdf$/i.test(publicId)) return null;
 
     const timestamp = Math.floor(Date.now() / 1000);
     const parameters = { attachment: "false", expires_at: String(timestamp + 120), public_id: publicId, timestamp: String(timestamp), type: "upload" };

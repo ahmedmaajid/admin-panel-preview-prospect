@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { calcLineTotal, DELIVERY_AREAS, FULFILMENT } from "@/config/pricing";
@@ -19,12 +20,12 @@ import {
   productFor,
   readJson,
   suggestAddons,
-  validateForm,
   whatsAppHref,
 } from "@/lib/checkout";
 import { site } from "@/lib/site";
 import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
 import CheckoutCustomisation from "./CheckoutCustomisation";
+import { openPayHere } from "@/lib/payhere-browser";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
@@ -83,7 +84,33 @@ function PaymentButton({ children, onClick, disabled, className = "" }) {
   </button>;
 }
 
-function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked }) {
+function MobileOrderBar({ items, summaryRef, onOpen }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const summary = summaryRef.current;
+    if (!summary) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+    });
+    observer.observe(summary);
+    return () => observer.disconnect();
+  }, [summaryRef]);
+
+  if (!visible) return null;
+  return <nav aria-label="Products in your order" className="fixed inset-x-0 top-0 z-40 border-b border-[#E5E5E5] bg-white/95 shadow-[0_3px_12px_#00000008] backdrop-blur-sm md:hidden">
+    <div className="flex gap-3 overflow-x-auto px-4 py-3">
+      {items.map((item, index) => <button key={item.key || index} type="button" onClick={onOpen} aria-label={`View order summary for ${item.title}`} className={`flex shrink-0 items-center gap-3 rounded-lg bg-neutral-50 px-3 py-2 text-left ${items.length > 1 ? "w-[min(80vw,320px)]" : "w-full"}`}>
+        <span className="size-10 shrink-0 overflow-hidden rounded bg-[#E7E1D6]">{item.img && <Image src={item.img} alt="" width={40} height={40} className="size-10 object-cover" />}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{item.title}</span><span className="mt-0.5 block text-[12px] text-[#707070]">Qty {item.qty}{items.length > 1 ? ` · ${index + 1} of ${items.length} products` : ""}</span></span>
+        <span className="shrink-0 whitespace-nowrap text-[13px] tabular-nums tracking-normal">{lkr(calcLineTotal(item))}</span>
+      </button>)}
+    </div>
+  </nav>;
+}
+
+function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
+  const [showAll, setShowAll] = useState(false);
   const totals = orderTotals(items, orderAddons, areaId);
   const area = deliveryChoice(areaId);
   const ideas = suggestAddons(items, orderAddons);
@@ -93,9 +120,9 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
       <p className="mt-1 text-[14px] font-normal text-[#111]">
         {items.reduce((sum, item) => sum + item.qty, 0)} items, made for you.
       </p>
-      <ul className="mt-4 divide-y divide-[#E5E5E5]">
-        {items.map((item, index) => (
-          <li key={item.key || index} className="flex gap-3 py-4">
+      <ul className="mt-4 space-y-2 md:space-y-0 md:divide-y md:divide-[#E5E5E5]">
+        {(showAll ? items : items.slice(0, previewLimit)).map((item, index) => (
+          <li key={item.key || index} className="flex gap-3 rounded-lg bg-neutral-50 px-3 py-4 md:rounded-none md:bg-transparent md:px-0">
             <div className="relative size-14 shrink-0 overflow-hidden bg-[#E7E1D6]">
               {item.img && <Image src={item.img} alt="" width={56} height={56} className="size-14 object-cover" />}
             </div>
@@ -130,6 +157,7 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
           </li>
         ))}
       </ul>
+      {items.length > previewLimit && <button type="button" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)} className="mb-3 mt-2 min-h-8 text-[13px] text-[#626262] underline underline-offset-4">{showAll ? "Show less" : `Show more (${items.length - previewLimit})`}</button>}
       <div className="mt-2 space-y-2 border-t border-[#E5E5E5] pt-4 text-[14px] font-normal text-[#111]">
         <p className="flex justify-between text-[16px] font-medium">
           <span>Subtotal</span>
@@ -211,16 +239,27 @@ function CheckoutForm({ buy, initial, router }) {
   const [items, setItems] = useState(initial.items);
   const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
   const [errors, setErrors] = useState({});
-  const [step, setStep] = useState(1);
-  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [payHereReady, setPayHereReady] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(true);
+  const mobileSummary = useRef(null);
   const [orderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
+  const [previousOrder, setPreviousOrder] = useState(null);
+  const [paymentNotice, setPaymentNotice] = useState("");
+  const recoveryNotice = useRef(null);
   const [editingIndex, setEditingIndex] = useState(null);
   const [editNotice, setEditNotice] = useState("");
   const submissionLock = useRef(false);
   const submissionRequest = useRef(null);
+
+  useEffect(() => {
+    if (previousOrder || paymentNotice) {
+      recoveryNotice.current?.focus({ preventScroll: true });
+      recoveryNotice.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [previousOrder, paymentNotice]);
 
   useEffect(() => {
     sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify(form));
@@ -237,7 +276,7 @@ function CheckoutForm({ buy, initial, router }) {
   };
 
   const saveCustomisation = (nextItem) => {
-    if (submissionLock.current || createdOrderId || editingIndex === null) return;
+    if (submissionLock.current || editingIndex === null) return;
     // Give the edited configuration its own identity so a future add-to-bag
     // action cannot merge the old choices into this updated line.
     const product = productFor(nextItem);
@@ -267,24 +306,15 @@ function CheckoutForm({ buy, initial, router }) {
     field?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const continueToPay = () => {
-    const cleaned = sanitizeCheckoutForm(form);
-    const next = validateForm(cleaned);
-    if (Object.keys(next).length) {
-      goErrors(next);
+  const pay = async (afterOrderId = "") => {
+    if (submissionLock.current) return;
+    if (typeof afterOrderId !== "string") afterOrderId = "";
+    if (!payHereReady || !window.payhere?.startPayment) {
+      setSubmissionMessage("Secure payment is still loading. Please try again in a moment.");
       return;
     }
-    setErrors({});
-    setForm(cleaned);
-    setStep(2);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const pay = async () => {
-    if (submissionLock.current || createdOrderId) return;
     const { payload, errors: next } = buildCheckoutPayload({ items, orderAddons, form });
     if (Object.keys(next).length) {
-      setStep(1);
       goErrors(next);
       return;
     }
@@ -293,19 +323,34 @@ function CheckoutForm({ buy, initial, router }) {
     submissionLock.current = true;
     setSubmitting(true);
     setSubmissionMessage("");
+    setPaymentNotice("");
+    let orderIdForRecovery = "";
+    let popupOpen = false;
     try {
       const body = JSON.stringify(payload);
+      const session = await fetch("/api/checkout/session", { method: "POST" });
+      if (!session.ok) throw new Error("Checkout is temporarily unavailable. Please try again shortly.");
       // Keep the same key when retrying the same order after a network error.
-      if (submissionRequest.current?.body !== body) {
-        submissionRequest.current = { body, key: crypto.randomUUID() };
+      if (afterOrderId) {
+        submissionRequest.current = { body, key: crypto.randomUUID(), afterOrderId };
+        sessionStorage.setItem("cp-checkout-request", JSON.stringify(submissionRequest.current));
+      } else if (submissionRequest.current?.body !== body) {
+        let previous;
+        try { previous = JSON.parse(sessionStorage.getItem("cp-checkout-request") || "null"); } catch { /* No saved retry. */ }
+        submissionRequest.current = previous?.body === body && typeof previous.key === "string" ? previous : { body, key: crypto.randomUUID() };
+        sessionStorage.setItem("cp-checkout-request", JSON.stringify(submissionRequest.current));
       }
       // Your backend receives the validated checkout details at this endpoint.
       const response = await fetch("/api/orders/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": submissionRequest.current.key },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": submissionRequest.current.key, ...(submissionRequest.current.afterOrderId ? { "New-Purchase-After": submissionRequest.current.afterOrderId } : {}) },
         body,
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 409 && data?.code === "PREVIOUS_PURCHASE") {
+        setPreviousOrder(data.previousOrder);
+        return;
+      }
       if (!response.ok) {
         throw new Error(typeof data?.message === "string" ? data.message : "We could not submit your order. Please try again.");
       }
@@ -313,37 +358,65 @@ function CheckoutForm({ buy, initial, router }) {
       if (typeof data?.orderId !== "string" || !data.orderId.trim()) {
         throw new Error("We could not read the order confirmation. Please contact us before trying again.");
       }
-      const selectedArea = deliveryChoice(form.area);
-      const confirmation = {
-        orderId: data.orderId,
-        placedAt: data.placedAt || new Date().toISOString(),
-        status: "pending",
-        paymentStatus: data.paymentStatus || "unpaid",
-        total: data.total,
-        subtotal: data.subtotal,
-        fulfilmentFee: data.fulfilmentFee,
-        items: data.items || [],
-        orderAddons: data.orderAddOns || [],
-        customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email, phone: form.phone },
-        fulfilment: {
-          method: form.area === "pickup" ? "pickup" : "delivery",
-          label: selectedArea?.label || "Delivery",
-          address: form.area === "pickup" ? "" : [form.address, form.city, form.district, form.postal].filter(Boolean).join(", "),
-        },
-        billingAddress: form.billingDifferent ? [form.billAddress, form.billCity, form.billDistrict, form.billPostal].filter(Boolean).join(", ") : "",
-        gift: form.gift,
-        giftMessage: form.gift ? form.giftMessage : "",
-        note: form.showNotes ? form.notes : "",
-        estimate: estimateText(items, form.area),
-        buyNow: buy,
+      orderIdForRecovery = data.orderId;
+      if (data.paymentStartedAt && data.paymentStatus !== "paid") {
+        setPreviousOrder(data);
+        return;
+      }
+      setPreviousOrder(null);
+      if (data.paymentStatus !== "paid") sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
+      setCreatedOrderId(data.orderId);
+      const statusUrl = `/checkout/confirmed?order=${encodeURIComponent(data.orderId)}`;
+      if (data.paymentStartedAt || data.paymentStatus !== "unpaid") {
+        router.replace(statusUrl);
+        return;
+      }
+      if (data.totalMinor !== Math.round(totals.total * 100)) {
+        sessionStorage.setItem(`cp-payment-note:${data.orderId}`, "Your order total has been updated to the latest catalogue price. Review the amount below before paying.");
+        router.replace(`/checkout/payment?order=${encodeURIComponent(data.orderId)}`);
+        return;
+      }
+      const paymentResponse = await fetch("/api/payments/payhere/start", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: data.orderId, acceptedTotalMinor: data.totalMinor, quoteVersion: data.quoteVersion }),
+      });
+      const payment = await paymentResponse.json().catch(() => null);
+      if (paymentResponse.status === 409 && payment?.code === "PAYMENT_ALREADY_STARTED") {
+        router.replace(payment.orderId ? `/checkout/confirmed?order=${encodeURIComponent(payment.orderId)}` : statusUrl);
+        return;
+      }
+      if (!paymentResponse.ok) throw new Error(payment?.message || "Unable to open payment.");
+      if (!["https://sandbox.payhere.lk/pay/checkout", "https://www.payhere.lk/pay/checkout"].includes(payment?.action)) throw new Error("Invalid payment destination.");
+      const finish = (message) => {
+        popupOpen = false;
+        submissionLock.current = false;
+        setSubmitting(false);
+        if (message) try { sessionStorage.setItem(`cp-payment-note:${data.orderId}`, message); } catch { /* Status is still available. */ }
+        router.push(statusUrl);
       };
-      sessionStorage.setItem("cp-order-confirmation", JSON.stringify(confirmation));
-      router.replace(`/checkout/confirmed?order=${encodeURIComponent(data.orderId)}`);
+      popupOpen = true;
+      const dismiss = (message) => {
+        popupOpen = false;
+        submissionLock.current = false;
+        setSubmitting(false);
+        setPaymentNotice(message);
+      };
+      try { openPayHere(payment.fields, {
+        onComplete: () => finish(),
+        onDismiss: () => dismiss("Payment window closed. Your details are saved."),
+        onError: () => dismiss("The payment window could not continue. Your details are saved. Check payment status before retrying."),
+      }); } catch (error) { popupOpen = false; throw error; }
     } catch (error) {
-      setSubmissionMessage(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
+      const message = error instanceof Error ? error.message : "We could not submit your order. Please try again.";
+      if (orderIdForRecovery) {
+        try { sessionStorage.setItem(`cp-payment-error:${orderIdForRecovery}`, message); } catch { /* Status remains accessible without storage. */ }
+        setCreatedOrderId(orderIdForRecovery);
+        setSubmissionMessage(message);
+      } else setSubmissionMessage(message);
     } finally {
-      submissionLock.current = false;
-      setSubmitting(false);
+      if (!popupOpen) {
+        submissionLock.current = false;
+        setSubmitting(false);
+      }
     }
   };
 
@@ -360,10 +433,16 @@ function CheckoutForm({ buy, initial, router }) {
     );
   }
 
-  const payLabel = submitting ? "Saving your order…" : createdOrderId ? "Order placed" : `Place order · ${lkr(totals.total)}`;
+  const payLabel = submitting ? "Preparing secure payment…" : !payHereReady ? "Loading secure payment…" : `Pay ${lkr(totals.total)}`;
+  const checkoutError = submissionMessage || errors.items || errors.orderAddons;
 
   return (
     <main className="min-h-screen bg-white font-montreal text-[#111]">
+      <Script src="https://www.payhere.lk/lib/payhere-2.0.js" strategy="afterInteractive" onReady={() => setPayHereReady(true)} onError={() => setSubmissionMessage("Secure payment could not load. Please refresh and try again.")} />
+      <MobileOrderBar items={items} summaryRef={mobileSummary} onOpen={() => {
+        setSummaryOpen(true);
+        requestAnimationFrame(() => mobileSummary.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
+      }} />
       <header className="flex items-center justify-between border-b border-[#EFEFEF] px-5 py-4 md:px-10">
         <Link href="/" className="text-[18px] font-medium">
           {site.shortName}
@@ -371,7 +450,15 @@ function CheckoutForm({ buy, initial, router }) {
         <p className="text-[11px] font-medium uppercase">Secure checkout</p>
       </header>
 
-      <div className="border-b border-[#EFEFEF] px-5 py-3 md:hidden">
+      {(paymentNotice || previousOrder) && <section ref={recoveryNotice} tabIndex={-1} aria-label="Saved checkout" className="mx-auto my-5 max-w-[680px] rounded-lg border border-[#e5e5e5] bg-[#fafafa] p-5 text-sm outline-none">
+        {previousOrder ? <>
+          <p className="font-medium">You have a previous order for these products.</p>
+          <p className="mt-2 leading-relaxed text-[#626262]">Order {previousOrder.orderReference || previousOrder.orderId}. Resume it to check or retry payment. Starting a new purchase creates a separate order; an earlier payment may still complete and you could be charged for both.</p>
+          <div className="mt-4 flex flex-wrap gap-4"><Link href={`/checkout/payment?order=${encodeURIComponent(previousOrder.orderId)}`} className="underline underline-offset-4">Resume previous order</Link><button type="button" disabled={submitting} onClick={() => pay(previousOrder.orderId)} className="underline underline-offset-4 disabled:opacity-50">Start a new purchase</button><button type="button" onClick={() => setPreviousOrder(null)} className="text-[#626262] underline underline-offset-4">Continue editing</button></div>
+        </> : <><p role="status">{paymentNotice}</p><div className="mt-3 flex gap-4"><Link href={`/checkout/payment?order=${encodeURIComponent(createdOrderId)}`} className="underline underline-offset-4">Check status or retry payment</Link><Link href="/shop" className="underline underline-offset-4">Continue shopping</Link></div></>}
+      </section>}
+
+      <div ref={mobileSummary} className="border-b border-[#EFEFEF] px-5 py-3 md:hidden">
         <button
           type="button"
           className="flex w-full items-center justify-between text-[15px] font-medium"
@@ -388,7 +475,7 @@ function CheckoutForm({ buy, initial, router }) {
               orderAddons={orderAddons}
               areaId={form.area}
               onEdit={setEditingIndex}
-              editingLocked={submitting || !!createdOrderId}
+              editingLocked={submitting}
               onQty={(index, delta) =>
                 persist(items.flatMap((item, i) => (i === index ? (item.qty + delta < 1 ? [] : [{ ...item, qty: item.qty + delta }]) : [item])))
               }
@@ -403,26 +490,21 @@ function CheckoutForm({ buy, initial, router }) {
       <div className="mx-auto grid max-w-[1080px] gap-0 px-5 py-8 md:grid-cols-[minmax(0,520px)_1px_minmax(0,400px)] md:justify-center md:gap-8 md:px-8 md:py-10">
         <section>
           {editNotice && <p role="status" className="mb-4 rounded-sm bg-brand-teal/10 px-3 py-2 text-sm text-brand-teal-dark">{editNotice}</p>}
-          <div className="grid grid-cols-2 text-[14px] font-medium">
-            <p className={`border-b pb-2 ${step === 1 ? "border-[#111]" : "border-[#E5E5E5]"}`}>1 Your details</p>
-            <p className={`border-b pb-2 ${step === 2 ? "border-[#111]" : "border-[#E5E5E5]"}`}>2 Payment</p>
+          <div className="border-b border-[#e9e9e9] pb-4">
+            <p className="text-[12px] text-[#707070]">Secure checkout</p>
+            <h1 className="mt-1 text-[25px] font-medium tracking-tight">Your details</h1>
+            <p className="mt-1 text-[14px] text-[#666]">Enter your details, then pay in PayHere’s secure window.</p>
           </div>
 
-          {(submissionMessage || errors.items || errors.orderAddons) && (
-            <p role={createdOrderId ? "status" : "alert"} className="mt-4 text-[14px] text-[#111]">{submissionMessage || errors.items || errors.orderAddons}</p>
-          )}
-
-          {step === 1 ? (
             <form
               noValidate
               className="mt-6 space-y-3 pb-28 md:pb-0"
               onSubmit={(event) => {
                 event.preventDefault();
-                continueToPay();
+                pay();
               }}
             >
-              <h1 className="text-[20px] font-medium">Your details</h1>
-              <p className="text-[14px] font-normal">Where should we send your order.</p>
+              <p className="text-[14px] font-normal">Where should we send your order?</p>
               <div className="grid grid-cols-2 gap-3">
                 <Field id="firstName" label="First name" value={form.firstName} onChange={set("firstName")} error={errors.firstName} autoComplete="given-name" />
                 <Field id="lastName" label="Last name" value={form.lastName} onChange={set("lastName")} error={errors.lastName} autoComplete="family-name" />
@@ -526,53 +608,32 @@ function CheckoutForm({ buy, initial, router }) {
                 </div>
               )}
 
-              <button type="submit" className="hidden h-12 w-full rounded-full bg-[#111] text-[15px] font-medium text-white md:block">
-                Continue to payment
-              </button>
+              <div className="pt-5">
+                <div className="rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4">
+                  <div className="flex items-center justify-between gap-3"><span className="text-[14px] font-medium">Card payment</span><PaymentMarks /></div>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[#666]">Card number, expiry and security code are entered in PayHere’s secure window. We never receive or store them.</p>
+                </div>
+                <div className="hidden md:block">
+                  {checkoutError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</p>}
+                  <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || !payHereReady} className="mt-4 h-12 w-full">{payLabel}</PaymentButton>
+                </div>
+              </div>
               <a href={whatsAppHref(items, orderAddons, form.area, customer)} className="block text-center text-[14px] underline">
                 Order on WhatsApp instead
               </a>
             </form>
-          ) : (
-            <div className="mt-6 space-y-4 pb-28">
-              <h1 className="text-[20px] font-medium">Payment</h1>
-              <div className="rounded-[8px] border border-[#E5E5E5] p-4 text-[14px] font-normal">
-                <p>
-                  {form.firstName} {form.lastName}
-                </p>
-                <p>{form.phone}</p>
-                <p>{form.email}</p>
-                {!pickup && (
-                  <p className="mt-2">
-                    {form.address}, {form.city}, {form.district} {form.postal}
-                  </p>
-                )}
-                <p className="mt-2">{deliveryChoice(form.area)?.label}</p>
-                <button type="button" className="mt-3 p-.5  bg-mid text-white rounded-full px-6 " onClick={() => setStep(1)}>
-                  Edit
-                </button>
-              </div>
-              <fieldset>
-                <legend className="mb-3 text-[14px] font-normal">Payment</legend>
-                <RadioRow name="pay" checked title="Card payment" detail="Payment is not collected online yet. Colour Press will contact you to arrange payment." onChange={() => {}} />
-              </fieldset>
-              <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="hidden h-12 w-full md:flex">{payLabel}</PaymentButton>
-              <a href={whatsAppHref(items, orderAddons, form.area, customer)} className="block text-center text-[14px] underline">
-                Order on WhatsApp instead
-              </a>
-            </div>
-          )}
         </section>
 
         <div className="hidden bg-[#EFEFEF] md:block" aria-hidden="true" />
 
-        <aside className="hidden h-fit rounded-[12px] border border-[#EFEFEF] bg-[#FAFAFA] p-5 md:block">
+        <aside className="hidden h-fit rounded-[12px] border border-[#EFEFEF] bg-[#FAFAFA] p-5 md:sticky md:top-6 md:block md:self-start">
           <Summary
+            previewLimit={2}
             items={items}
             orderAddons={orderAddons}
             areaId={form.area}
             onEdit={setEditingIndex}
-            editingLocked={submitting || !!createdOrderId}
+            editingLocked={submitting}
             onQty={(index, delta) =>
               persist(items.flatMap((item, i) => (i === index ? (item.qty + delta < 1 ? [] : [{ ...item, qty: item.qty + delta }]) : [item])))
             }
@@ -580,14 +641,12 @@ function CheckoutForm({ buy, initial, router }) {
             onAddSuggest={(row) => setOrderAddons((current) => [...current, { slug: row.slug, name: row.name, price: row.price }])}
             onRemoveAddon={(slug) => setOrderAddons((current) => current.filter((row) => row.slug !== slug))}
           />
-          {step === 2 && (
-            <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="mt-5 h-12 w-full">{payLabel}</PaymentButton>
-          )}
         </aside>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-[#EFEFEF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-        {step === 1 ? <button type="button" onClick={continueToPay} className="h-12 w-full rounded-full bg-[#111] text-[14px] font-medium text-white">Continue to payment</button> : <PaymentButton onClick={pay} disabled={submitting || !!createdOrderId} className="h-12 w-full">{payLabel}</PaymentButton>}
+        {checkoutError && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</div>}
+        <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || !payHereReady} className="h-12 w-full">{payLabel}</PaymentButton>
       </div>
       {editingIndex !== null && items[editingIndex] && productFor(items[editingIndex]) && <CheckoutCustomisation
         key={items[editingIndex].key}

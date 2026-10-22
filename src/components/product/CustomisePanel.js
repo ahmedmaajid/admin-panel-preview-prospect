@@ -108,7 +108,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const bindingPrice = selection.price ?? (binding
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
-  const addonTotal = addons.filter((item) => picked.includes(item.id)).reduce((sum, item) => sum + (item.price || 0), 0);
+  const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
+  const personalisationPrice = name.trim() || initials.trim() ? product.personalisationPrice || 0 : 0;
+  const addonTotal = addons.filter((item) => picked.includes(item.id) && !(foilOn && item.slug === "custom-foiling")).reduce((sum, item) => sum + (item.price || 0), 0);
   const previewAddons = addons
     .filter((item) => picked.includes(item.id))
     .flatMap((item) => {
@@ -116,7 +118,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       if (item.slug === "book-ribbon" || item.id === "book-ribbon") return ["ribbon"];
       return [item.slug || item.id];
     });
-  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : 0) + (foilOn ? FOIL_PRICE : 0) + addonTotal;
+  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
 
   const write = (patch, mode) => {
@@ -319,7 +321,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
 
   const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim().toUpperCase()}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
   const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${cardNote ? `. Card message: ${cardNote}` : ""}`;
-  const extras = (foilOn ? FOIL_PRICE : 0) + addonTotal;
+  const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
   // Share the choices with the product page so its WhatsApp link carries them too
   useEffect(() => {
@@ -409,6 +411,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <div className="min-w-0">
               <p className="text-[14px] font-normal text-[#111]">{product.name}</p>
               <p className="mt-1 text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
+              {personalisationPrice > 0 && <p className="mt-1 text-[12px] text-mid">Name personalisation {rs(personalisationPrice)}{foilOn ? ` + foiling ${rs(foilPrice)}` : ""}</p>}
               <p className="mt-2 text-[11px] leading-[1.35] font-normal text-[#5c5951]">
                 The live preview might not be accurate.{" "}
                 <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="underline">

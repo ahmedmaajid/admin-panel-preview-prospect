@@ -1,0 +1,54 @@
+import { CheckoutError } from "./payment-core.js";
+import { validateCheckoutForm } from "./checkout-inputs.js";
+
+function object(value, keys) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key) => !keys.includes(key))) throw new CheckoutError("Unexpected checkout fields.");
+}
+function text(value, max = 240, required = false, multiline = false) {
+  const controls = multiline ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/;
+  if (typeof value !== "string" || value.length > max || (required && !value.trim()) || controls.test(value)) throw new CheckoutError("Invalid checkout text.");
+}
+function list(value, max = 20) {
+  if (!Array.isArray(value) || value.length > max) throw new CheckoutError("Invalid options.");
+  for (const item of value) text(item, 100, true);
+  if (new Set(value).size !== value.length) throw new CheckoutError("Duplicate options are not allowed.");
+}
+function address(value) {
+  object(value, ["line1", "city", "district", "postalCode", "country"]);
+  for (const key of ["line1", "city", "district", "postalCode", "country"]) text(value[key], 240, true);
+  if (value.country !== "LK" || !/^\d{5}$/.test(value.postalCode)) throw new CheckoutError("Check your Sri Lankan address and postal code.");
+}
+export function validateOrderInput(body) {
+  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs"]);
+  if (body.currency !== "LKR" || body.paymentMethod !== "payhere") throw new CheckoutError("Unsupported payment method or currency.");
+  object(body.customer, ["firstName", "lastName", "email", "phone", "company"]);
+  for (const key of ["firstName", "lastName", "email", "phone", "company"]) text(body.customer[key], key === "email" ? 254 : 120, key !== "company");
+  object(body.fulfilment, ["method", "areaId", "address"]);
+  if (!["pickup", "delivery"].includes(body.fulfilment.method) || body.fulfilment.areaId !== body.fulfilment.method) throw new CheckoutError("Choose a valid delivery method.");
+  if (body.fulfilment.method === "delivery") address(body.fulfilment.address);
+  else if (body.fulfilment.address !== null) throw new CheckoutError("Unexpected pickup address.");
+  if (body.billingAddress !== null) address(body.billingAddress);
+  object(body.gift, ["isGift", "message"]);
+  if (typeof body.gift.isGift !== "boolean") throw new CheckoutError("Invalid gift option.");
+  text(body.gift.message, 180, false, true); text(body.note, 500, false, true);
+  list(body.orderAddOnSlugs);
+  const errors = validateCheckoutForm({
+    ...body.customer, showCompany: true, area: body.fulfilment.method,
+    address: body.fulfilment.address?.line1, city: body.fulfilment.address?.city,
+    district: body.fulfilment.address?.district, postal: body.fulfilment.address?.postalCode,
+  });
+  if (Object.keys(errors).length) throw new CheckoutError(Object.values(errors)[0]);
+  if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) throw new CheckoutError("Your bag must contain 1 to 50 items.");
+  for (const item of body.items) {
+    object(item, ["productSlug", "quantity", "selection", "personalisation", "addOnSlugs", "designFileName", "designFileUrl", "note"]);
+    text(item.productSlug, 120, true);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.productSlug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) throw new CheckoutError("Invalid product or quantity.");
+    object(item.selection, ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]);
+    object(item.personalisation, ["name", "initials", "font", "placement", "foil"]);
+    for (const key of ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]) text(item.selection[key]);
+    for (const key of ["name", "initials", "font", "placement", "foil"]) text(item.personalisation[key]);
+    list(item.addOnSlugs);
+    text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500);
+  }
+  return body;
+}
