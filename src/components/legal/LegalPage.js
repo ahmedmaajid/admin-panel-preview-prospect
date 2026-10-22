@@ -108,7 +108,22 @@ export default function LegalPage({ data }) {
                     </h2>
                     {section.body.map((para, i) => (
                       <p key={i} className="mt-3 text-[15px] leading-[22px] font-normal text-ink/80">
-                        {para}
+                        {typeof para === "string" ? (
+                          para
+                        ) : (
+                          <>
+                            {para.prefix}
+                            <a
+                              href={para.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-ink underline underline-offset-4"
+                            >
+                              {para.linkLabel}
+                            </a>
+                            {para.suffix}
+                          </>
+                        )}
                       </p>
                     ))}
                   </section>

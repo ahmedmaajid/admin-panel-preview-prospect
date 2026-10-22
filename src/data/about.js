@@ -16,10 +16,9 @@ export const opening = ["Planners, notebooks and stationery, made to order and f
 
 export const media = {
   image: { src: "/images/home/hero.webp", alt: "A Colour Press planner on a desk" },
-  // PLACEHOLDER
   text: [
-    "We make planners and notebooks around the way you plan, from the layout inside to the cover you hold every day.",
-    "Each one is made once you order it, then personalised and bound with care.",
+    "Your style. Your layout. Your kind of planning.",
+    "At Colour Press, we bring together a diverse world of designs, flexible layouts and personalisation options to suit your style and the way you work. Our planners and notebooks help you stay organised, boost productivity and turn everyday plans into meaningful progress. Made to order and finished with care, each piece is designed to make planning feel personal.",
   ],
 };
 

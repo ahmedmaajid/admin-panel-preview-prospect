@@ -75,23 +75,25 @@ export default function Hero() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.2)_50%,transparent_85%)] md:bg-[linear-gradient(90deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.25)_42%,transparent_75%)]" />
 
         {/* Small nav row inside the photo */}
-        <div className="flex animate-rise items-center justify-between gap-5 font-glacial text-[15px] leading-none font-normal [animation-delay:0.3s]">
-          <Link href="/" className="text-[15px] text-white">
+        <div className="grid animate-rise grid-cols-[1fr_auto] items-center gap-5 font-glacial text-[15px] leading-none font-normal [animation-delay:0.3s] md:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" className="justify-self-start text-[15px] text-white">
             Colour Press
           </Link>
           <nav
             aria-label="Quick links"
-            className="flex items-center gap-[22px] lg:gap-[30px]"
+            className="hidden items-center justify-center gap-[26px] md:flex lg:gap-[34px]"
           >
             {heroLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
-                className={`hidden md:inline ${quickLink}`}
+                className={quickLink}
               >
                 {link.label}
               </Link>
             ))}
+          </nav>
+          <div className="flex items-center justify-self-end gap-[22px] lg:gap-[28px]">
             <OpenMenuButton className={`md:hidden ${quickLink}`}>
               Menu
             </OpenMenuButton>
@@ -99,17 +101,17 @@ export default function Hero() {
             <OpenBagButton
               className={`text-[15px] font-normal underline decoration-[0.5px] underline-offset-[6px] tabular-nums transition-colors hover:text-brand-pink ${quickLink}`}
             />
-          </nav>
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left md:justify-center">
           <h1 className="max-w-[12em] animate-rise font-serif italic text-[clamp(36px,4.2vw,54px)] leading-[0.98] font-normal tracking-[-0.02em] text-white [animation-delay:0.5s]">
             <span className="block font-normal">2027 Year Planners,</span>
-            <span className="block text-[#ded8ce] lowercase italic">made around your year.</span>
+            <span className="block text-[#ded8ce] lowercase italic">made for your kind of year.</span>
           </h1>
           <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-white [animation-delay:0.56s]">
-            Choose your layout, pick a cover and add your name. Or send us your
-            own design.
+            Pick a design you love, choose how you plan, and make it personal
+            with your name or your own artwork.
           </p>
           <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
             <Link

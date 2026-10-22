@@ -42,7 +42,7 @@ export const DELIVERY_AREAS = [
 ];
 
 // Processing time for made-to-order and personalised items (every product today)
-export const PROCESSING_TIME = "10 to 12 working days";
+export const PROCESSING_TIME = "7 to 10 working days";
 export const DELIVERY_AFTER_DISPATCH = "Delivery is 2 to 4 working days after dispatch.";
 
 export const FULFILMENT = {

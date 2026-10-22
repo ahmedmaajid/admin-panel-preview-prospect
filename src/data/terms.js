@@ -74,6 +74,13 @@ export const termsPage = {
       ],
     },
     {
+      id: "bulk-discounts",
+      title: "Bulk Discounts",
+      body: [
+        "Bulk discounts are available for single orders of over 10 of the same type of item (e.g. 10 daily planners or 10 diaries). Designs and customisation can vary according to your preference.",
+      ],
+    },
+    {
       id: "corporate",
       title: "Corporate orders",
       body: [
@@ -85,7 +92,18 @@ export const termsPage = {
       id: "refunds",
       title: "Cancellations, returns and refunds",
       body: [
-        "Our full cancellation, returns and refund policy will be published here soon. For any issue with an order, contact us on WhatsApp.",
+        "Cancellations: Once payment is completed, website orders cannot ordinarily be cancelled. Exceptions may apply under certain circumstances, where agreed by Colour Press.",
+        "Returns and Exchanges: We do not accept returns for change of mind or incorrect product selection. If you receive a damaged, defective or incorrect item, please contact us as soon as possible with your order number and supporting photos. We request that issues be reported within 48 hours of delivery.",
+        "Refund Eligibility: Refunds or replacements may be provided for verified defective, damaged or incorrectly supplied items, or where Colour Press cannot fulfil an order. Each request will be reviewed, and an appropriate resolution will be offered in accordance with applicable law.",
+        "Refund Processing: Approved refunds will be processed through the original payment method where possible. Processing times may vary depending on the payment provider or bank.",
+        "Customised Orders: Customers are responsible for checking and approving personalised details and artwork before production. Up to two rounds of artwork edits are free of charge after the artwork is shared. Additional rounds will be charged at LKR 200 per round.",
+        {
+          prefix: "For assistance, please contact Colour Press through our official ",
+          linkLabel: "WhatsApp",
+          href: `https://wa.me/${site.contact.whatsapp}`,
+          suffix: " number or the contact details listed on our website.",
+        },
+        "Nothing in this policy limits any rights customers may have under applicable Sri Lankan law.",
       ],
     },
     {

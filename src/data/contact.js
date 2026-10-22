@@ -13,7 +13,7 @@ const pick = (q) => allFaqs.find((f) => f.q === q);
 export const contact = {
   heading: "Contact us",
   intro:
-    "Every planner and notebook is made to order, so the quickest way to reach us is WhatsApp. Send your layout, cover and name, or ask anything before you order. We reply on working days.",
+    "We’re happy to help with any questions throughout the week! We aim to respond as promptly as possible, usually within one business day. Messages received over weekends and public holidays may take a little longer, but rest assured, we’ll get back to you as soon as we can.",
   blocks: [
     {
       title: "WhatsApp orders",

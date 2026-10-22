@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
-import { addToBag, buyNow, openBag } from "@/components/cart/bag";
+import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
 import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
@@ -120,6 +121,7 @@ function CardBadges({ id = "cb", className = "" }) {
 // Aesop-style product hero: large image with thumbnails on the left, product info and
 // options on the right (title first on mobile), then the tabbed details section full width.
 export default function ProductDetail({ product, breadcrumb, children }) {
+  const router = useRouter();
   const covers = product.coverTypes?.length
     ? product.coverTypes
     : ["hardcover"];
@@ -333,7 +335,11 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     openBag();
   };
   // This product only. The saved bag is not changed.
-  const purchaseNow = () => { if (!uploadingDesign) buyNow({ ...lineItem(), qty }); };
+  const purchaseNow = () => {
+    if (uploadingDesign) return;
+    prepareBuyNow({ ...lineItem(), qty });
+    router.push("/checkout?buy=1");
+  };
 
   const waNumber = (site.contact?.whatsapp ?? "").replace(/\D/g, "");
   const waText = orderText({

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // Any button can open the bag drawer. The drawer broadcasts the item count
 // so the navbar badge and the hero "Bag (n)" label stay in step.
@@ -18,10 +18,9 @@ export function addToBag(item) {
 }
 
 // Check out this item on its own. The saved bag is left as it is.
-export function buyNow(item) {
+export function prepareBuyNow(item) {
   const line = { ...item, qty: item.qty > 0 ? item.qty : 1 };
   sessionStorage.setItem("cp-buy-now", JSON.stringify([line]));
-  window.location.href = "/checkout?buy=1";
 }
 
 function readSavedCount() {
@@ -34,21 +33,22 @@ function readSavedCount() {
   }
 }
 
-export function BagCount({ className = "" }) {
-  const [count, setCount] = useState(readSavedCount);
+function subscribeToBagCount(onStoreChange) {
+  const onCount = () => onStoreChange();
+  const onStorage = (event) => {
+    if (event.key === "cp-bag") onStoreChange();
+  };
 
-  useEffect(() => {
-    const onCount = (event) => setCount(event.detail ?? 0);
-    const onStorage = (event) => {
-      if (event.key === "cp-bag") setCount(readSavedCount());
-    };
-    window.addEventListener(BAG_COUNT_EVENT, onCount);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(BAG_COUNT_EVENT, onCount);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
+  window.addEventListener(BAG_COUNT_EVENT, onCount);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(BAG_COUNT_EVENT, onCount);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function BagCount({ className = "" }) {
+  const count = useSyncExternalStore(subscribeToBagCount, readSavedCount, () => 0);
 
   return <span className={className}>{count}</span>;
 }
