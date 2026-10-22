@@ -464,7 +464,7 @@ export default function Navbar() {
           aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-12 lg:grid-cols-[auto_1fr_auto] lg:gap-10 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
+          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-16 lg:grid-cols-[1fr_auto_1fr] ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button
@@ -497,7 +497,7 @@ export default function Navbar() {
             href="/"
             onClick={closeMenu}
             aria-label="Colour Press home"
-            className="col-start-2 lg:col-start-1"
+            className="col-start-2 justify-self-center lg:col-start-2 lg:row-start-1"
           >
             <Image
               src={site.logo}
@@ -505,15 +505,14 @@ export default function Navbar() {
               width={84}
               height={65}
               priority
-              className={`h-7 w-auto ${pathname === "/corporate" && overHero ? "brightness-0 invert" : ""}`}
-              style={{ height: 28, width: "auto" }}
+              className={`h-7 w-auto lg:h-10 ${pathname === "/corporate" && overHero ? "brightness-0 invert" : ""}`}
             />
           </Link>
 
           {/* Desktop links */}
           <nav
             aria-label="Primary"
-            className={`hidden justify-center gap-6 text-[14px] leading-[17px] font-medium lg:flex ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
+            className={`hidden gap-7 text-[16px] leading-[19px] font-medium lg:col-start-1 lg:row-start-1 lg:flex lg:justify-self-start ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
           >
             <Link href="/shop" className="py-3 font-medium">
               Shop all
@@ -527,9 +526,19 @@ export default function Navbar() {
               onMouseLeave={hideShop}
               onFocus={showShop}
               onClick={() => (shopOpen ? setShopOpen(false) : showShop())}
-              className="cursor-default py-3 font-medium"
+              className="flex cursor-default items-center gap-1.5 py-3 font-medium"
             >
               Categories
+              <svg
+                viewBox="0 0 16 16"
+                className={`size-3.5 transition-transform duration-300 ${shopOpen ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
             </button>
             {topLinks.map((item) => (
               <Link
@@ -544,11 +553,11 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className={`-mr-[9px] flex items-center gap-0.5 justify-self-end ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}>
+          <div className={`-mr-[9px] flex items-center gap-2 justify-self-end lg:col-start-3 lg:row-start-1 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}>
             <Link
               href={howToOrder.href}
               onMouseEnter={hideShop}
-              className="relative mr-3.5 hidden text-[14px] leading-[17px] font-medium transition-colors duration-300 lg:inline"
+              className="relative mr-2 hidden text-[16px] leading-[19px] font-medium transition-colors duration-300 lg:inline"
             >
               {howToOrder.label}
             </Link>
@@ -561,7 +570,7 @@ export default function Navbar() {
                 setShopOpen(false);
                 setSearchOpen(true);
               }}
-              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] leading-[17px] font-medium"
+              className="relative inline-flex h-10 items-center gap-1.5 px-2 text-[14px] leading-[17px] font-medium lg:text-[16px] lg:leading-[19px]"
             >
               <span className="hidden lg:inline">Search</span>
               <svg
@@ -622,7 +631,7 @@ export default function Navbar() {
       {!checkout && shopOpen && !overHero && !menuOpen && (
         <div
           id="nav-categories"
-          className="fixed inset-x-0 top-12 z-40 hidden bg-bg px-pad pt-6 pb-8 lg:block"
+          className="fixed inset-x-0 top-16 z-40 hidden bg-bg px-pad pt-6 pb-8 lg:block"
           onMouseEnter={showShop}
           onMouseLeave={hideShop}
         >
