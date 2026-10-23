@@ -27,6 +27,8 @@ test("concurrent callbacks commit one financial event and one pair of email even
   const model = repository(fixture());
   const results = await Promise.all(Array.from({ length: 4 }, () => recordPaymentObservation(model, fixture().orderId, observation())));
   assert.equal(model.value().paymentEvents.length, 1); assert.equal(model.value().emailEvents.length, 2);
+  assert.match(model.value().trackingId, /^CPTRK-[A-F0-9]{32}$/);
+  assert.equal(new Date(model.value().trackingActivatedAt).toISOString(), now.toISOString());
   assert.equal(results.filter((result) => !result.duplicate).length, 1);
 });
 test("database failure leaves no fabricated payment or notification", async () => {

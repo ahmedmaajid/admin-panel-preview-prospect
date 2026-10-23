@@ -120,26 +120,29 @@ function DesktopHeroNav() {
         </div>
         <Link href="/about">About</Link>
         <Link href="/contact">Contact</Link>
+        <Link href="/track-order">Track order</Link>
       </nav>
 
-      <Link href="/" aria-label="Colour Press home" className="relative h-10 w-[52px] justify-self-center">
+      <Link href="/" aria-label="Colour Press home" className="relative h-12 w-16 justify-self-center">
         <Image
           src="/images/logo/logo-white.png"
           alt="Colour Press"
-          width={108}
-          height={84}
+          width={500}
+          height={500}
           priority
+          unoptimized
           data-hero-logo-light
-          className="absolute top-1/2 left-1/2 h-[78px] w-[78px] max-w-none -translate-x-1/2 -translate-y-1/2"
+          className="absolute top-1/2 left-1/2 h-[94px] w-[94px] max-w-none -translate-x-1/2 -translate-y-1/2"
         />
         <Image
           src={site.logo}
           alt=""
-          width={108}
-          height={84}
+          width={335}
+          height={258}
           aria-hidden="true"
+          unoptimized
           data-hero-logo-dark
-          className="absolute top-1/2 left-1/2 h-10 w-auto max-w-none -translate-x-1/2 -translate-y-1/2 opacity-0"
+          className="absolute top-1/2 left-1/2 h-12 w-auto max-w-none -translate-x-1/2 -translate-y-1/2 opacity-0"
         />
       </Link>
 

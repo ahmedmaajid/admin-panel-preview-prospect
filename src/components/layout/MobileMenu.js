@@ -7,6 +7,7 @@ import { mainNav, howToOrder } from "@/lib/site";
 const pages = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
+  { label: "Track order", href: "/track-order" },
   howToOrder,
   { label: "Contact", href: "/contact" },
 ];

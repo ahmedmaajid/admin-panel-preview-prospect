@@ -46,6 +46,8 @@ const OrderSchema = new Schema(
   {
     orderId: { type: String, required: true, unique: true }, // "CP1001", shown to the customer
     orderReference: String,
+    trackingId: String,
+    trackingActivatedAt: Date,
     activeCheckoutKey: { type: String, select: false },
     paymentOwnerKey: { type: String, select: false },
     checkoutInput: { type: Schema.Types.Mixed, select: false },
@@ -121,6 +123,7 @@ OrderSchema.index({ idempotencyHash: 1 }, { unique: true, partialFilterExpressio
 OrderSchema.index({ paymentMode: 1, paymentId: 1 }, { unique: true, partialFilterExpression: { paymentId: { $type: "string" } } });
 OrderSchema.index({ ownerHash: 1, createdAt: -1 });
 OrderSchema.index({ orderReference: 1 }, { unique: true, partialFilterExpression: { orderReference: { $type: "string" } } });
+OrderSchema.index({ trackingId: 1 }, { unique: true, partialFilterExpression: { trackingId: { $type: "string" } } });
 OrderSchema.index({ activeCheckoutKey: 1 }, { unique: true, partialFilterExpression: { activeCheckoutKey: { $type: "string" } } });
 OrderSchema.index({ paymentOwnerKey: 1 }, { unique: true, partialFilterExpression: { paymentOwnerKey: { $type: "string" } } });
 OrderSchema.index({ paymentMode: 1, "paymentAttempts.reference": 1 }, { unique: true, partialFilterExpression: { "paymentAttempts.reference": { $type: "string" } } });

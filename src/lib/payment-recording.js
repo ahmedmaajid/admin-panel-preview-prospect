@@ -2,6 +2,7 @@ import { CheckoutError, digest } from "./payment-core.js";
 import { paymentTransition } from "./payment-transition.js";
 import { emailEvent } from "./email/events.js";
 import { requirePaymentStorage, paymentRevisionFilter } from "./payment-storage.js";
+import { randomBytes } from "node:crypto";
 
 // The model is injected so the same persistence/concurrency algorithm is exercised
 // in isolated tests without sending charges or writing to the shop database.
@@ -30,6 +31,10 @@ export async function recordPaymentObservation(Model, orderId, observation, audi
       transition = { set: { paymentReview: true, paymentReviewReasons: [...new Set([...(order.paymentReviewReasons || []), error.message])] }, emailKinds: [], needsAlert: true };
     }
     const emails = transition.emailKinds.map((kind) => emailEvent(order, kind));
+    if (transition.set.paymentStatus === "paid" && transition.set.captureVerified && !transition.set.paymentReview && !order.trackingId) {
+      transition.set.trackingId = `CPTRK-${randomBytes(16).toString("hex").toUpperCase()}`;
+      transition.set.trackingActivatedAt = observation.at;
+    }
     if (transition.needsAlert) emails.push(emailEvent(order, "admin_review", transition.set.paymentReviewReasons.join("; "), key.slice(0, 20)));
     const freshEmails = emails.filter((email) => !order.emailEvents?.some((item) => item.key === email.key));
     const event = { key, code: observation.status, paymentId: observation.paymentId, attemptReference: observation.attemptReference, amountMinor: observation.amountMinor, currency: observation.currency, source: observation.source, receivedAt: observation.at };

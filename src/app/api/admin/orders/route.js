@@ -21,7 +21,7 @@ export async function GET(request) {
     const status = String(params.get("status") || "");
     const filter = {};
     if (status && STATUSES.includes(status)) filter.status = status;
-    if (query) filter.$or = [{ orderId: { $regex: query, $options: "i" } }, { orderReference: { $regex: query, $options: "i" } }, { paymentId: query }, { "paymentTransactions.paymentId": query }, { "paymentAttempts.reference": query }, { "customer.name": { $regex: query, $options: "i" } }, { "customer.phone": { $regex: query, $options: "i" } }, { "customer.email": { $regex: query, $options: "i" } }];
+    if (query) filter.$or = [{ orderId: { $regex: query, $options: "i" } }, { orderReference: { $regex: query, $options: "i" } }, { trackingId: query.toUpperCase() }, { paymentId: query }, { "paymentTransactions.paymentId": query }, { "paymentAttempts.reference": query }, { "customer.name": { $regex: query, $options: "i" } }, { "customer.phone": { $regex: query, $options: "i" } }, { "customer.email": { $regex: query, $options: "i" } }];
     const payment = params.get("payment");
     if (["unpaid", "pending", "authorized", "paid", "failed", "cancelled", "refunded", "chargeback"].includes(payment)) filter.paymentStatus = payment;
     if (params.get("attention") === "review") filter.paymentReview = true;

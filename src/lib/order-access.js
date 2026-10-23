@@ -14,7 +14,7 @@ export async function privateOrder(request, orderId) {
 }
 export function receiptFor(order) {
   return {
-    orderId: order.orderId, orderReference: order.orderReference || order.orderId, placedAt: order.createdAt, status: order.status, paymentStatus: order.paymentStatus,
+    orderId: order.orderId, orderReference: order.orderReference || order.orderId, trackingId: order.trackingId || null, placedAt: order.createdAt, status: order.status, paymentStatus: order.paymentStatus,
     totalMinor: order.totalMinor, quoteVersion: order.quoteVersion || 1,
     paymentAttempts: attemptsFor(order).map(({ reference, state }) => ({ reference, state })),
     paymentMode: order.paymentMode, paymentReview: order.paymentReview,

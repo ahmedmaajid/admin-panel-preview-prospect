@@ -10,8 +10,13 @@ export default function PaymentHistory({ order, onReconcile }) {
   const [all, setAll] = useState(false);
   const attempts = attemptsFor(order);
   const events = all ? order.paymentEvents || [] : (order.paymentEvents || []).slice(-20);
+  const needsInvestigation = attempts.length > 0 && (
+    order.paymentReview === true
+    || (order.paymentStatus === "paid" && order.captureVerified !== true)
+    || attempts.some((attempt) => ["pending", "authorized"].includes(attempt.state))
+  );
   return <section className="border-t border-[#f1f1f3] pt-4 text-sm leading-relaxed">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="font-medium">Payment record</h4>{attempts.length > 0 && <button type="button" onClick={onReconcile} className="h-8 rounded-sm bg-neutral-100 px-3 text-[13px] text-[#0071e3] hover:bg-neutral-200">Investigate in PayHere</button>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="font-medium">Payment record</h4>{needsInvestigation && <button type="button" onClick={onReconcile} className="h-8 rounded-sm bg-neutral-100 px-3 text-[13px] text-[#0071e3] hover:bg-neutral-200">Investigate in PayHere</button>}</div>
     <p className="mt-1 text-[#6e6e73]">{order.paymentMode === "sandbox" ? "Sandbox test · do not fulfil" : "Live payment"} · {order.paymentStatus}</p>
     {order.paymentStatus === "paid" && order.captureVerified !== true && <p className="mt-2 rounded-sm bg-neutral-50 px-3 py-2 text-[#626269]">{order.paymentReview ? "Payment recorded. Resolve the investigation below before fulfilment." : "Verify this payment in PayHere before confirming fulfilment."}</p>}
     {order.paymentReview && <div className="mt-3 rounded-sm bg-amber-50 px-3 py-2 text-amber-900"><p>Payment requires investigation before fulfilment or another charge.</p>{order.paymentReviewReasons?.map((reason) => <p key={reason} className="mt-1 text-xs">{reason}</p>)}</div>}

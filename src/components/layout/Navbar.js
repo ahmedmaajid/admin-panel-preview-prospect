@@ -365,6 +365,7 @@ export default function Navbar() {
   const topLinks = [
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
+    { label: "Track order", href: "/track-order" },
   ];
 
   const openMenu = () => setMenuOpen(true);
