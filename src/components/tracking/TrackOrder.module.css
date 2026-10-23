@@ -1,0 +1,249 @@
+.typeArt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 235px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.backdropType {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  color: #f1f1f0;
+  font-family: var(--font-montreal), sans-serif;
+  font-size: clamp(72px, 11vw, 150px);
+  font-weight: 500;
+  letter-spacing: -.085em;
+  line-height: 1;
+  transform: translate(-50%, -54%);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.typeArtContent {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 205px);
+  align-items: end;
+  column-gap: 28px;
+  row-gap: 11px;
+  margin-left: clamp(0px, 18vw, 250px);
+  padding: 40px 0;
+}
+
+.barcode {
+  width: 42px;
+  height: 10px;
+  grid-column: 1 / -1;
+}
+
+.artTitle {
+  max-width: 680px;
+  font-family: var(--font-montreal), sans-serif;
+  font-size: clamp(36px, 5.5vw, 74px);
+  font-weight: 500;
+  letter-spacing: -.065em;
+  line-height: .98;
+  white-space: nowrap;
+}
+
+.artNote {
+  max-width: 205px;
+  padding-bottom: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@media (max-width: 800px) {
+  .typeArt { min-height: 205px; }
+  .typeArtContent { display: block; margin-left: 0; }
+  .barcode { display: block; margin-bottom: 12px; }
+  .artTitle { font-size: clamp(35px, 7vw, 54px); white-space: normal; }
+  .artNote { max-width: 340px; margin-top: 16px; font-size: 12px; }
+  .backdropType { font-size: clamp(58px, 13vw, 104px); white-space: normal; width: 100%; text-align: center; }
+}
+
+.blockEnter { animation: blockIn 460ms ease-out both; }
+
+@keyframes blockIn {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 40px 0 8px;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding-bottom: 42px;
+}
+
+.step:last-child { padding-bottom: 0; }
+
+.stepCopy { min-width: 0; padding-top: 3px; }
+
+.stepNumber {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #b8b3ad;
+  border-radius: 50%;
+  background: #fff;
+  color: #1c1916;
+  font-size: 13px;
+}
+
+.connector {
+  position: absolute;
+  top: 32px;
+  left: 15px;
+  width: 2px;
+  height: calc(100% - 32px);
+  background: #dedbd6;
+}
+
+.completeNumber { animation: fillStep 340ms ease-out var(--step-delay) both; }
+
+.completeLine {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0e7f77;
+  transform-origin: top;
+  animation: fillLineY 420ms ease-in-out var(--line-delay) both;
+}
+
+.travelSpark {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0e7f77;
+  box-shadow: 0 0 6px 2px #0e7f77aa, 0 0 15px 4px #0e7f7755;
+  animation: sparkTravel 650ms ease-in-out var(--line-delay) both;
+}
+
+.activeLine {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: -2px;
+  display: block;
+  width: 6px;
+  height: 68%;
+  border-radius: 999px;
+  background: linear-gradient(#0e7f77, #35b6a5);
+  box-shadow: 0 0 8px 2px #0e7f77aa, 0 0 17px 3px #0e7f7766;
+  transform-origin: top;
+  transform: scaleY(.75);
+  animation: activeFlow 3.2s ease-in-out var(--step-delay) infinite;
+}
+
+.activeSpark {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #35b6a5;
+  box-shadow: 0 0 9px 3px #0e7f77cc, 0 0 21px 6px #0e7f7777;
+  transform: translate(-50%, -50%);
+  animation: sparkDrift 3.2s ease-in-out var(--step-delay) infinite;
+}
+
+.currentNumber::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #0e7f77;
+  border-radius: 50%;
+  content: "";
+  animation: currentGlow 2.4s ease-in-out calc(var(--step-delay) + 300ms) infinite;
+}
+
+.reachedCopy { animation: revealCopy 460ms ease-out var(--step-delay) both; }
+
+@keyframes fillStep {
+  from { background: #fff; border-color: #b8b3ad; color: #1c1916; }
+  to { background: #0e7f77; border-color: #0e7f77; color: #fff; }
+}
+
+@keyframes fillLineY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes sparkTravel {
+  0% { top: 0; opacity: 0; transform: translate(-50%, -50%); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 100%; opacity: 0; transform: translate(-50%, -50%); }
+}
+
+@keyframes activeFlow {
+  0%, 100% { transform: scaleY(.75); }
+  55% { transform: scaleY(1); }
+}
+
+@keyframes sparkDrift {
+  0%, 100% { top: 51%; opacity: .85; }
+  55% { top: 68%; opacity: 1; }
+}
+
+@keyframes currentGlow {
+  0%, 100% { opacity: .25; box-shadow: 0 0 3px #0e7f7755; }
+  50% { opacity: .75; box-shadow: 0 0 10px #0e7f7799; }
+}
+
+.activeSpark::before,
+.activeSpark::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #0e7f77;
+  box-shadow: -7px 5px #35b6a5, 6px -4px #0e7f77, 3px 8px #35b6a5;
+  opacity: 0;
+  animation: scatterSparks 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.activeSpark::after { animation-delay: -.9s; --spark-direction: -1; }
+
+@keyframes scatterSparks {
+  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  20% { opacity: .85; }
+  100% { opacity: 0; transform: translate(calc(12px * var(--spark-direction, 1)), -26px) scale(1.1); }
+}
+
+@keyframes revealCopy {
+  from { opacity: .55; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .completeNumber, .completeLine, .reachedCopy, .blockEnter { animation-delay: 0ms; animation-duration: 0ms; }
+  .travelSpark, .activeSpark, .currentNumber::after { animation: none; }
+  .travelSpark { display: none; }
+  .activeLine { animation: none; transform: scaleY(.75); }
+  .activeSpark { top: 51%; }
+  .activeSpark::before, .activeSpark::after { animation: none; display: none; }
+}
