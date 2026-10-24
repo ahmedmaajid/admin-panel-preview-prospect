@@ -115,17 +115,17 @@ export default function ProductAccordions({ product }) {
 
   return (
     <div className="max-w-[1180px]">
-      <div className="border-t border-neutral-200 font-montreal">
+      <div className="border-t border-neutral-200 font-glacial">
         {sections.map((s) => (
           <details key={s.id} className="group border-b border-neutral-200">
-            <summary className="flex cursor-pointer list-none items-center justify-between py-6 text-[14px] font-semibold text-neutral-900 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-6 font-montreal text-[14px] font-medium text-neutral-900 [&::-webkit-details-marker]:hidden">
               {s.title}
               <span aria-hidden="true" className="text-[18px] text-mid">
                 <span className="group-open:hidden">+</span>
                 <span className="hidden group-open:inline">−</span>
               </span>
             </summary>
-            <div className="pb-5 text-[14px] leading-[1.7] font-normal text-mid">{s.body}</div>
+            <div className="pb-5 text-[16px] leading-[1.7] font-normal text-mid">{s.body}</div>
           </details>
         ))}
       </div>

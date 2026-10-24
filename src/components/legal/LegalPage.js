@@ -84,17 +84,17 @@ export function LegalMeta({ items = [], className = "" }) {
   );
 }
 
-export default function LegalPage({ data }) {
+export default function LegalPage({ data, hideHeader = false }) {
   const { code, number, title, meta = [], intro, sections = [] } = data;
 
   return (
     <article className="relative bg-bg font-sans text-ink">
       <div className="relative mx-auto max-w-[1440px] px-6 pb-24 pt-16 md:px-10 md:pb-32 md:pt-24">
-        <LegalHeader code={code} number={number} title={title} />
+        {!hideHeader && <LegalHeader code={code} number={number} title={title} />}
 
-        <div className="mt-12 grid grid-cols-1 gap-10 md:mt-20 md:grid-cols-12 md:gap-6">
+        <div className={`${hideHeader ? "mt-0" : "mt-12 md:mt-20"} grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-6`}>
           <aside className="md:col-span-3">
-            <LegalMeta items={meta} className="flex flex-wrap gap-x-10 gap-y-5 md:sticky md:top-28 md:flex-col" />
+            <LegalMeta items={meta} className={`flex flex-wrap gap-x-10 gap-y-5 md:sticky md:top-28 md:flex-col ${hideHeader ? "[&_dt]:font-montreal [&_dt]:text-[14px] [&_dd]:font-montreal [&_dd]:text-[14px]" : ""}`} />
           </aside>
 
           <div className="md:col-span-6 md:col-start-5">

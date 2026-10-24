@@ -450,6 +450,7 @@ export default function Navbar() {
   let state = "";
   if (searchOpen) state = "pointer-events-none invisible opacity-0";
   else if (menuOpen) state = "bg-transparent";
+  else if (pathname === "/privacy" || pathname === "/terms" || pathname === "/faq") state = "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
   else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";

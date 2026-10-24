@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LegalHeader, LegalMeta, Reveal } from "@/components/legal/LegalPage";
+import { LegalMeta, Reveal } from "@/components/legal/LegalPage";
 import { faqContact, faqGroups, faqIntro, faqMeta } from "@/data/faq";
 
 // Navbar header (data-nav) slides up while the mobile pill bar is stuck, unless the menu is open.
@@ -96,14 +96,13 @@ export default function FaqView() {
   const toggle = (key) => setOpen((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
 
   return (
-    <main id="main" className="bg-bg font-sans text-ink">
+    <main id="main" className="bg-bg pt-11 font-sans text-ink lg:pt-16">
       <style>{HIDE_NAV}</style>
-      <div className="mx-auto w-full max-w-[1280px] px-pad pt-28 pb-16 lg:pt-40 lg:pb-[120px]">
-        <div className="relative">
-          <LegalHeader code={faqIntro.code} number={faqIntro.number} title={faqIntro.title} numberClassName="right-0 -top-6 lg:-top-10" headingClassName="text-[40px] leading-[44px] md:text-[62px] md:leading-[66px]">
-            <p className="mt-4 max-w-[560px] text-[16px] leading-[22px] text-ink/80">{faqIntro.text}</p>
-          </LegalHeader>
-        </div>
+      <header className="relative flex min-h-[188px] items-end justify-center bg-black px-6 pb-16 pt-12 text-center text-white md:min-h-[300px] md:pb-20 md:pt-20">
+        <h1 className="font-serif text-[36px] leading-[40px] font-normal tracking-[-0.02em] text-white italic md:text-[56px] md:leading-[60px]">Frequently asked questions</h1>
+      </header>
+      <div className="mx-auto w-full max-w-[1280px] px-pad pt-10 pb-16 lg:pt-16 lg:pb-[120px]">
+        <p className="max-w-[560px] font-montreal text-[16px] leading-[22px] text-ink/80">{faqIntro.text}</p>
 
         <div ref={sentinelRef} aria-hidden="true" className="mt-10 h-px lg:hidden" />
         <nav ref={pillsRef} aria-label="Question groups" className={`sticky top-0 z-30 -mx-pad overflow-x-auto bg-bg px-pad py-2.5 [scrollbar-width:none] transition-[border-color] duration-200 lg:hidden [&::-webkit-scrollbar]:hidden border-b ${stuck ? "border-ink/10" : "border-transparent"}`}>
@@ -111,7 +110,7 @@ export default function FaqView() {
             {faqGroups.map((g) => (
               <li key={g.id}>
                 <button type="button" data-id={g.id} onClick={() => go(g.id)} aria-current={active === g.id ? "true" : undefined}
-                  className={`inline-flex h-7 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors duration-200 ease-smooth ${active === g.id ? "border-ink bg-ink text-white" : "border-ink/15 text-ink"}`}>
+                  className={`inline-flex h-7 items-center whitespace-nowrap rounded-full border px-3 font-montreal text-xs font-medium transition-colors duration-200 ease-smooth ${active === g.id ? "border-ink bg-ink text-white" : "border-ink/15 text-ink"}`}>
                   {g.title}
                 </button>
               </li>
@@ -129,7 +128,7 @@ export default function FaqView() {
                 return (
                   <li key={g.id}>
                     <button type="button" onClick={() => go(g.id)} aria-current={on ? "true" : undefined}
-                      className={`relative text-left text-sm font-medium transition-[color,padding] duration-500 ease-smooth ${on ? "pl-6 text-ink" : "text-ink/50 hover:text-ink"}`}>
+                      className={`relative font-montreal text-left text-sm font-medium transition-[color,padding] duration-500 ease-smooth ${on ? "pl-6 text-ink" : "text-ink/50 hover:text-ink"}`}>
                       <span aria-hidden="true" className={`absolute top-1/2 left-0 h-px w-4 -translate-y-1/2 bg-ink transition-[translate,opacity] duration-500 ease-smooth ${on ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`} />
                       {g.title}
                     </button>
@@ -138,7 +137,7 @@ export default function FaqView() {
               })}
             </ul>
           </nav>
-              <LegalMeta items={faqMeta} className="mt-10 flex flex-col gap-5" />
+              <LegalMeta items={faqMeta} className="mt-10 flex flex-col gap-5 [&_dt]:font-montreal [&_dd]:font-montreal" />
             </div>
           </div>
 

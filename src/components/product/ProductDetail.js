@@ -53,7 +53,7 @@ const optionCard = (on) =>
     on ? "border-neutral-400 bg-neutral-50" : "border-neutral-100 bg-white hover:border-neutral-300"
   }`;
 const choiceLabel =
-  "mb-3 flex w-full items-baseline gap-1 text-[14px] font-normal text-[#111]";
+  "mb-3 flex w-full items-baseline gap-1 font-montreal text-[14px] font-normal text-[#111]";
 const sideCta =
   "flex min-h-12 w-full items-center justify-center gap-2 border border-neutral-400 bg-white px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-300 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-4";
 
@@ -461,7 +461,7 @@ export default function ProductDetail({ product, children }) {
             <BookPreview {...preview} className="w-[80%]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-normal text-head sm:text-[16px]">
+            <p className="truncate font-montreal text-[15px] font-normal text-head sm:text-[16px]">
               {product.name}
             </p>
             {barLine && (
@@ -470,7 +470,7 @@ export default function ProductDetail({ product, children }) {
               </p>
             )}
           </div>
-          <button type="button" onClick={openCustomisation} className="inline-flex h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
+          <button type="button" onClick={openCustomisation} className="hidden h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 min-[480px]:inline-flex sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
           <button
             type="button"
             onClick={purchaseNow}
@@ -482,7 +482,7 @@ export default function ProductDetail({ product, children }) {
         </div>
       </div>
 
-      <div className="flex flex-col font-montreal">
+      <div className="flex flex-col font-glacial">
         {/* Title and options share one column so the choices sit under the price */}
         <div className="order-2 grid min-w-0 items-start gap-8 py-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)] lg:gap-x-20 lg:py-14">
           <div className={`min-w-0 ${variantsOpen ? "lg:sticky lg:top-24 lg:self-start" : ""}`}>
@@ -501,7 +501,7 @@ export default function ProductDetail({ product, children }) {
               {rs(price)}
             </p>
             {line && (
-              <div className="mt-8 max-w-[42rem] space-y-3 text-[14px] leading-[1.8] font-normal text-neutral-700">
+              <div className="mt-8 max-w-[42rem] space-y-3 text-[16px] leading-[1.8] font-normal text-neutral-700">
                 {line.split(/\n\n+/).map((paragraph) => (
                   <p key={paragraph.slice(0, 32)}>{paragraph}</p>
                 ))}
@@ -515,7 +515,7 @@ export default function ProductDetail({ product, children }) {
             aria-label="Choose your options"
             className="min-w-0 lg:col-start-2 lg:self-start"
           >
-            <div className="border-b border-neutral-200 font-montreal">
+            <div className="border-b border-neutral-200 font-glacial">
               <button
                 type="button"
                 aria-expanded={variantsOpen}
@@ -551,8 +551,8 @@ export default function ProductDetail({ product, children }) {
                     <label key={l.value} className={optionCard(layoutValue === l.value)}>
                       <input type="radio" name="layout" value={l.value} checked={layoutValue === l.value} onChange={() => setLayoutValue(l.value)} className="sr-only" />
                       <span>
-                        <span className="block text-[15px] font-normal text-[#111]">{l.label}</span>
-                        {LAYOUT_NOTE[l.value] && <span className="mt-0.5 block text-[12px] leading-snug font-normal text-mid">{LAYOUT_NOTE[l.value]}</span>}
+                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{l.label}</span>
+                        {LAYOUT_NOTE[l.value] && <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{LAYOUT_NOTE[l.value]}</span>}
                       </span>
                       <span className="shrink-0 text-right text-[13px] font-normal text-[#111] tabular-nums">{rs(l[`${cover}Price`] ?? l.hardcoverPrice)}</span>
                     </label>
@@ -568,7 +568,7 @@ export default function ProductDetail({ product, children }) {
             </div>
             {coverMode === "solid" && (
               <fieldset className="rounded-sm bg-neutral-50 p-5">
-                <legend className="text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
+                <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
                 <p className="mt-1 text-[13px] text-neutral-600">Add your own text in Customise this.</p>
                 <div className="mt-4 grid grid-cols-5 gap-2">{SOLID_COVERS.map((item) => (
                   <label key={item.name} className={`cursor-pointer rounded-sm border bg-white p-2 text-center ${solidColour === item.name ? "border-neutral-900" : "border-neutral-200"}`}>
@@ -581,17 +581,17 @@ export default function ProductDetail({ product, children }) {
             )}
             {coverMode === "upload" && product.allowOwnDesign !== false && (
               <div className="rounded-sm bg-neutral-50 p-5">
-                <p className="text-[14px] font-medium text-neutral-900">Already have your own cover design?</p>
+                <p className="font-montreal text-[14px] font-medium text-neutral-900">Already have your own cover design?</p>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-600">Upload your artwork as a print-ready PDF, up to 10 MB, and we’ll use it for your cover.</p>
                 <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                   {designJourney ? (
-                    <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
+                    <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 font-montreal transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
                       {uploadingDesign ? "Uploading your PDF…" : ownDesign ? "Replace your design" : "Upload your design"}
                       <span aria-hidden="true">→</span>
                       <input aria-label="Upload your cover design PDF" type="file" accept="application/pdf,.pdf" disabled={uploadingDesign} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={uploadOwnDesign} />
                     </label>
                   ) : (
-                    <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
+                    <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 font-montreal text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
                   )}
                 </div>
                 {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 text-[13px] text-neutral-600">{rs(product.ownDesignPrice)} per book.</p>}
@@ -658,7 +658,7 @@ export default function ProductDetail({ product, children }) {
 
 
             <div className="space-y-6 border-t border-neutral-100 pt-6">
-              <p className="text-[14px] font-semibold text-neutral-900">Finish and binding</p>
+              <p className="font-montreal text-[14px] font-semibold text-neutral-900">Finish and binding</p>
             <fieldset>
               <legend className={choiceLabel}>
                 <span>Cover: </span>
@@ -683,8 +683,8 @@ export default function ProductDetail({ product, children }) {
                         className="sr-only"
                       />
                       <span>
-                        <span className="block text-[15px] font-normal text-[#111]">{COVER_LABEL[c]}</span>
-                        <span className="mt-0.5 block text-[12px] leading-snug font-normal text-mid">{COVER_NOTE[c]}</span>
+                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{COVER_LABEL[c]}</span>
+                        <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{COVER_NOTE[c]}</span>
                       </span>
                       <span className="shrink-0 text-right text-[13px] font-normal text-[#111] tabular-nums">{rs(next)}</span>
                       {coin?.target === c && (
@@ -727,8 +727,8 @@ export default function ProductDetail({ product, children }) {
                           <Image src={BIND_IMAGE[b]} alt="" fill sizes="48px" className="object-cover" />
                         </span>
                         <span>
-                        <span className="block text-[15px] font-normal text-[#111]">{BIND_LABEL[b] || b}</span>
-                        {BIND_NOTE[b] && <span className="mt-0.5 block text-[12px] leading-snug font-normal text-mid">{BIND_NOTE[b]}</span>}
+                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{BIND_LABEL[b] || b}</span>
+                        {BIND_NOTE[b] && <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{BIND_NOTE[b]}</span>}
                         </span>
                       </span>
                     </label>
@@ -789,8 +789,8 @@ export default function ProductDetail({ product, children }) {
                         className="sr-only"
                       />
                       <span>
-                        <span className="block text-[15px] font-normal text-[#111]">{p.label}</span>
-                        {PAGE_NOTE[p.value] && <span className="mt-0.5 block text-[12px] leading-snug font-normal text-mid">{PAGE_NOTE[p.value]}</span>}
+                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{p.label}</span>
+                        {PAGE_NOTE[p.value] && <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{PAGE_NOTE[p.value]}</span>}
                       </span>
                     </label>
                   ))}
@@ -833,7 +833,7 @@ export default function ProductDetail({ product, children }) {
             </div>
 
             <div className="mt-6 flex items-center gap-4">
-              <span className="text-[12px] font-normal text-mid">Quantity</span>
+              <span className="font-montreal text-[12px] font-normal text-mid">Quantity</span>
               <div className="flex h-8 w-32 rounded-none items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head">
                 <button
                   type="button"
@@ -945,7 +945,7 @@ export default function ProductDetail({ product, children }) {
             </div>
           </div>
           <div
-            className="absolute bottom-5 right-5 left-5 flex items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] lg:bottom-8 lg:right-12"
+            className="absolute bottom-5 right-5 left-5 flex items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none] min-[480px]:justify-end lg:bottom-8 lg:right-12"
             role="group"
             aria-label="Choose an image"
           >
@@ -965,8 +965,8 @@ export default function ProductDetail({ product, children }) {
                 {g.render("w-[70%]", false)}
               </button>
             ))}
-            <button type="button" aria-label="Previous image" onClick={() => setShown((shown + gallery.length - 1) % gallery.length)} className="ml-3 grid size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white">←</button>
-            <button type="button" aria-label="Next image" onClick={() => setShown((shown + 1) % gallery.length)} className="grid size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white">→</button>
+            <button type="button" aria-label="Previous image" onClick={() => setShown((shown + gallery.length - 1) % gallery.length)} className="ml-3 hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">←</button>
+            <button type="button" aria-label="Next image" onClick={() => setShown((shown + 1) % gallery.length)} className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">→</button>
           </div>
         </section>
       </div>
