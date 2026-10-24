@@ -1,3 +1,5 @@
+import { formatDeliveryWindow } from "../delivery-dates.js";
+
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const messages = {
@@ -19,7 +21,8 @@ export function orderEmail(order, event) {
   const tracking = !event.kind.startsWith("admin_") && order.trackingId ? order.trackingId : "";
   const base = process.env.PAYHERE_BASE_URL?.replace(/\/$/, "");
   const trackingUrl = tracking && base ? `${base}/track-order?id=${encodeURIComponent(tracking)}` : "";
-  const lines = [title, message, `Order: ${reference}`, tracking ? `Tracking ID: ${tracking}` : "", trackingUrl ? `Track your order: ${trackingUrl}` : "", event.reason ? `Reason: ${event.reason}` : "", test ? "This is a sandbox test order." : ""].filter(Boolean);
-  const html = `<div style="font-family:Arial,sans-serif;color:#222;line-height:1.6;max-width:560px;margin:auto;padding:32px 20px"><p style="font-size:13px;color:#777">COLOUR PRESS</p><h1 style="font-size:24px;font-weight:500">${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><p>Order: <strong>${escapeHtml(reference)}</strong></p>${tracking ? `<p>Tracking ID: <strong>${escapeHtml(tracking)}</strong></p>` : ""}${trackingUrl ? `<p><a href="${escapeHtml(trackingUrl)}">Track your order</a></p>` : ""}${event.reason ? `<p>Reason: ${escapeHtml(event.reason).replace(/\n/g, "<br>")}</p>` : ""}${test ? "<p>This is a sandbox test order.</p>" : ""}<p style="color:#777">Colour Press Stationery</p></div>`;
+  const arrival = order.deliveryEstimate ? formatDeliveryWindow(order.deliveryEstimate) : "";
+  const lines = [title, message, `Order: ${reference}`, arrival ? `Estimated arrival: ${arrival}` : "", tracking ? `Tracking ID: ${tracking}` : "", trackingUrl ? `Track your order: ${trackingUrl}` : "", event.reason ? `Reason: ${event.reason}` : "", test ? "This is a sandbox test order." : ""].filter(Boolean);
+  const html = `<div style="font-family:Arial,sans-serif;color:#222;line-height:1.6;max-width:560px;margin:auto;padding:32px 20px"><p style="font-size:13px;color:#777">COLOUR PRESS</p><h1 style="font-size:24px;font-weight:500">${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><p>Order: <strong>${escapeHtml(reference)}</strong></p>${arrival ? `<p>Estimated arrival: <strong>${escapeHtml(arrival)}</strong></p>` : ""}${tracking ? `<p>Tracking ID: <strong>${escapeHtml(tracking)}</strong></p>` : ""}${trackingUrl ? `<p><a href="${escapeHtml(trackingUrl)}">Track your order</a></p>` : ""}${event.reason ? `<p>Reason: ${escapeHtml(event.reason).replace(/\n/g, "<br>")}</p>` : ""}${test ? "<p>This is a sandbox test order.</p>" : ""}<p style="color:#777">Colour Press Stationery</p></div>`;
   return { subject, text: lines.join("\n\n"), html };
 }

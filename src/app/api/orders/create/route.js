@@ -8,6 +8,7 @@ import { CheckoutError, paymentConfig } from "@/lib/payment-core";
 import { requireBrowserOrigin, requireOwner, readCheckoutJson, limitCheckout, requestNetwork } from "@/lib/checkout-security";
 import { nextOrderReference } from "@/lib/order-reference";
 import { checkoutIdentity, resemblesPurchase } from "@/lib/checkout-identity";
+import { currentDeliveryEstimate } from "@/lib/delivery-estimate";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 export async function POST(request) {
@@ -46,6 +47,7 @@ export async function POST(request) {
       if (similar) return choice(similar);
     }
     const quote = await priceCheckout(body, ownerHash);
+    const deliveryEstimate = await currentDeliveryEstimate();
     if (quote.totalMinor > config.maxMinor) throw new CheckoutError("This order exceeds the online payment limit. Please contact Colour Press.");
     const addr = body.fulfilment.address;
     let saved;
@@ -55,6 +57,7 @@ export async function POST(request) {
         ownerHash, idempotencyHash, requestHash, activeCheckoutKey, checkoutInput: body, quoteVersion: 1, currency: "LKR", paymentMode: config.mode, paymentMerchant: config.merchantId,
         ...quote, subtotal: quote.subtotalMinor / 100, total: quote.totalMinor / 100,
         fulfilment: { type: body.fulfilment.method, fee: quote.feeMinor / 100 },
+        deliveryEstimate,
         customer: { name: `${body.customer.firstName} ${body.customer.lastName}`, email: body.customer.email,
           phone: body.customer.phone, company: body.customer.company, address: addr?.line1 || "",
           city: addr?.city || "", district: addr?.district || "", postalCode: addr?.postalCode || "", country: "LK", note: body.note },

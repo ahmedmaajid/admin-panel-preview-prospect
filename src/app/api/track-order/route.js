@@ -20,7 +20,7 @@ export async function GET(request) {
     // The ID is issued only after a verified capture. Keep it usable if the
     // order is later cancelled or refunded, so customers can still see updates.
     const order = await Order.findOne({ trackingId: token })
-      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.spiralColour items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor currency paymentMode")
+      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.spiralColour items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor currency paymentMode")
       .lean();
     if (!order) return response({ message: "We couldn't find an order for that tracking ID." }, 404);
     return response({ order: {
@@ -34,6 +34,7 @@ export async function GET(request) {
       totalMinor: order.totalMinor,
       subtotalMinor: order.subtotalMinor,
       feeMinor: order.feeMinor,
+      deliveryEstimate: order.deliveryEstimate || null,
       items: order.items.map(({ name, quantity, image, unitMinor, lineMinor, layout, coverType, binding, spiralColour, innerPages, cover, colour, personalisation, addOns }) => ({
         name,
         quantity,

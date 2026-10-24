@@ -106,6 +106,16 @@ const OrderSchema = new Schema(
     },
     total: { type: Number, required: true },
 
+    deliveryEstimate: {
+      minWorkingDays: Number,
+      maxWorkingDays: Number,
+      placedOn: String,
+      earliestDate: String,
+      latestDate: String,
+      source: { type: String, enum: ["normal", "temporary"] },
+      calculatedAt: Date,
+    },
+
     channel: { type: String, enum: ["whatsapp", "payhere"], default: "whatsapp" },
     status: {
       type: String,

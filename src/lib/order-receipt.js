@@ -1,4 +1,5 @@
 import { site } from "./site.js";
+import { formatDeliveryWindow } from "./delivery-dates.js";
 
 export const receiptReference = (order) => order.orderReference || order.orderId;
 
@@ -108,7 +109,8 @@ export async function createReceiptPdf(order) {
   rule();
   row("Order total", order.total, true);
   if (order.paymentStatus === "unpaid") text(`Amount due: ${receiptMoney(order.total)}`, { muted: true });
-  if (order.estimate) { y += 10; text(`Estimated timeframe: ${order.estimate}`, { size: 9, muted: true }); }
+  if (order.deliveryEstimate) { y += 10; text(`Estimated arrival: ${formatDeliveryWindow(order.deliveryEstimate)}`, { size: 9, muted: true }); }
+  else if (order.estimate) { y += 10; text(`Estimated timeframe: ${order.estimate}`, { size: 9, muted: true }); }
   if (order.giftMessage) { y += 10; text(`Gift message: ${order.giftMessage}`, { size: 9 }); }
   if (order.note) { y += 10; text(`Order note: ${order.note}`, { size: 9 }); }
   ensureSpace(65);

@@ -26,6 +26,7 @@ import { site } from "@/lib/site";
 import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
 import CheckoutCustomisation from "./CheckoutCustomisation";
 import { openPayHere } from "@/lib/payhere-browser";
+import { formatDeliveryWindow } from "@/lib/delivery-dates";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
@@ -84,6 +85,17 @@ function PaymentButton({ children, onClick, disabled, className = "" }) {
   </button>;
 }
 
+function DeliveryNotice({ items, areaId, deliveryEstimate, className = "" }) {
+  return <div className={`flex items-center gap-3 rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4 text-[#111] ${className}`}>
+    <div className="min-w-0 flex-1">
+      <p className="text-[14px] font-medium">{areaId === "pickup" ? "Collection timeframe" : "Estimated delivery"}</p>
+      <p className="mt-0.5 text-[14px] font-semibold leading-snug">{areaId === "pickup" ? estimateText(items, areaId) : deliveryEstimate ? formatDeliveryWindow(deliveryEstimate) : estimateText(items, areaId)}</p>
+      {areaId !== "pickup" && deliveryEstimate && <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Expected within this window. Weekends and Colour Press non-working dates are excluded.</p>}
+    </div>
+    <Image src="/images/animations/delivery-animation.gif" alt="" width={640} height={640} unoptimized className="size-16 shrink-0 object-contain sm:size-[72px]" />
+  </div>;
+}
+
 function MobileOrderBar({ items, summaryRef, onOpen }) {
   const [visible, setVisible] = useState(false);
 
@@ -109,7 +121,7 @@ function MobileOrderBar({ items, summaryRef, onOpen }) {
   </nav>;
 }
 
-function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
+function Summary({ items, orderAddons, areaId, deliveryEstimate, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
   const [showAll, setShowAll] = useState(false);
   const totals = orderTotals(items, orderAddons, areaId);
   const area = deliveryChoice(areaId);
@@ -183,7 +195,7 @@ function Summary({ items, orderAddons, areaId, onQty, onRemove, onAddSuggest, on
           <span>{lkr(totals.total)}</span>
         </p>
       </div>
-      <p className="mt-4 text-[13px] font-normal leading-relaxed text-[#111]">{estimateText(items, areaId)}</p>
+      <DeliveryNotice items={items} areaId={areaId} deliveryEstimate={deliveryEstimate} className="mt-5 hidden md:block" />
       {ideas.length > 0 && (
         <div className="mt-5">
           <p className="text-[14px] font-medium text-[#111]">Add a finishing touch</p>
@@ -251,6 +263,7 @@ function CheckoutForm({ buy, initial, router }) {
   const recoveryNotice = useRef(null);
   const [editingIndex, setEditingIndex] = useState(null);
   const [editNotice, setEditNotice] = useState("");
+  const [deliveryEstimate, setDeliveryEstimate] = useState(null);
   const submissionLock = useRef(false);
   const submissionRequest = useRef(null);
 
@@ -265,6 +278,19 @@ function CheckoutForm({ buy, initial, router }) {
     sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify(form));
     sessionStorage.setItem("cp-checkout-addons", JSON.stringify(orderAddons));
   }, [form, orderAddons]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshEstimate = () => fetch("/api/delivery-estimate", { cache: "no-store" }).then(async (response) => {
+      const data = await response.json();
+      if (active && response.ok) setDeliveryEstimate(data.estimate);
+    }).catch(() => {});
+    refreshEstimate();
+    const timer = window.setInterval(refreshEstimate, 60_000);
+    const onFocus = () => refreshEstimate();
+    window.addEventListener("focus", onFocus);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+  }, []);
 
   const persist = (next) => {
     setItems(next);
@@ -474,6 +500,7 @@ function CheckoutForm({ buy, initial, router }) {
               items={items}
               orderAddons={orderAddons}
               areaId={form.area}
+              deliveryEstimate={deliveryEstimate}
               onEdit={setEditingIndex}
               editingLocked={submitting}
               onQty={(index, delta) =>
@@ -613,6 +640,7 @@ function CheckoutForm({ buy, initial, router }) {
                   <div className="flex items-center justify-between gap-3"><span className="text-[14px] font-medium">Card payment</span><PaymentMarks /></div>
                   <p className="mt-2 text-[13px] leading-relaxed text-[#666]">Card number, expiry and security code are entered in PayHere’s secure window. We never receive or store them.</p>
                 </div>
+                <DeliveryNotice items={items} areaId={form.area} deliveryEstimate={deliveryEstimate} className="mt-3 md:hidden" />
                 <div className="hidden md:block">
                   {checkoutError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</p>}
                   <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || !payHereReady} className="mt-4 h-12 w-full">{payLabel}</PaymentButton>
@@ -632,6 +660,7 @@ function CheckoutForm({ buy, initial, router }) {
             items={items}
             orderAddons={orderAddons}
             areaId={form.area}
+            deliveryEstimate={deliveryEstimate}
             onEdit={setEditingIndex}
             editingLocked={submitting}
             onQty={(index, delta) =>

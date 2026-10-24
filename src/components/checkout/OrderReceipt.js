@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Copy, Download, Share2 } from "lucide-react";
 import { site } from "@/lib/site";
 import { createReceiptPdf, receiptDate, receiptItemDetails, receiptMoney, receiptPayment, receiptShareText } from "@/lib/order-receipt";
+import { formatDeliveryWindow } from "@/lib/delivery-dates";
 
 export default function OrderReceipt({ order, orderId, ready, review = false, showStatusHeading = true }) {
   const displayReference = order?.orderReference || orderId;
@@ -107,7 +108,7 @@ export default function OrderReceipt({ order, orderId, ready, review = false, sh
             <div className="flex justify-between gap-4 border-t border-[#eeece7] pt-4 text-[19px] font-medium"><dt>Total</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">{receiptMoney(order.total)}</dd></div>
           </dl>
           {!paid && (pending || order.paymentReview) && <p className="text-[12px] leading-relaxed text-[#796239]">If your bank shows a charge, please contact us with this order ID before paying again. We’ll check it with PayHere.</p>}
-          {(order.estimate || order.giftMessage || order.note) && <div className="mt-5 space-y-2 border-t border-dashed border-[#dedcd6] pt-5 text-[12px] leading-relaxed text-[#777]">{order.estimate && <p><span className="text-[#333]">Estimated timeframe:</span> {order.estimate}</p>}{order.giftMessage && <p><span className="text-[#333]">Gift message:</span> {order.giftMessage}</p>}{order.note && <p><span className="text-[#333]">Order note:</span> {order.note}</p>}</div>}
+          {(order.deliveryEstimate || order.estimate || order.giftMessage || order.note) && <div className="mt-5 space-y-2 border-t border-dashed border-[#dedcd6] pt-5 text-[12px] leading-relaxed text-[#777]">{order.deliveryEstimate && <p><span className="text-[#333]">Estimated arrival:</span> {formatDeliveryWindow(order.deliveryEstimate)}</p>}{!order.deliveryEstimate && order.estimate && <p><span className="text-[#333]">Estimated timeframe:</span> {order.estimate}</p>}{order.giftMessage && <p><span className="text-[#333]">Gift message:</span> {order.giftMessage}</p>}{order.note && <p><span className="text-[#333]">Order note:</span> {order.note}</p>}</div>}
         </> : <p className="py-6 text-[14px] leading-relaxed text-[#686868]">The receipt details aren’t available in this browser session. Keep your order ID and contact us for a copy.</p>}
         <div className="mt-6 border-t border-dashed border-[#dedcd6] pt-5 text-center text-[12px] leading-relaxed text-[#777]"><p>Made for your plans, ideas and everyday moments.</p><p className="mt-1">Thank you for choosing Colour Press.</p></div>
       </article>

@@ -27,5 +27,6 @@ export function receiptFor(order) {
       address: [order.customer.address, order.customer.city, order.customer.district, order.customer.postalCode].filter(Boolean).join(", ") },
     billingAddress: order.billingAddress ? [order.billingAddress.line1, order.billingAddress.city, order.billingAddress.district, order.billingAddress.postalCode].filter(Boolean).join(", ") : "",
     gift: order.isGift, giftMessage: order.giftMessage, note: order.customer.note,
+    deliveryEstimate: order.deliveryEstimate || null,
   };
 }
