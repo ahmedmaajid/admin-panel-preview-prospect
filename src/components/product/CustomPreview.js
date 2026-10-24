@@ -192,7 +192,7 @@ export default function CustomPreview({
                   textAnchor={PLACE_AREA[place] ? area.align : "middle"}
                   style={{ fontFamily, fontSize: 54, fontWeight: 400 }}
                 >
-                  {letters.toUpperCase()}
+                  {letters}
                 </text>
               ) : (
                 letters && (
@@ -202,7 +202,7 @@ export default function CustomPreview({
                     textAnchor={area.align || "middle"}
                     style={{ fontFamily, fontSize: 22, fontWeight: 400 }}
                   >
-                    {letters.toUpperCase()}
+                    {letters}
                   </text>
                 )
               )}

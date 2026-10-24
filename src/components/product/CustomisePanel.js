@@ -1,16 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { addToBag, openBag } from "@/components/cart/bag";
 import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
+import { SOLID_COVER_ID } from "@/config/solid-covers";
 
 import CustomPreview from "@/components/product/CustomPreview";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (n) => `LKR ${money.format(n)}`;
+const subscribeToClient = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 const FOIL_PRICE = ADD_ONS.find((item) => item.slug === "custom-foiling")?.price ?? 0;
 const FOILS = [
@@ -60,8 +65,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     bindings.find((item) => item.cover === selection.cover && (item.binding ?? item.id) === selection.binding)?.id ?? bindings[0]?.id ?? "";
   const pageId = selection.innerPage || pages[0]?.id || pages[0]?.value || "";
   const setPageId = (id) => onPageChange?.(id);
-  const [name, setName] = useState(saved.name || "");
-  const [initials, setInitials] = useState(saved.initials || "");
+  const [typedName, setName] = useState(saved.name || "");
+  const [typedInitials, setInitials] = useState(saved.initials || "");
+  const [letterCase, setLetterCase] = useState("typed");
+  const applyCase = (text) => letterCase === "upper" ? text.toUpperCase() : letterCase === "lower" ? text.toLowerCase() : text;
+  const name = applyCase(typedName);
+  const initials = applyCase(typedInitials);
   const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
   const [fontId, setFontId] = useState(FONTS.find((item) => item.name === saved.font)?.id || FONTS[0].id);
   const [foilId, setFoilId] = useState(FOILS.find((item) => item.name === saved.foil)?.id || FOILS[0].id);
@@ -100,10 +109,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const font = FONTS.find((item) => item.id === fontId) ?? FONTS[0];
   const foil = FOILS.find((item) => item.id === foilId) ?? FOILS[0];
   const spot = PLACES.find((item) => item.id === place) ?? PLACES[0];
-  const showColour = Boolean(cover?.allowsColour && colours.length && !ownFile);
+  const showColour = Boolean(selection.coverMode === "solid" || cover?.allowsColour && colours.length && !ownFile);
   const foilOn = Boolean((name.trim() || initials.trim()) && foilId !== "none");
   const isGift = product.type === "gift-set";
-  const previewSrc = (!ownFile && cover?.image) || product.images?.[0]?.url || "";
+  const previewSrc = selection.coverMode === "solid" ? product.images?.[0]?.url || "" : (!ownFile && cover?.image) || product.images?.[0]?.url || "";
 
   const bindingPrice = selection.price ?? (binding
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
@@ -240,29 +249,29 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     closeRef.current = close;
   });
 
-  const mark = (value) => (value || "").trim().toUpperCase();
+  const mark = (value) => (value || "").trim();
 
   const add = () => {
     if (uploadingFile || (ownFile && !ownFileUrl)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
-      ownFile ? `Own design: ${ownFile}` : cover?.name,
-      showColour ? colour?.name : null,
+      ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name,
+      showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : null,
       binding?.name,
       selection.binding === "spiral" ? `${selection.spiralColour || "black"} spiral` : null,
       page?.name ?? page?.label,
       name.trim() ? `Name ${mark(name)}` : null,
       foilOn ? `${foil.name} foil, ${spot.name}, ${font.name}` : null,
-      initials.trim() ? `Initials ${initials.trim().toUpperCase()}` : null,
+      initials.trim() ? `Initials ${initials.trim()}` : null,
       chosenAddons.length ? chosenAddons.map((item) => item.name).join(", ") : null,
     ]
       .filter(Boolean)
       .join(", ");
     const key = [
       product.slug,
-      cover?.id,
+      selection.coverMode === "solid" ? SOLID_COVER_ID : cover?.id,
       ownFileUrl || ownFile,
-      showColour ? colourId : "",
+      showColour ? selection.coverMode === "solid" ? selection.solidColour : colourId : "",
       binding?.id,
       selection.binding === "spiral" ? selection.spiralColour || "black" : "",
       pageId,
@@ -289,17 +298,17 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         sku: product.sku,
         layout: selection.layout || saved.layout,
         layoutLabel: selection.layoutLabel || saved.layoutLabel,
-        coverId,
+        coverId: selection.coverMode === "solid" ? SOLID_COVER_ID : coverId,
         coverType: selection.cover || binding?.cover,
         bindingId,
         pageId,
-        cover: ownFile || cover?.name,
-        colour: showColour ? colour?.name : "",
+        cover: selection.coverMode === "solid" ? SOLID_COVER_ID : ownFile || cover?.name,
+        colour: showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : "",
         binding: binding?.name,
         spiralColour: selection.binding === "spiral" ? selection.spiralColour || "black" : "",
         pages: page?.name ?? page?.label ?? "",
         name,
-        initials: initials.trim().toUpperCase(),
+        initials: initials.trim(),
         place: spot.name,
         font: font.name,
         foil: foilOn ? foil.name : "None",
@@ -319,7 +328,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     openBag();
   };
 
-  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim().toUpperCase()}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
+  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
   const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${cardNote ? `. Card message: ${cardNote}` : ""}`;
   const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
@@ -333,26 +342,29 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     );
   }, [editing, personalisationText, addonsText, extras]);
 
-  const choice = (on) => `inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-normal text-ink transition-[border-color,background-color] duration-200 ${on ? "border-brand-teal bg-brand-teal/10" : "border-ink/15 bg-white hover:border-ink/40"}`;
+  const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
+  const choice = (on) => `inline-flex min-h-9 items-center justify-center rounded-sm border px-3 text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`;
   const steps = [
     editing ? { id: "options", label: "Product options" } : null,
-    !isGift && product.allowOwnDesign !== false ? { id: "design", label: "Own design" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
-    { id: "name", label: "Personalisation" },
-    addons.length > 0 ? { id: "addons", label: "Add-ons" } : null,
+    { id: "name", label: "Your text" },
+    { id: "lettering", label: "Lettering" },
+    { id: "finish", label: "Placement and foil" },
+    ...Array.from({ length: Math.ceil(addons.length / 4) }, (_, index) => ({ id: "addons", label: "Finishing touches", page: index })),
   ].filter(Boolean);
   const currentStep = steps[Math.min(step, steps.length - 1)] || steps[0];
   const lastStep = step >= steps.length - 1;
 
-  return (
-    <div className={`fixed inset-0 z-[80] font-sans ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
+  if (!mounted) return null;
+  return createPortal(
+    <div className={`fixed inset-0 z-[80] font-montreal ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
       <button type="button" aria-label="Close customisation" onClick={close} className={`absolute inset-0 bg-[#1c1916]/20 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} />
       <aside
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={editing ? "Edit customisation" : "Customise"}
-        className={`absolute flex flex-col rounded-none bg-[#f3f1ec] transition-transform duration-500 ease-smooth max-md:inset-0 md:inset-0 md:flex-row ${
+        className={`absolute inset-0 flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-white transition-transform duration-500 ease-smooth md:flex-row ${
           open ? "translate-y-0" : "max-md:translate-y-full md:translate-x-full"
         }`}
       >
@@ -366,16 +378,16 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
               setPreviewLarge((value) => !value);
             }
           }}
-          className={`relative shrink-0 cursor-pointer overflow-hidden transition-[width,height] duration-500 ease-smooth ${previewLarge ? "h-[78dvh] md:h-full md:w-full" : "h-[38dvh] md:h-full md:w-[42%]"}`}
+          className={`relative min-w-0 shrink-0 cursor-pointer overflow-hidden bg-[#eeedeb] transition-[width,height] duration-500 ease-smooth ${previewLarge ? "h-[78dvh] md:h-full md:w-full" : "h-[26dvh] md:h-full md:w-1/2"}`}
         >
           <p className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 text-[11px] font-normal text-[#111]">
             {previewLarge ? "Click to shrink" : "Click to expand"}
           </p>
           <CustomPreview
-            preview={product.preview || {}}
-            colour={showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
-            designImage={cover?.image || product.preview?.coverImage || ""}
-            name={name || initials}
+            colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
+            designImage={selection.coverMode === "solid" ? "" : cover?.image || product.preview?.coverImage || ""}
+            preview={selection.coverMode === "solid" ? { ...product.preview, coverImage: "" } : product.preview || {}}
+            name={[name.trim(), initials.trim()].filter(Boolean).join(" ")}
             foil={foil.id}
             fontFamily={font.css}
             place={spot.id}
@@ -388,16 +400,16 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             spiralColour={selection.spiralColour || "black"}
           />
         </div>
-        <div className={`relative z-10 min-h-0 flex-1 flex-col bg-white md:w-[58%] ${previewLarge ? "hidden" : "flex"}`}>
-        <header className="flex items-center justify-between px-5 py-3">
-          <p className="font-montreal text-[15px] font-normal text-[#111]">{editing ? "Edit customisation" : "Customise"}</p>
-          <button type="button" onClick={close} className="text-[13px] font-normal text-[#111] underline">
-            Close
+        <div className={`relative z-10 min-h-0 min-w-0 flex-1 flex-col bg-white md:w-1/2 ${previewLarge ? "hidden" : "flex"}`}>
+        <header className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-6 py-4 lg:px-10">
+          <p className="font-montreal text-[16px] font-medium text-neutral-900">{editing ? "Edit your piece" : "Make it yours"}</p>
+          <button type="button" onClick={close} className="min-h-10 px-2 text-[14px] text-neutral-700 transition-colors hover:bg-neutral-50">
+            Close ×
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5">
-          <div className="flex items-center gap-4 bg-white py-3 md:sticky md:top-0 md:z-10">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-white px-6 py-5 lg:px-10 lg:py-7">
+          <div className="hidden">
             <div className={`relative shrink-0 overflow-hidden bg-[#f3f1ec] h-[134px] w-[96px] md:h-[168px] md:w-[120px] ${spot.align} flex`}>
               {previewSrc ? (
                 <Image src={previewSrc} alt="" fill sizes="120px" className="object-cover" />
@@ -422,17 +434,17 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </div>
           </div>
 
-          <p className="border-b border-[#e7e4de] py-3 text-[12px] font-normal text-[#111] uppercase">
-            {[ownFile ? `Own design: ${ownFile}` : cover?.name, showColour ? colour?.name : null, isGift ? null : binding?.name].filter(Boolean).join(", ")}
+          <p className="border-b border-neutral-200 pb-5 text-[13px] leading-relaxed text-neutral-500">
+            <span className="mb-1 block text-[18px] font-normal text-neutral-900">{product.name}</span>
+            {[ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name, showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : null, isGift ? null : binding?.name].filter(Boolean).join(", ")}
           </p>
 
-          <p className="py-4 text-[13px] font-normal text-[#111]">
-            {step + 1} of {steps.length}. {currentStep?.label}
-          </p>
+          <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} onClick={() => setStep(index)} className={`h-1.5 flex-1 transition-colors ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
+          <div className="mb-5 flex items-baseline justify-between gap-3"><h2 className="text-[20px] font-normal text-neutral-900">{currentStep?.label}</h2><span className="text-[12px] text-neutral-500">{step + 1} / {steps.length}</span></div>
 
           {currentStep?.id === "options" && (
             <div className="space-y-5 pb-5 text-sm">
-              {!ownFile && covers.length > 0 && <label className="block">Cover design
+              {selection.coverMode === "collection" && !ownFile && covers.length > 0 && <label className="block">Cover design
                 <select value={coverId} onChange={(event) => onSelect?.({ coverId: event.target.value })} className="mt-2 h-10 w-full rounded-sm border border-ink/15 bg-white px-3">
                   {covers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
@@ -440,7 +452,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
               <fieldset><legend className="mb-2">Cover and binding</legend><div className="flex flex-wrap gap-2">
                 {bindings.map((item) => <button key={item.id} type="button" aria-pressed={bindingId === item.id} onClick={() => onSelect?.({ cover: item.cover, binding: item.binding || item.id })} className={choice(bindingId === item.id)}>{item.name}</button>)}
               </div></fieldset>
-              {showColour && <fieldset><legend className="mb-2">Cover colour</legend><div className="flex flex-wrap gap-2">
+              {showColour && selection.coverMode !== "solid" && <fieldset><legend className="mb-2">Cover colour</legend><div className="flex flex-wrap gap-2">
                 {colours.map((item) => <button key={item.id} type="button" aria-pressed={colourId === item.id} onClick={() => onSelect?.({ colourId: item.id })} className={choice(colourId === item.id)}><span aria-hidden="true" className="mr-2 size-3 rounded-full" style={{ backgroundColor: item.hex }} />{item.name}</button>)}
               </div></fieldset>}
             </div>
@@ -473,89 +485,126 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     const on = pageId === id;
                     const kind = item.value || item.id;
                     return (
-                      <button key={id} type="button" aria-pressed={on} onClick={() => setPageId(id)} className={`flex flex-col rounded-none bg-[#f6f3ee] p-2 ${on ? "border border-[#111]" : "border border-transparent"}`}>
-                        <span className="block bg-[#fbfaf7] px-2 py-2">
+                      <button key={id} type="button" aria-pressed={on} onClick={() => setPageId(id)} className={`flex min-w-0 flex-col rounded-sm bg-white p-3 transition-colors ${on ? "border border-neutral-500" : "border border-neutral-200 hover:bg-neutral-50"}`}>
+                        <span className="block w-full bg-neutral-50 px-2 py-5">
                           <svg viewBox="0 0 48 64" className="h-16 w-full" aria-hidden="true">
-                            <rect width="48" height="64" fill="#fbfaf7" />
+                            <rect width="48" height="64" fill="#fafafa" />
                             {kind === "ruled" && Array.from({ length: 11 }, (_, i) => <line key={i} x1="4" y1={8 + i * 5} x2="44" y2={8 + i * 5} stroke="#c8c2b6" strokeWidth="0.7" />)}
                             {kind === "dotted" && Array.from({ length: 10 }, (_, row) => Array.from({ length: 7 }, (_, col) => <circle key={`${row}-${col}`} cx={6 + col * 6} cy={8 + row * 5.4} r="0.7" fill="#2c2a26" />))}
                           </svg>
                         </span>
-                        <span className="mt-2 block text-center text-[12px] font-normal text-[#111]">{item.name ?? item.label}</span>
+                        <span className="mt-3 block w-full text-center text-[14px] font-normal text-neutral-900">{item.name ?? item.label}</span>
                       </button>
                     );
                   })}
                 </div>
           )}
 
-          {currentStep?.id === "name" && (
-            <div>
+          {["name", "lettering", "finish"].includes(currentStep?.id) && (
+            <div className="pb-6">
+            <div className="hidden">
+            <h2 className="text-[20px] font-medium">Make it yours</h2>
+            <p className="mb-5 mt-1 text-[13px] leading-relaxed text-neutral-500">Add a name or initials, then choose how they appear on your cover. Leave the fields empty for a cover without personalisation.</p>
+            </div>
+            {currentStep.id === "name" && <>
+            <section className="bg-white">
+            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering.</p>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 aria-label="Name to personalise"
-                value={name}
+                value={typedName}
                 maxLength={18}
                 placeholder="Name"
                 onChange={(event) => setName(event.target.value.slice(0, 18))}
-                className="h-10 min-w-0 flex-1 rounded-none border border-[#e7e4de] bg-white px-2 text-[13px] font-normal text-[#111] outline-none"
+                className="h-12 min-w-0 flex-1 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500"
               />
               <input
                 aria-label="Initials to personalise"
-                value={initials}
+                value={typedInitials}
                 maxLength={3}
                 placeholder="Initials"
                 onChange={(event) => setInitials(event.target.value.slice(0, 3))}
-                className="h-10 w-24 rounded-none border border-[#e7e4de] bg-white px-2 text-[13px] font-normal text-[#111] outline-none"
+                className="h-12 w-24 rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500"
               />
               <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
             </div>
-            {/* always offered, whatever the cover; foil only charged once text is entered */}
-              <div className="mt-3 grid gap-2">
-                <div className="flex gap-2">
+            <p className="mt-2 text-[14px] leading-relaxed text-neutral-500">Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both.</p>
+            </section>
+            </>}
+            {/* Foil is charged once text is entered. */}
+              <div className="grid gap-[6px]">
+                {currentStep.id === "lettering" && <>
+                <section className="bg-white">
+                <fieldset className="mb-5">
+                  <legend className="mb-2 text-[13px] font-medium">Letter case</legend>
+                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
+                    {[["As typed", "typed"], ["UPPERCASE", "upper"], ["lowercase", "lower"]].map(([label, value]) => (
+                      <button key={value} type="button" aria-pressed={letterCase === value} onClick={() => setLetterCase(value)} className={`min-h-8 rounded-md px-2 font-montreal text-[12px] font-normal text-neutral-900 transition-colors duration-200 focus-visible:bg-white focus-visible:outline-none ${letterCase === value ? "bg-white" : "bg-transparent hover:bg-white/60"}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[12px] text-neutral-500">Your name will be printed exactly as shown in the preview.</p>
+                </fieldset>
+                <p className="text-[14px] font-medium">Font</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
                   {FONTS.map((item) => (
-                    <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} className={choice(fontId === item.id)} style={{ fontFamily: item.css }}>
-                      Aa
+                    <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} className={`flex min-h-[74px] flex-col items-start justify-center gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors ${fontId === item.id ? "border-neutral-800 ring-1 ring-neutral-800" : "border-neutral-200 hover:bg-neutral-50"}`}>
+                      <span aria-hidden="true" className="text-[20px] leading-none" style={{ fontFamily: item.css }}>Aa</span><span className="font-montreal text-[12px] text-neutral-900">{item.name}</span>
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <p className="mt-3 text-[12px] leading-relaxed text-neutral-500" aria-live="polite">{fontId === FONTS[0].id ? "A considered, modern style for a personal finishing touch." : fontId === FONTS[1].id ? "Clean lettering with a simple, understated finish." : "Typewriter style. Looks sharp when pressed into the cover."}</p>
+                </section>
+                </>}
+                {currentStep.id === "finish" && <>
+                <section className="bg-white">
+                <p className="mt-3 text-[13px] font-medium">Position on cover</p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   {PLACES.map((item) => (
-                    <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => setPlace(item.id)} className={choice(place === item.id)}>
+                    <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => setPlace(item.id)} className={`${choice(place === item.id)} flex-col gap-3 py-4`}>
+                      <svg viewBox="0 0 48 62" aria-hidden="true" className="h-12 w-10"><rect x="5" y="2" width="38" height="58" rx="1" fill="#fafafa" stroke="#b4b4b4" /><path d="M10 2v58" stroke="#ddd" /><rect x={item.id === "right" ? 33 : 17} y={item.id === "bottom" ? 49 : item.id === "right" ? 25 : 11} width={item.id === "right" ? 3 : 16} height={item.id === "right" ? 16 : 3} fill="#333" /></svg>
                       {item.name}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-3 pt-1 pl-1">
+                <p className="mt-3 text-[13px] font-medium">Foil colour</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {FOILS.map((item) => (
-                    <button key={item.id} type="button" aria-label={`${item.name} foil`} title={item.name} aria-pressed={foilId === item.id} onClick={() => setFoilId(item.id)} className={`size-7 rounded-full border border-ink/15 transition-shadow duration-200 ${foilId === item.id ? "ring-2 ring-brand-teal ring-offset-2" : "hover:ring-1 hover:ring-ink/40 hover:ring-offset-2"}`} style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }}>
-                      <span className="sr-only">{item.name}</span>
+                    <button key={item.id} type="button" aria-label={`${item.name} foil`} title={item.name} aria-pressed={foilId === item.id} onClick={() => setFoilId(item.id)} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border px-3 text-[14px] transition-colors ${foilId === item.id ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`}>
+                      <span aria-hidden="true" className="size-6 rounded-full border border-black/10" style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }} /><span>{item.name}</span>
                     </button>
                   ))}
                 </div>
+                </section>
+                </>}
               </div>
             </div>
           )}
 
           {currentStep?.id === "addons" && (
-            <div>
-              <div className="grid gap-3">
-                {addons.map((item) => {
+            <div className="mb-6 bg-white">
+              <p className="mb-4 mt-1 text-[14px] text-neutral-500">Optional extras to make it yours.</p>
+              <div className="grid grid-cols-2 gap-[6px]">
+                {addons.slice((currentStep.page || 0) * 4, ((currentStep.page || 0) + 1) * 4).map((item) => {
                   const on = picked.includes(item.id);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      aria-pressed={on}
+                      role="checkbox"
+                      aria-checked={on}
                       onClick={() => setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
-                      className={`flex min-h-16 items-center gap-4 rounded-none px-4 py-3 text-left ${on ? "border border-[#111] bg-[#FAF7F0]" : "border border-[#e7e4de] bg-white"}`}
+                      className={`relative flex min-h-28 flex-col items-start gap-2 rounded-sm border p-3 text-left transition-colors ${on ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`}
                     >
-                      <span className={`grid size-5 shrink-0 place-items-center border ${on ? "border-brand-teal bg-brand-teal text-white" : "border-[#111] bg-white text-transparent"}`}>
+                      {item.image ? <Image src={typeof item.image === "string" ? item.image : item.image.url} alt="" width={56} height={56} className="size-14 rounded-md object-cover" /> : <svg aria-hidden="true" viewBox="0 0 48 48" className="size-12 rounded-md bg-neutral-100 p-2 text-neutral-500"><path d="M10 8h24v32H10zM15 8v32M20 17h9M20 23h9M20 29h6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>}
+                      <span className={`absolute right-3 top-3 grid size-4 shrink-0 place-items-center border ${on ? "border-neutral-800 bg-neutral-800 text-white" : "border-neutral-300 bg-white text-transparent"}`}>
                         <svg viewBox="0 0 15 15" className="size-3.5" aria-hidden="true">
                           <path d="M3.5 7.6 6.1 10.2 11.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
                         </svg>
                       </span>
                       <span className="text-[14px] font-normal text-[#111]">{item.name}</span>
-                      {item.price > 0 && <span className="ml-auto text-[14px] font-normal text-[#111]">{rs(item.price)}</span>}
+                      {item.price > 0 && <span className="text-[13px] font-normal text-neutral-500">+ {rs(item.price)}</span>}
                     </button>
                   );
                 })}
@@ -574,25 +623,25 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           )}
         </div>
 
-        <footer className="border-t border-[#e7e4de] bg-white px-5 py-3">
+        <footer className="shrink-0 border-t border-neutral-200 bg-white px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-10">
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="text-[13px] font-normal text-[#111] underline disabled:opacity-30">
               Back
             </button>
-            <p className="text-[14px] font-normal text-brand-teal-dark">{rs(total)}</p>
+            <p className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl)} className="h-10 rounded-full bg-brand-navy px-4 font-glacial text-[13px] font-normal tracking-[-0.015em] text-white transition-opacity hover:opacity-90 disabled:opacity-40">
-                {editing ? "Save changes" : name.trim() || initials.trim() ? "Personalise and add to cart" : "Add to cart"}
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+                {editing ? "Save changes" : "Add to cart"}
               </button>
             ) : (
-              <button type="button" disabled={uploadingFile} onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="h-8 rounded-full bg-brand-navy px-4 text-[13px] font-normal text-white transition-opacity hover:opacity-90 disabled:opacity-40">
-                Next
+              <button type="button" disabled={uploadingFile} onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+                Continue
               </button>
             )}
           </div>
         </footer>
         </div>
       </aside>
-    </div>
+    </div>, document.body
   );
 }

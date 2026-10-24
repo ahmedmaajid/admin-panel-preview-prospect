@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { DELIVERY_AREAS, PROCESSING_TIME } from "@/config/pricing";
+import { useEffect, useRef, useState } from "react";
+import { DELIVERY_AREAS } from "@/config/pricing";
+import { formatDeliveryWindow } from "@/lib/delivery-dates";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (n) => `LKR ${money.format(n)}`;
@@ -13,6 +14,8 @@ export const DELIVERY_FROM = Math.min(...DELIVERY_AREAS.map((area) => area.fee))
 // a focus trap and an inert page behind it. Click outside (on the backdrop) also closes it.
 export default function DeliveryFeesDialog({ open, onClose }) {
   const ref = useRef(null);
+  const [estimate, setEstimate] = useState(null);
+  const [estimateState, setEstimateState] = useState("idle");
 
   useEffect(() => {
     const dialog = ref.current;
@@ -28,6 +31,23 @@ export default function DeliveryFeesDialog({ open, onClose }) {
     return () => {
       root.style.overflow = previous;
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const controller = new AbortController();
+    setEstimateState("loading");
+    fetch("/api/delivery-estimate", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Delivery dates are unavailable.");
+        setEstimate(data.estimate);
+        setEstimateState("ready");
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setEstimateState("error");
+      });
+    return () => controller.abort();
   }, [open]);
 
   return (
@@ -49,6 +69,19 @@ export default function DeliveryFeesDialog({ open, onClose }) {
           <button type="button" onClick={onClose} className="text-[13px] font-normal underline underline-offset-2">
             Close
           </button>
+        </div>
+        <div className="mt-4 rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4">
+          <p className="text-[14px] font-medium">Estimated delivery</p>
+          {estimateState === "ready" && estimate ? (
+            <>
+              <p className="mt-1 text-[14px] font-semibold leading-snug">{formatDeliveryWindow(estimate)}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Expected within this window. Weekends and Colour Press non-working dates are excluded.</p>
+            </>
+          ) : estimateState === "error" ? (
+            <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">The current delivery window will be confirmed at checkout.</p>
+          ) : (
+            <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Calculating the current delivery window…</p>
+          )}
         </div>
         <table className="mt-4 w-full text-left text-[13px] leading-[1.5] font-normal">
           <thead>
@@ -74,7 +107,7 @@ export default function DeliveryFeesDialog({ open, onClose }) {
           </tbody>
         </table>
         <p className="mt-4 text-[13px] leading-[1.5] font-normal">
-          Every book is made to order. Processing takes {PROCESSING_TIME}, then delivery takes {DELIVERY_AREAS[0].time} from dispatch.
+          Every book is made to order. The estimate above uses the current production schedule; delivery takes {DELIVERY_AREAS[0].time} from dispatch.
         </p>
       </div>
     </dialog>

@@ -9,6 +9,7 @@ import { orderText } from "@/lib/orderText";
 import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
+import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
@@ -48,13 +49,13 @@ const LAYOUT_NOTE = {
 const foiling = ADD_ONS.find((a) => a.slug === "custom-foiling");
 
 const optionCard = (on) =>
-  `flex cursor-pointer items-start justify-between gap-4 border px-3.5 py-3 transition-colors duration-300 ${
-    on ? "border-[#111] bg-[#F7F5F0]" : "border-[#E4E0D6] bg-white hover:border-[#b9b3a6]"
+  `flex cursor-pointer items-start justify-between gap-4 rounded-sm border px-4 py-4 font-montreal transition-colors duration-300 has-[:focus-visible]:bg-neutral-100 ${
+    on ? "border-neutral-400 bg-neutral-50" : "border-neutral-100 bg-white hover:border-neutral-300"
   }`;
 const choiceLabel =
   "mb-3 flex w-full items-baseline gap-1 text-[14px] font-normal text-[#111]";
 const sideCta =
-  "flex h-8 w-full items-center rounded-full justify-center gap-2 border border-[#D6D2C4] px-3 font-glacial text-[14px] font-normal tracking-[-0.015em] whitespace-nowrap text-head transition-colors duration-300 hover:bg-[#F4EFE6]";
+  "flex min-h-12 w-full items-center justify-center gap-2 border border-neutral-400 bg-white px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-300 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-4";
 
 // Card badges: Visa wordmark and Mastercard circles, each on a white hairline card (32x20)
 function CustomiseMark() {
@@ -120,7 +121,7 @@ function CardBadges({ id = "cb", className = "" }) {
 
 // Aesop-style product hero: large image with thumbnails on the left, product info and
 // options on the right (title first on mobile), then the tabbed details section full width.
-export default function ProductDetail({ product, breadcrumb, children }) {
+export default function ProductDetail({ product, children }) {
   const router = useRouter();
   const covers = product.coverTypes?.length
     ? product.coverTypes
@@ -159,7 +160,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const [colour, setColour] = useState(colourList[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [shown, setShown] = useState(0);
-  const [showAllCovers, setShowAllCovers] = useState(false);
+  const [visibleCoverCount, setVisibleCoverCount] = useState(8);
+  const [designJourney, setDesignJourney] = useState(false);
+  const [coverMode, setCoverMode] = useState("collection");
+  const [solidColour, setSolidColour] = useState(SOLID_COVERS[0].name);
   const [bindingPreview, setBindingPreview] = useState("");
   useEffect(() => {
     if (!bindingPreview) return;
@@ -183,40 +187,20 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   }, []);
   const [coin, setCoin] = useState(null);
   const [variantsOpen, setVariantsOpen] = useState(false);
-  const [showVariantsCoach, setShowVariantsCoach] = useState(true);
-  const variantsCoachRef = useRef(null);
   const [barOn, setBarOn] = useState(false);
-  const ctaRef = useRef(null);
-
-  useEffect(() => {
-    const hint = variantsCoachRef.current;
-    if (!showVariantsCoach || !hint) return;
-    let timer;
-    // Give visitors ten seconds from when the hint first enters view.
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      timer = window.setTimeout(() => setShowVariantsCoach(false), 10000);
-      observer.disconnect();
-    });
-    observer.observe(hint);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, [showVariantsCoach]);
+  const detailsStartRef = useRef(null);
 
   const openVariants = () => {
     setVariantsOpen((open) => !open);
-    setShowVariantsCoach(false);
   };
 
-  // Sticky bar appears once the main CTA block has scrolled up out of view
+  // Keep purchase actions visible from the moment product details enter view.
   useEffect(() => {
-    const el = ctaRef.current;
+    const el = detailsStartRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) =>
-      setBarOn(!e.isIntersecting && e.boundingClientRect.top < 0),
-    );
+    const io = new IntersectionObserver(([entry]) => {
+      setBarOn(entry.isIntersecting || entry.boundingClientRect.top < 0);
+    }, { threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -230,7 +214,8 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
   const selectedPage = pages.find((p) => p.value === innerPage);
-  const price = bindingPrice + (ownDesignUrl ? product.ownDesignPrice || 0 : chosenCover?.price || 0) + (selectedPage?.priceAdd || selectedPage?.price || 0);
+  const solid = SOLID_COVERS.find((item) => item.name === solidColour) || SOLID_COVERS[0];
+  const price = bindingPrice + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
     const delta = nextPrice - price;
@@ -254,38 +239,38 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const colourName = selectedColour?.name || "";
   const opts = [
     layouts.length > 1 ? layout.label : null,
-    ownDesign ? `Own design: ${ownDesign}` : chosenCover?.name,
+    coverMode === "upload" ? `Own design: ${ownDesign || "PDF pending"}` : coverMode === "solid" ? `Solid ${solid.name}` : chosenCover?.name,
     COVER_LABEL[cover],
     BIND_LABEL[binding] || binding,
     binding === "spiral" ? `${spiralColour} spiral` : null,
     pageLabel,
-    colourName,
+    coverMode === "solid" ? solid.name : colourName,
   ]
     .filter(Boolean)
     .join(", ");
   const line = product.description || product.shortDescription;
 
   const lineItem = () => ({
-    key: `${product.slug}-${layout.value}-${ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
+    key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.name : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
     title: product.name,
     opts,
     price,
-    img: chosenCover?.image ?? product.images?.[0]?.url,
+    img: coverMode === "solid" ? product.images?.[0]?.url : chosenCover?.image ?? product.images?.[0]?.url,
     config: {
       sku: product.sku || product.slug,
       layout: layout.value,
       layoutLabel: layout.label,
-      coverId: chosenCover?.id || "",
+      coverId: coverMode === "solid" ? SOLID_COVER_ID : coverMode === "upload" ? "" : chosenCover?.id || "",
       coverType: cover,
-      cover: ownDesign || chosenCover?.name || "",
+      cover: coverMode === "solid" ? SOLID_COVER_ID : coverMode === "upload" ? ownDesign : chosenCover?.name || "",
       bindingId: `${cover}-${binding}`,
       binding: `${COVER_LABEL[cover]} ${BIND_LABEL[binding] || binding}`,
       spiralColour: binding === "spiral" ? spiralColour : "",
       pageId: innerPage || "",
       pages: pageLabel || "",
-      colour: colourName,
-      file: ownDesign || "",
-      ownDesignUrl,
+      colour: coverMode === "solid" ? solid.name : colourName,
+      file: coverMode === "upload" ? ownDesign || "" : "",
+      ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "",
     },
     // Checkout uses this display snapshot to let customers revise Mongo-backed
     // products after Purchase now. The order API always re-prices from MongoDB.
@@ -328,13 +313,21 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       input.value = "";
     }
   };
+  // This product only. The saved bag is not changed.
   const addToCart = () => {
     if (uploadingDesign) return;
     const item = lineItem();
     for (let i = 0; i < qty; i++) addToBag(item);
     openBag();
   };
-  // This product only. The saved bag is not changed.
+  const openCustomisation = () => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("customise") !== "1") {
+      url.searchParams.set("customise", "1");
+      window.history.pushState(null, "", url);
+    }
+    window.dispatchEvent(new Event("customise:open"));
+  };
   const purchaseNow = () => {
     if (uploadingDesign) return;
     prepareBuyNow({ ...lineItem(), qty });
@@ -346,9 +339,9 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     name: product.name,
     sku: product.sku || product.slug,
     qty,
-    cover: ownDesign || chosenCover?.name,
+    cover: coverMode === "solid" ? "Solid colour" : coverMode === "upload" ? ownDesign : chosenCover?.name,
     binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
-    colour: colourName,
+    colour: coverMode === "solid" ? solid.name : colourName,
     pages: pageLabel,
     personalisation: custom?.personalisation || "None",
     addons: custom?.addons || "None",
@@ -358,7 +351,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
 
   // Gallery: live cover, inside view, then catalogue images
   const preview = {
-    colour: selectedColour?.hex || colour,
+    colour: coverMode === "solid" ? solid.hex : selectedColour?.hex || colour,
     design: chosenCover?.id || product.design,
     layoutLabel: layout.label,
     cover,
@@ -366,7 +359,11 @@ export default function ProductDetail({ product, breadcrumb, children }) {
     spiralColour,
   };
   const spiral = String(binding || "").toLowerCase().includes("spiral");
-  const coverPhoto = chosenCover && spiral
+  const coverPhoto = coverMode === "solid" ? {
+    key: `solid-${solid.name}-${binding}`,
+    label: `${solid.name} solid cover`,
+    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} colour={solid.hex} designImage="" binding={binding} spiralColour={spiralColour} bare />,
+  } : chosenCover && spiral
     ? {
         // a flat photo can't show the binding, so draw it on the board with the coil
         key: `design-${chosenCover.id}-spiral`,
@@ -385,7 +382,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
             fill
             priority={big}
             sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"}
-            className="object-contain object-center"
+            className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`}
           />
         ),
       }
@@ -397,9 +394,18 @@ export default function ProductDetail({ product, breadcrumb, children }) {
   const gallery = [
     coverPhoto,
     {
-      key: "inside",
-      label: "Inside pages",
-      render: (cls) => (
+      key: `inside-${selectedPage?.value || "default"}`,
+      zoom: Boolean(selectedPage?.image),
+      label: selectedPage?.label ? `${selectedPage.label} inside pages` : "Inside pages",
+      render: (cls, big) => selectedPage?.image ? (
+        <Image
+          src={selectedPage.image}
+          alt={`${selectedPage.label} inside pages`}
+          fill
+          sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"}
+          className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`}
+        />
+      ) : (
         <BookPreview {...preview} view="inside" className={cls} />
       ),
     },
@@ -444,10 +450,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
       <div
         aria-hidden={!barOn}
         inert={!barOn}
-        className={`fixed inset-x-0 top-0 z-[60] border-b border-[#D6D2C4] bg-[#FFFEF2] transition-[translate,opacity] duration-500 ease-smooth ${
+        className={`fixed inset-x-0 bottom-0 z-[60] border-t border-neutral-200 bg-white transition-[translate,opacity] duration-500 ease-smooth ${
           barOn
             ? "translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-full opacity-0"
+            : "pointer-events-none translate-y-full opacity-0"
         }`}
       >
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-3 sm:h-[76px] sm:gap-5 md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
@@ -464,28 +470,11 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               </p>
             )}
           </div>
-          {covers.length > 1 && (
-            <label className="relative hidden shrink-0 sm:block">
-              <span className="absolute -top-2 left-3 bg-[#FFFEF2] px-1 text-[12px] leading-4 font-normal text-mid">
-                Cover
-              </span>
-              <select
-                value={cover}
-                onChange={(e) => setCover(e.target.value)}
-                className="h-12 w-[200px] rounded-none border border-[#BDB6A6] bg-transparent px-3 text-[15px] font-normal text-head lg:w-[220px]"
-              >
-                {covers.map((c) => (
-                  <option key={c} value={c}>
-                    {COVER_LABEL[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <button type="button" onClick={openCustomisation} className="inline-flex h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
           <button
             type="button"
             onClick={purchaseNow}
-            className="inline-flex h-10 shrink-0 items-center gap-2 bg-brand-navy px-3 text-[13px] font-medium whitespace-nowrap text-cream tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
+            className="inline-flex h-10 shrink-0 items-center gap-2 bg-neutral-900 px-3 text-[13px] font-medium whitespace-nowrap text-white tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
           >
             <span className="hidden sm:inline">{rs(price)} </span>Purchase now
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
@@ -493,67 +482,67 @@ export default function ProductDetail({ product, breadcrumb, children }) {
         </div>
       </div>
 
-      {breadcrumb && <div className="mb-8">{breadcrumb}</div>}
-      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.85fr)] lg:items-start lg:gap-x-12 xl:gap-x-16">
+      <div className="flex flex-col font-montreal">
         {/* Title and options share one column so the choices sit under the price */}
-        <div className="contents lg:col-start-2 lg:flex lg:min-w-0 lg:flex-col">
-          <div className="order-1 min-w-0 lg:order-none">
+        <div className="order-2 grid min-w-0 items-start gap-8 py-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)] lg:gap-x-20 lg:py-14">
+          <div className={`min-w-0 ${variantsOpen ? "lg:sticky lg:top-24 lg:self-start" : ""}`}>
             <h1
               id="product-title"
-              className="font-montreal text-[30px] leading-[1] font-normal tracking-[-0.015em]"
+              className="font-montreal text-[22px] leading-tight font-normal lg:text-[26px]"
               style={{ color: "#333333" }}
             >
               {product.name}
             </h1>
             <p
-              className="mt-1 font-montreal text-[24px] font-normal lg:mt-2"
+              className="mt-3 font-montreal text-[16px] font-normal"
               style={{ color: "#333333" }}
               aria-live="polite"
             >
               {rs(price)}
             </p>
             {line && (
-              <div className="mt-4 max-w-[34rem] space-y-3 text-[13px] sm:text-[14px] font-sans leading-[1.7] font-normal text-mid">
+              <div className="mt-8 max-w-[42rem] space-y-3 text-[14px] leading-[1.8] font-normal text-neutral-700">
                 {line.split(/\n\n+/).map((paragraph) => (
                   <p key={paragraph.slice(0, 32)}>{paragraph}</p>
                 ))}
               </div>
             )}
+            <div className="mt-10"><div ref={detailsStartRef} aria-hidden="true" className="h-px" />{children}</div>
           </div>
 
           {/* Options and CTAs */}
           <section
             aria-label="Choose your options"
-            className="order-3 mt-8 min-w-0 lg:order-none lg:mt-8"
+            className="min-w-0 lg:col-start-2 lg:self-start"
           >
-            <div className="border-y border-[#E4E0D6]">
+            <div className="border-b border-neutral-200 font-montreal">
               <button
                 type="button"
                 aria-expanded={variantsOpen}
                 aria-controls="product-variants"
                 onClick={openVariants}
-                className={`group relative flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors duration-300 motion-reduce:transition-none ${variantsOpen ? "" : "animate-[variant-attention_3s_ease-in-out_2] motion-reduce:animate-none"}`}
+                className="group flex w-full flex-col items-start gap-4 bg-neutral-50 px-5 py-5 text-left transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none"
               >
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-normal text-[#111]">Choose variants</span>
+                  <span className="block text-[16px] font-semibold text-neutral-900">Choose your cover and finish</span>
+                  <span className="mt-2 block text-[13px] leading-relaxed text-neutral-600">Explore {coverDesigns.length > 0 ? `${coverDesigns.length} cover designs` : "our covers"}, choose your binding and make it yours.</span>
                   <span className="mt-1 block truncate text-[13px] font-normal text-mid">
                     {[layouts.length > 1 ? layout.label : null, chosenCover?.name, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
                   </span>
                 </span>
-                <span aria-hidden="true" className={`inline-block text-[20px] leading-none text-mid transition-transform duration-500 ease-smooth group-hover:text-brand-teal-dark ${variantsOpen ? "rotate-45" : "animate-[variant-nudge_2.6s_ease-in-out_3] motion-reduce:animate-none"}`}>+</span>
-                {showVariantsCoach && !variantsOpen && (
-                  <span ref={variantsCoachRef} className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 inline-flex max-w-full items-center gap-2 rounded-sm bg-black px-3 py-2 font-montreal text-[12px] leading-snug text-white animate-[coach-in_450ms_ease-out_both] motion-reduce:animate-none">
-                    <span aria-hidden="true" className="text-[19px] leading-none animate-[coach-bounce_1.5s_ease-in-out_infinite] motion-reduce:animate-none">👇🏼</span>
-                    Click to choose options
-                  </span>
-                )}
+                <span className="flex w-full items-center justify-center gap-2 border-t border-neutral-200 pt-4 text-[13px] font-medium text-neutral-900">
+                  {variantsOpen ? "Close options" : "Explore options"}
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" className={`size-4 ${variantsOpen ? "rotate-180" : "motion-safe:animate-bounce"}`}><path d="m5 7.5 5 5 5-5" /></svg>
+                </span>
               </button>
               <div
                 id="product-variants"
+                inert={!variantsOpen}
+                aria-hidden={!variantsOpen}
                 className={`grid transition-[grid-template-rows,opacity] duration-500 ease-smooth ${variantsOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
               >
                 <div className="overflow-hidden">
-                  <div className="flex flex-col gap-6 pt-1 pb-5">
+                  <div className="flex flex-col gap-7 pt-6 pb-6">
             {layouts.length > 1 && (
               <fieldset>
                 <legend className={choiceLabel}>Layout</legend>
@@ -572,7 +561,45 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               </fieldset>
             )}
 
-            {coverDesigns.length > 0 && (
+            <div className={`grid ${product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="tablist" aria-label="Cover choice">
+              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload your own design"]].filter(([mode]) => mode !== "upload" || product.allowOwnDesign !== false).map(([mode, label]) => (
+                <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-white text-neutral-950" : "text-neutral-600 hover:bg-white/60"}`}>{label}</button>
+              ))}
+            </div>
+            {coverMode === "solid" && (
+              <fieldset className="rounded-sm bg-neutral-50 p-5">
+                <legend className="text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
+                <p className="mt-1 text-[13px] text-neutral-600">Add your own text in Customise this.</p>
+                <div className="mt-4 grid grid-cols-5 gap-2">{SOLID_COVERS.map((item) => (
+                  <label key={item.name} className={`cursor-pointer rounded-sm border bg-white p-2 text-center ${solidColour === item.name ? "border-neutral-900" : "border-neutral-200"}`}>
+                    <input type="radio" name="solid-cover-colour" value={item.name} checked={solidColour === item.name} onChange={() => { setSolidColour(item.name); setShown(0); }} className="sr-only" />
+                    <span className="block aspect-square rounded-sm" style={{ backgroundColor: item.hex }} />
+                    <span className="mt-2 block text-[12px]">{item.name}</span>
+                  </label>
+                ))}</div>
+              </fieldset>
+            )}
+            {coverMode === "upload" && product.allowOwnDesign !== false && (
+              <div className="rounded-sm bg-neutral-50 p-5">
+                <p className="text-[14px] font-medium text-neutral-900">Already have your own cover design?</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-600">Upload your artwork as a print-ready PDF, up to 10 MB, and we’ll use it for your cover.</p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  {designJourney ? (
+                    <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
+                      {uploadingDesign ? "Uploading your PDF…" : ownDesign ? "Replace your design" : "Upload your design"}
+                      <span aria-hidden="true">→</span>
+                      <input aria-label="Upload your cover design PDF" type="file" accept="application/pdf,.pdf" disabled={uploadingDesign} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={uploadOwnDesign} />
+                    </label>
+                  ) : (
+                    <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
+                  )}
+                </div>
+                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 text-[13px] text-neutral-600">{rs(product.ownDesignPrice)} per book.</p>}
+                {designJourney && designUploadError && <p role="alert" className="mt-3 text-[13px] text-red-700">{designUploadError}</p>}
+                {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-neutral-600"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
+              </div>
+            )}
+            {coverMode === "collection" && coverDesigns.length > 0 && (
               <fieldset className="mb-6">
                 <legend className={choiceLabel}>
                   <span>Cover design</span>
@@ -581,16 +608,16 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                   </span>
                 </legend>
                 <div
-                  className="flex flex-wrap gap-2"
+                  className="grid grid-cols-4 gap-2"
                   role="radiogroup"
                   aria-label="Cover design"
                 >
-                  {coverDesigns.slice(0, showAllCovers ? undefined : 8).map((c) => {
+                  {coverDesigns.slice(0, visibleCoverCount).map((c) => {
                     const on = chosenCover?.id === c.id;
                     return (
                       <label
                         key={c.id}
-                        className={`w-[88px] cursor-pointer border bg-[#F7F5F0] p-1.5 ${on ? "border-[#111]" : "border-[#E4E0D6]"}`}
+                        className={`cursor-pointer rounded-sm border bg-white p-2 transition-colors duration-300 has-[:focus-visible]:bg-neutral-100 ${on ? "border-neutral-500" : "border-neutral-100 hover:border-neutral-300"}`}
                       >
                         <input
                           type="radio"
@@ -621,25 +648,17 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                     );
                   })}
                 </div>
-                {coverDesigns.length > 8 && (
-                  <button type="button" onClick={() => setShowAllCovers((value) => !value)} className="mt-3 text-[13px] underline underline-offset-4 hover:text-brand-teal-dark">
-                    {showAllCovers ? "Show fewer designs" : `Show all ${coverDesigns.length} designs`}
+                {coverDesigns.length > visibleCoverCount && (
+                  <button type="button" onClick={() => setVisibleCoverCount((count) => count + 8)} className="mx-auto mt-4 flex min-h-10 items-center gap-2 px-4 text-[13px] text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
+                    Load more <span aria-hidden="true">+</span>
                   </button>
                 )}
               </fieldset>
             )}
 
-            {product.allowOwnDesign !== false && <fieldset className="mb-6">
-              <legend className={choiceLabel}>Use your own cover</legend>
-              <p className="mt-1 text-[12px] font-normal leading-snug text-mid">Upload a print-ready PDF, up to 10 MB.{product.ownDesignPrice > 0 ? ` ${rs(product.ownDesignPrice)} per book.` : ""}</p>
-              <label className={`mt-2 inline-flex ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"} border-b border-[#111] pb-0.5 text-[13px] font-normal text-[#111]`}>
-                {uploadingDesign ? "Uploading your PDF…" : ownDesign ? "Replace your design" : "Upload your design"}
-                <input type="file" accept="application/pdf,.pdf" disabled={uploadingDesign} className="sr-only" onChange={uploadOwnDesign} />
-              </label>
-              {designUploadError && <p role="alert" className="mt-2 text-[12px] text-[#a33]">{designUploadError}</p>}
-              {ownDesign && <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-mid"><span className="break-all">{ownDesign} · uploaded</span><button type="button" onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2">Remove</button></div>}
-            </fieldset>}
 
+            <div className="space-y-6 border-t border-neutral-100 pt-6">
+              <p className="text-[14px] font-semibold text-neutral-900">Finish and binding</p>
             <fieldset>
               <legend className={choiceLabel}>
                 <span>Cover: </span>
@@ -647,11 +666,11 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                   {COVER_LABEL[cover]}
                 </span>
               </legend>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-2 gap-[6px]">
                 {covers.map((c) => {
                   const next = layout[`${c}Price`] ?? product.prices[c] ?? price;
                   return (
-                    <label key={c} className={`relative ${optionCard(cover === c)}`}>
+                    <label key={c} className={`relative ${optionCard(cover === c)} flex-col gap-3 !px-3`}>
                       <input
                         type="radio"
                         name="cover"
@@ -691,10 +710,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                     {BIND_LABEL[binding] || binding}
                   </span>
                 </legend>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-2 gap-[6px]">
                   {bindings.map((b) => (
-                    <div key={b} className="border border-[#E4E0D6] bg-white">
-                    <label className={`${optionCard(binding === b)} border-0`}>
+                    <div key={b} className="bg-white">
+                    <label className={optionCard(binding === b)}>
                       <input
                         type="radio"
                         name="binding"
@@ -703,8 +722,8 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                         onChange={() => setBinding(b)}
                         className="sr-only"
                       />
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span className="relative block h-16 w-12 shrink-0 overflow-hidden bg-[#f3f1ec]">
+                      <span className="flex min-w-0 flex-col gap-3">
+                        <span className="relative block h-16 w-12 shrink-0 overflow-hidden bg-neutral-50">
                           <Image src={BIND_IMAGE[b]} alt="" fill sizes="48px" className="object-cover" />
                         </span>
                         <span>
@@ -713,7 +732,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                         </span>
                       </span>
                     </label>
-                    <button type="button" onClick={() => setBindingPreview(b)} className="ml-[4.25rem] mb-3 text-left text-[12px] text-[#111] underline underline-offset-4 hover:text-brand-teal-dark">
+                    <button type="button" onClick={() => setBindingPreview(b)} className="mx-3 my-3 text-left text-[12px] text-neutral-600 underline underline-offset-4 hover:text-neutral-900">
                       View {BIND_LABEL[b]?.toLowerCase() || b} image
                     </button>
                     </div>
@@ -728,10 +747,20 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                   <span>Spiral colour:</span>
                   <span className="text-[13px] font-medium text-mid/70 capitalize">{spiralColour}</span>
                 </legend>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   {spiralColours.map((value) => {
                     const label = SPIRAL_COLOURS.find((item) => item.value === value)?.label || value;
-                    return <label key={value} className="cursor-pointer"><input type="radio" name="spiral-colour" value={value} checked={spiralColour === value} onChange={() => setSpiralColour(value)} className="peer sr-only" /><span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E4E0D6] bg-white px-3 text-[13px] capitalize transition-colors peer-checked:border-[#111] peer-checked:bg-[#F7F5F0] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#111]"><span aria-hidden="true" className={`size-3 rounded-full border ${value === "white" ? "border-neutral-300 bg-white" : "border-black bg-black"}`} />{label}</span></label>;
+                    return (
+                      <label key={value} className="cursor-pointer">
+                        <input type="radio" name="spiral-colour" value={value} checked={spiralColour === value} onChange={() => setSpiralColour(value)} className="peer sr-only" />
+                        <span className="block rounded-md border border-neutral-200 bg-white p-2 transition-colors peer-checked:border-neutral-800 peer-checked:bg-neutral-50 peer-focus-visible:bg-neutral-100">
+                          <span className="relative block aspect-square overflow-hidden rounded-sm bg-neutral-50">
+                            <Image src={`/images/products/bindings/${value === "white" ? "white" : "black"}_spiral_closeup.png`} alt={`${label} spiral binding close-up`} fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />
+                          </span>
+                          <span className="block py-3 text-center font-montreal text-[15px] font-medium text-neutral-900">{label}</span>
+                        </span>
+                      </label>
+                    );
                   })}
                 </div>
               </fieldset>
@@ -753,7 +782,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                         name="inner-pages"
                         value={p.value}
                         checked={innerPage === p.value}
-                        onChange={() => setInnerPage(p.value)}
+                        onChange={() => {
+                          setInnerPage(p.value);
+                          setShown(1);
+                        }}
                         className="sr-only"
                       />
                       <span>
@@ -766,7 +798,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               </fieldset>
             )}
 
-            {allowsColour && <fieldset className="mt-6">
+            {coverMode === "collection" && allowsColour && <fieldset className="mt-6">
               <legend className={choiceLabel}>
                 <span>Cover colour</span>
                 <span className="text-[13px] font-normal text-mid">
@@ -794,6 +826,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 ))}
               </div>
             </fieldset>}
+            </div>
                   </div>
                 </div>
               </div>
@@ -829,16 +862,16 @@ export default function ProductDetail({ product, breadcrumb, children }) {
               </a>
             )}
 
-            <div ref={ctaRef} className="mt-5 grid gap-2.5">
+            <div className="mt-5 grid gap-2.5">
               <button
                 type="button"
                 onClick={addToCart}
                 disabled={uploadingDesign}
-                className="flex h-9 w-full items-center justify-center rounded-full bg-brand-navy px-3 font-glacial text-[13px] font-normal tracking-[-0.015em] text-cream transition-opacity duration-300 hover:opacity-90"
+                className="flex min-h-12 w-full items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
               >
                 Add to cart
               </button>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2">
                 <a
                   href={waHref}
                   target="_blank"
@@ -850,14 +883,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 </a>
                 <button
                   type="button"
-                  onClick={() => {
-                    const url = new URL(window.location.href);
-                    if (url.searchParams.get("customise") !== "1") {
-                      url.searchParams.set("customise", "1");
-                      window.history.pushState(null, "", url);
-                    }
-                    window.dispatchEvent(new Event("customise:open"));
-                  }}
+                  onClick={openCustomisation}
                   className={`${sideCta} px-2`}
                 >
                   <CustomiseMark />
@@ -867,7 +893,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
             </div>
 
             {/* Info band, like Aesop's promotion strip */}
-            <div className="mt-3 bg-[#EBE8DC] px-4 py-3 text-[13px] leading-[1.5] font-normal text-head">
+            <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-neutral-600">
               <p>Delivery from {rs(DELIVERY_FROM)}. Processing: {PROCESSING_TIME}.</p>
               <button
                 type="button"
@@ -907,19 +933,19 @@ export default function ProductDetail({ product, breadcrumb, children }) {
 
         <section
           aria-label={`${product.name} images`}
-          className="order-2 mt-8 flex min-w-0 flex-col lg:sticky lg:top-[max(5.5rem,calc(50vh-340px))] lg:order-none lg:col-start-1 lg:row-start-1 lg:mt-0 lg:self-start"
+          className="relative order-1 left-1/2 flex w-screen -translate-x-1/2 min-w-0 flex-col overflow-hidden bg-[#eeedeb]"
         >
-          <div className="relative mx-auto h-[min(68vh,520px)] w-full max-w-[380px]">
+          <div className="relative mx-auto h-[65svh] min-h-[360px] max-h-[850px] w-full lg:h-[78svh]">
             <div className="absolute inset-0 grid place-items-center">
               {current.zoom ? (
-                <ZoomFrame key={current.key}>{current.render("h-[92%] w-auto", true)}</ZoomFrame>
+                <ZoomFrame key={current.key}>{current.render("h-[80%] w-auto max-w-[85%]", true)}</ZoomFrame>
               ) : (
-                current.render("h-[92%] w-auto", true)
+                current.render("h-[80%] w-auto max-w-[85%]", true)
               )}
             </div>
           </div>
           <div
-            className="mt-3 flex gap-3 overflow-x-auto py-1 [scrollbar-width:none] w-full items-center justify-center"
+            className="absolute bottom-5 right-5 left-5 flex items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] lg:bottom-8 lg:right-12"
             role="group"
             aria-label="Choose an image"
           >
@@ -930,7 +956,7 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 aria-label={`Show ${g.label.toLowerCase()}`}
                 aria-current={i === shown}
                 onClick={() => setShown(i)}
-                className={`relative grid size-[104px] shrink-0 place-items-center overflow-hidden border-2 bg-[#F3EFE6] transition-[background-color,border-color] duration-300 ease-smooth sm:size-[120px] ${
+                className={`relative grid size-11 shrink-0 place-items-center overflow-hidden border bg-white/60 transition-colors duration-300 sm:size-14 ${
                   i === shown
                     ? "border-head bg-[#EBE6DC]"
                     : "border-transparent hover:border-[#D6D2C4] hover:bg-[#E8E2D6]"
@@ -939,18 +965,16 @@ export default function ProductDetail({ product, breadcrumb, children }) {
                 {g.render("w-[70%]", false)}
               </button>
             ))}
+            <button type="button" aria-label="Previous image" onClick={() => setShown((shown + gallery.length - 1) % gallery.length)} className="ml-3 grid size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white">←</button>
+            <button type="button" aria-label="Next image" onClick={() => setShown((shown + 1) % gallery.length)} className="grid size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white">→</button>
           </div>
         </section>
       </div>
 
-      {/* Tabbed details, full width under a hairline */}
-      <div className="mt-[clamp(56px,7vw,96px)] -mx-3 border-t border-[#D6D2C4] px-3 pt-[clamp(32px,4vw,56px)] md:mx-[calc((var(--spacing-inset)+var(--spacing-fp))*-1)] md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
-        {children}
-      </div>
       <CustomisePanel
         product={product}
         qty={qty}
-        selection={{ coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: ownDesign, ownDesignUrl }}
+        selection={{ coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
         onSelect={(next) => {
           if (Object.hasOwn(next, "file")) { setOwnDesign(next.file); setOwnDesignUrl(next.ownDesignUrl || ""); }
           if (next.coverId) setCoverId(next.coverId);
@@ -960,7 +984,10 @@ export default function ProductDetail({ product, breadcrumb, children }) {
           if (next.cover) setCover(next.cover);
           if (next.binding) setBinding(next.binding);
         }}
-        onPageChange={setInnerPage}
+        onPageChange={(value) => {
+          setInnerPage(value);
+          setShown(1);
+        }}
       />
       {bindingPreview && (
         <div role="dialog" aria-modal="true" aria-label={`${BIND_LABEL[bindingPreview]} image`} className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" onClick={() => setBindingPreview("")}>

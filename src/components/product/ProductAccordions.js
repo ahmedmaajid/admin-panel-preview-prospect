@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, PROCESSING_TIME } from "@/config/pricing";
 
 const rs = (n) => `LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
@@ -111,51 +110,15 @@ function sectionsFor(product) {
 
 export default function ProductAccordions({ product }) {
   const sections = sectionsFor(product);
-  const [active, setActive] = useState(sections[0]?.id);
 
   if (!sections.length) return null;
-  const current = sections.find((s) => s.id === active) ?? sections[0];
 
   return (
     <div className="max-w-[1180px]">
-      {/* Desktop and tablet: Aesop-style tab row, underline on the active tab, hairline under the row */}
-      <div className="hidden md:block">
-        <div className="flex border-b border-[#D6D2C4]" role="tablist" aria-label="Product information">
-          {sections.map((s) => {
-            const on = s.id === current.id;
-            return (
-              <button
-                key={s.id}
-                id={`tab-${s.id}`}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                aria-controls={`panel-${s.id}`}
-                onClick={() => setActive(s.id)}
-                className={`-mb-px min-w-[clamp(140px,16vw,220px)] shrink-0 border-b-2 pr-8 pb-4 text-left text-[clamp(18px,1.6vw,22px)] font-normal transition-colors duration-300 ${
-                  on ? "border-head text-head" : "border-transparent text-mid hover:text-head"
-                }`}
-              >
-                {s.title}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          id={`panel-${current.id}`}
-          role="tabpanel"
-          aria-labelledby={`tab-${current.id}`}
-          className="max-w-[60rem] pt-7 text-[14px] leading-[1.7] font-normal text-mid"
-        >
-          {current.body}
-        </div>
-      </div>
-
-      {/* Mobile: the same sections as an accordion list */}
-      <div className="md:hidden">
-        {sections.map((s, i) => (
-          <details key={s.id} open={i === 0} className="group border-b border-[#D6D2C4]">
-            <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-[16px] font-normal text-head [&::-webkit-details-marker]:hidden">
+      <div className="border-t border-neutral-200 font-montreal">
+        {sections.map((s) => (
+          <details key={s.id} className="group border-b border-neutral-200">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-6 text-[14px] font-semibold text-neutral-900 [&::-webkit-details-marker]:hidden">
               {s.title}
               <span aria-hidden="true" className="text-[18px] text-mid">
                 <span className="group-open:hidden">+</span>

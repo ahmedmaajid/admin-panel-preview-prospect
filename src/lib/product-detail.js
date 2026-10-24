@@ -3,7 +3,7 @@ import connectDB from "@/lib/mongodb";
 // Register every referenced model in each serverless runtime before populate().
 import "@/models/AddOn";
 import "@/models/Category";
-import "@/models/CoverDesign";
+import CoverDesign from "@/models/CoverDesign";
 import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
 
@@ -68,7 +68,7 @@ function serializeProduct(product) {
 
   return {
     id: String(product._id),
-    sku: product.slug,
+    sku: product.sku || product.slug,
     slug: product.slug,
     name: product.name,
     type: product.type,
@@ -105,7 +105,7 @@ function serializeProduct(product) {
     isFeatured: Boolean(product.isFeatured),
     isNew: Boolean(product.isNewArrival),
     personal: Boolean(product.customisation?.allowPersonalisation || product.customisation?.allowOwnDesign),
-    allowOwnDesign: Boolean(product.customisation?.allowOwnDesign),
+    allowOwnDesign: ["planner", "notebook"].includes(product.type) || Boolean(product.customisation?.allowOwnDesign),
     ownDesignPrice: Number(product.customisation?.ownDesignPrice) || 0,
     personalisationPrice: Number(product.customisation?.personalisationPrice) || 0,
     preview: {
@@ -134,7 +134,10 @@ export async function getProductDetailBySlug(slug) {
     .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
     .populate("addOns", "name slug price image description")
     .lean();
-  if (product?.category) return serializeProduct(product);
+  if (product?.category) {
+    product.customisation.coverDesigns = await CoverDesign.find({ isActive: true }).sort({ order: 1, name: 1 }).lean();
+    return serializeProduct(product);
+  }
 
   // Keep unrelated legacy informational pages working, but never serve a stale
   // static product for a legacy commerce URL whose Mongo product is unavailable.

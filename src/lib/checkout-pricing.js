@@ -1,9 +1,10 @@
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
 import "@/models/Category";
-import "@/models/CoverDesign";
+import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
 import { FULFILMENT } from "@/config/pricing";
+import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
 
@@ -26,6 +27,8 @@ export async function priceCheckout(body, owner) {
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
     .populate({ path: "addOns", match: { isActive: true } }).lean();
   const bySlug = new Map(products.map((product) => [product.slug, product]));
+  const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
+  for (const product of products) product.customisation.coverDesigns = collectionCovers;
   const verified = new Set();
   for (const item of body.items) {
     if (!item.designFileUrl || verified.has(item.designFileUrl)) continue;
@@ -80,9 +83,13 @@ export async function priceCheckout(body, owner) {
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
     if (ownDesignUrl) {
-      if (!custom.allowOwnDesign) fail("This product does not accept an uploaded cover.");
+      if (!custom.allowOwnDesign && !["planner", "notebook"].includes(product.type)) fail("This product does not accept an uploaded cover.");
       addOns.push(addCharge("Own cover design", custom.ownDesignPrice));
       cover = { name: "Customer cover design", thumbnail: "", priceAdd: 0 };
+    } else if (s.cover === SOLID_COVER_ID) {
+      const solid = SOLID_COVERS.find((row) => row.name === s.colour);
+      if (!solid) fail("Choose an available solid cover colour.");
+      cover = { name: "Solid colour", thumbnail: "", priceAdd: 0 };
     } else if (custom.coverDesigns?.length) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");

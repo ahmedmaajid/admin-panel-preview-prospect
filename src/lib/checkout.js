@@ -33,7 +33,7 @@ export function productFor(item) {
   );
   if (catalogueProduct) return catalogueProduct;
   const snapshot = item?.checkoutProduct;
-  return snapshot?.slug && snapshot.slug === item?.config?.sku ? snapshot : null;
+  return snapshot?.slug && (snapshot.slug === item?.config?.sku || snapshot.sku === item?.config?.sku) ? snapshot : null;
 }
 
 export function isPersonalised(item) {
@@ -127,7 +127,7 @@ export function whatsAppHref(items, orderAddons, areaId, customer) {
     ...items.map((item) =>
       orderText({
         name: item.title,
-        sku: item.config?.sku || productFor(item)?.sku,
+        sku: productFor(item)?.sku || item.config?.sku,
         qty: item.qty,
         cover: item.config?.cover,
         binding: item.config?.binding,

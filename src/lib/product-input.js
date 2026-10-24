@@ -75,6 +75,7 @@ export function parseProductInput(body) {
 
   const name = cleanText(body.name, "Product name", { required: true, max: 200 });
   const slug = cleanText(body.slug, "URL slug", { required: true, max: 200 }).toLowerCase();
+  const sku = cleanText(body.sku ?? "", "Product code/SKU", { max: 80 });
   if (!slugPattern.test(slug)) fail("Use only lowercase letters, numbers and hyphens in the URL slug.");
   if (!productTypes.has(body.type)) fail("Select a valid product type.");
 
@@ -118,6 +119,7 @@ export function parseProductInput(body) {
   return {
     name,
     slug,
+    sku,
     type: body.type,
     category: cleanObjectId(body.category, "category"),
     shortDescription: cleanText(body.shortDescription ?? "", "Short description", { max: 400 }),

@@ -29,6 +29,7 @@ const ProductSchema = new Schema(
     // ----- Basic info -----
     name: { type: String, required: true, trim: true },            // "2027 Colour Press Year Planner"
     slug: { type: String, required: true, unique: true },          // used in the URL
+    sku: { type: String, trim: true, default: "" },
     type: {
       type: String,
       enum: ["planner", "notebook", "stationery", "gift-set", "corporate"],
