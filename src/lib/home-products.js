@@ -20,7 +20,7 @@ const categoriesForRequest = cache(async () => {
 export const getHomeProducts = cache(async (selection) => {
   if (!HOME_SELECTIONS.includes(selection)) throw new Error("Unknown homepage selection.");
   const version = await versionForRequest();
-  const key = `colourpress:home:products:s2:v${version}:${selection}`;
+  const key = `colourpress:home:products:s3:v${version}:${selection}`;
   const cached = await getRedisJson(key);
   if (Array.isArray(cached?.products) && cached.products.length <= 8) return { ...cached, cache: "redis" };
 

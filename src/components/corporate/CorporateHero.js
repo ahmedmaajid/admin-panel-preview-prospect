@@ -1,16 +1,31 @@
 import Image from "next/image";
 import { hero } from "@/data/corporate";
+import s from "@/app/corporate/CorporatePage.module.css";
 
 export default function CorporateHero() {
   return (
-    <header data-hero className="relative h-[100svh] font-sans text-white">
-      <Image src={hero.image.src} alt={hero.image.alt} fill priority className="object-cover" sizes="100vw" />
-      <div className="absolute inset-0 bg-gradient-to-tr from-black/45 via-black/10 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 px-pad pb-10 lg:pb-14">
-        <h1 className="max-w-[520px] font-montreal text-[28px] leading-[1.05] font-normal tracking-tight lg:text-[38px]">{hero.title}</h1>
-        <a href="#quote" className="mt-4 inline-block text-[13px] font-normal text-white">
-          {hero.lead}
-        </a>
+    <header className={s.hero}>
+      <div className={s.heroStage}>
+        <p className={s.heroKicker}>Colour Press / Made to order</p>
+        <h1>Corporate gifting</h1>
+        <div className={s.heroArtwork}>
+          <Image
+            src="/images/corporate/corporate-hero-1.png"
+            alt="Five models carrying Colour Press notebooks"
+            fill
+            priority
+            sizes="(min-width: 900px) 100vw, 120vw"
+          />
+        </div>
+        <div className={s.heroDetails}>
+          <a href="#quote" className={s.heroAction}>
+            Request a quote <span aria-hidden="true">↗</span>
+          </a>
+          <div className={s.heroStatement}>
+            <h2>Made for your people</h2>
+            <p>{hero.title}</p>
+          </div>
+        </div>
       </div>
     </header>
   );

@@ -15,7 +15,7 @@ async function CollectionProducts() {
   catch { return <p className="mt-8 text-sm text-mid">Our planners are temporarily unavailable. Please try again shortly.</p>; }
   if (!data.products.length) return <p className="mt-8 text-sm text-mid">New planners are on their way. Check back soon.</p>;
   return <ul className="mt-[clamp(32px,4vw,56px)] -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-[2px] overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    {data.products.map((product, index) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-6px)/4)]"><CollectionCard product={product} home priority={index < 2} /></li>)}
+    {data.products.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[calc((100%-6px)/4)]"><CollectionCard product={product} home imageSizes="(max-width: 639px) 72vw, (max-width: 1023px) 40vw, 25vw" /></li>)}
   </ul>;
 }
 
@@ -56,7 +56,7 @@ export default function Collection() {
             made to live in.
           </span>
         </h2>
-        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink">
+        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[22px] font-normal text-ink md:text-[16px] md:leading-[24px]">
           Planners, diaries and journals for the year ahead. Choose your layout,
           cover and binding, then add your name in foil. Made to order for you.
         </p>

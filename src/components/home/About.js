@@ -9,13 +9,13 @@ export default function About() {
   return (
     <Container
       as="section"
-      id="about"
-      aria-label="About Colour Press"
+      id="about-colour-press"
+      aria-labelledby="about-brand-title"
       className="relative isolate flex flex-col items-center overflow-hidden bg-bg px-5 py-[clamp(64px,8vw,112px)] text-center"
     >
-      <p className="reveal max-w-[1100px] font-montreal text-[clamp(30px,3.6vw,50px)] leading-[1.04] font-normal tracking-[-0.025em] text-ink">
+      <h2 id="about-brand-title" className="reveal max-w-[1100px] font-montreal text-[clamp(30px,3.6vw,50px)] leading-[1.04] font-normal tracking-[-0.025em] text-ink">
         Quiet, considered paper for the days you want to remember.
-      </p>
+      </h2>
       <div
         className="reveal mt-[clamp(24px,2.8vw,38px)] flex items-center justify-center gap-4"
         style={{ "--d": ".1s" }}

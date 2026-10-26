@@ -19,7 +19,7 @@ function countFilters(params) {
   return ["category", "layout", "cover", "binding", "pages", "colour", "price"].reduce((sum, key) => sum + list(params, key).length, 0) + (params.get("personal") === "1" ? 1 : 0);
 }
 
-export default function ShopBrowser({ initialData, initialCategory = null }) {
+export default function ShopBrowser({ initialData, initialCategory = null, categoryLabel }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -147,6 +147,7 @@ export default function ShopBrowser({ initialData, initialCategory = null }) {
 
   const urlFor = (next) => {
     const query = new URLSearchParams(queryKey);
+    if (Object.keys(next).some((key) => key !== "page" && key !== "view")) query.delete("page");
     Object.entries(next).forEach(([key, value]) => {
       if (!value) query.delete(key);
       else query.set(key, value);
@@ -214,7 +215,7 @@ export default function ShopBrowser({ initialData, initialCategory = null }) {
     (draft.personal ? 1 : 0);
   const categoryOn = list(filterParams, "category");
   const activeCategory = categoryOn.length === 1
-    ? categories.find((category) => category.id === categoryOn[0])
+    ? categories.find((category) => category.id === categoryOn[0]) || (categoryLabel ? { label: categoryLabel } : null)
     : null;
   const allActive = categoryOn.length === 0;
   const selected = groups.flatMap((group) => {
@@ -225,7 +226,7 @@ export default function ShopBrowser({ initialData, initialCategory = null }) {
   return (
     <div className="mt-6 mb-20 w-full min-w-0 max-w-full font-glacial tracking-[-0.015em] text-[#111]">
       <header className="px-5 pt-16 pb-10 md:px-10 md:pt-24 md:pb-14">
-        <h1 className="font-serif text-[42px] leading-[0.98] font-normal tracking-[-0.02em] italic sm:text-[52px]">{activeCategory?.label || "Shop all"}</h1>
+        <h1 id="shop-title" className="font-serif text-[42px] leading-[0.98] font-normal tracking-[-0.02em] italic sm:text-[52px]">{activeCategory?.label || "Shop all"}</h1>
         {searchTerm && (
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[14px] font-normal">
             <p className="min-w-0 break-words">Results for &quot;{searchTerm}&quot;</p>
@@ -336,20 +337,32 @@ export default function ShopBrowser({ initialData, initialCategory = null }) {
         </div>
       ) : (
         <>
-          <ul aria-label="Products" className={`grid w-full min-w-0 gap-1 ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
+          <ul id="shop-products" aria-label="Products" aria-busy={loadingMore} className={`grid w-full min-w-0 gap-1 ${compact ? "grid-cols-1 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-5"}`}>
             {visible.map((product, index) => (
               <li key={product.slug} className="min-w-0">
-                <CollectionCard product={product} listing priority={index < 2} />
+                <CollectionCard product={product} listing priority={index < 2} imageSizes={compact ? "(max-width: 1023px) 100vw, 25vw" : "(max-width: 1023px) 50vw, 20vw"} />
               </li>
             ))}
           </ul>
-          {(pagination.hasMore || moreError) && (
-            <div className="flex flex-col items-center gap-3 py-12">
-              <button type="button" onClick={loadMore} disabled={loadingMore} className="h-8 rounded-full border border-[#111] px-5 text-[13px] font-normal transition-colors hover:bg-ink/5 disabled:cursor-wait disabled:opacity-50">
+          <p role="status" className="sr-only">{visible.length} of {pagination.total} products shown.</p>
+          {(pagination.hasMore || moreError || initialData.pagination.page > 1) && (
+            <nav aria-label="Product pagination" className="flex flex-col items-center gap-3 py-12">
+              {initialData.pagination.page > 1 && <Link href={urlFor({ page: initialData.pagination.page > 2 ? String(initialData.pagination.page - 1) : "" })} className="text-[13px] underline">Previous page</Link>}
+              {pagination.hasMore && <a
+                href={urlFor({ page: String(pagination.page + 1) })}
+                aria-controls="shop-products"
+                aria-disabled={loadingMore || undefined}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  loadMore();
+                }}
+                className={`inline-flex h-8 items-center rounded-full border border-[#111] px-5 text-[13px] font-normal transition-colors hover:bg-ink/5 ${loadingMore ? "cursor-wait opacity-50" : ""}`}
+              >
                 {loadingMore ? "Loading…" : "Load more"}
-              </button>
+              </a>}
               {moreError && <p role="alert" className="text-[13px] text-mid">{moreError}</p>}
-            </div>
+            </nav>
           )}
         </>
       )}

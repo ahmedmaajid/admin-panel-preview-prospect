@@ -7,9 +7,10 @@ const rupees = new Intl.NumberFormat("en-LK", {
   maximumFractionDigits: 2,
 });
 
-export default function CollectionCard({ product, listing = false, home = false, priority = false }) {
+export default function CollectionCard({ product, listing = false, home = false, priority = false, imageSizes }) {
   const { slug, name, shortDescription, basePrice, image } = product;
   const href = `/products/${encodeURIComponent(slug)}`;
+  const Heading = listing ? "h2" : "h3";
   const from = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
   }).format(basePrice || 0);
@@ -31,22 +32,22 @@ export default function CollectionCard({ product, listing = false, home = false,
           ) : null}
           <Image
             src={image}
-            alt={`${name} cover`}
+            alt={product.imageAlt || `${name} cover`}
             fill
             loading={priority ? "eager" : "lazy"}
-            sizes="(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"
+            sizes={imageSizes || "(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"}
             className="object-cover"
           />
         </div>
 
         <div className={`mt-auto min-w-0 ${listing ? "px-2 pt-3 pb-3 sm:px-4 sm:pt-3.5" : "px-1 pt-3.5 sm:px-1.5"}`}>
-          <h3 title={name} className={`max-w-full font-montreal text-[14px] leading-[1.25] font-normal tracking-normal text-[#111] sm:text-[16px] ${listing ? "line-clamp-2" : "max-w-[16rem] whitespace-normal"}`}>
+          <Heading title={name} className={`max-w-full font-montreal text-[14px] leading-[1.25] font-normal tracking-normal text-[#111] sm:text-[16px] ${listing ? "line-clamp-2" : "max-w-[16rem] whitespace-normal"}`}>
             {listing ? product.cardName || name : name}
-          </h3>
+          </Heading>
           {listing ? (
             <p className="mt-1.5 flex min-w-0 flex-col gap-1 font-normal">
               <span title={shortDescription} className="line-clamp-2 font-montreal text-[11px] leading-[1.4] tracking-normal text-[#5f5c56] uppercase sm:text-[12px]">{shortDescription}</span>
-              <span className="shrink-0 text-right font-glacial text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">From Rs {from}</span>
+              <span className="shrink-0 text-right font-glacial text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">{product.quoteOnly ? "Request a quote" : `From Rs ${from}`}</span>
             </p>
           ) : (
             <p className="mt-1.5 line-clamp-2  max-w-[18rem] text-ellipsis font-montreal text-[10px] leading-[1.45] font-normal tracking-normal text-[#111] uppercase md:block md:text-[11px]">

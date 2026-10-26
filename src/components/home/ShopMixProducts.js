@@ -56,7 +56,7 @@ export default function ShopMixProducts({ initialProducts }) {
     </div>
     <div aria-busy={loading} aria-live="polite">
       {loading ? <HomeProductSkeleton grid tabs={false} /> : error ? <div className="py-10 text-sm text-mid"><p>{error}</p><button type="button" onClick={() => choose(sort, true)} className="mt-2 underline underline-offset-4">Try again</button></div> : products.length ? <ul className="mt-10 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex snap-x snap-mandatory gap-[2px] overflow-x-auto scroll-px-[calc(var(--spacing-inset)+var(--spacing-fp))] px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
-        {products.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] md:w-auto"><CollectionCard product={product} home /></li>)}
+        {products.map((product) => <li key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-[40%] md:w-auto"><CollectionCard product={product} home imageSizes="(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw" /></li>)}
       </ul> : <p className="py-8 text-sm text-mid">No products in this selection yet.</p>}
     </div>
   </>;

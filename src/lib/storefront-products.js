@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { cache } from "react";
 import { BINDINGS, COVER_TYPES } from "@/config/pricing";
 import connectDB from "@/lib/mongodb";
 import { getRedisJson, getStorefrontCacheVersion, setRedisJson } from "@/lib/redis-cache";
@@ -21,6 +22,16 @@ function publicCategory(category) {
   return { id, label: category.name, href: `/shop/${id}` };
 }
 
+const getCategoryRecords = cache(async () => {
+  await connectDB();
+  return Category.find({ isActive: true }).select("name slug description order").sort({ order: 1, name: 1 }).lean();
+});
+
+export const getStorefrontCategories = cache(async () => {
+  const categories = await getCategoryRecords();
+  return categories.map((category) => ({ ...publicCategory(category), description: category.description || "" }));
+});
+
 export function productCard(product, category) {
   const layout = product.layouts?.[0];
   const personal = Boolean(product.customisation?.allowPersonalisation || product.customisation?.allowOwnDesign);
@@ -33,7 +44,7 @@ export function productCard(product, category) {
     categoryLabel: category.name, layout: layout?.value || product.type,
     layoutLabel: layout?.label || category.name,
     basePrice: Number(product.basePrice) || 0, quoteOnly: Boolean(product.quoteOnly),
-    image: product.images?.[0]?.url || "", isNew: Boolean(product.isNewArrival),
+    image: product.images?.[0]?.url || "", imageAlt: product.images?.[0]?.alt || "", isNew: Boolean(product.isNewArrival),
     createdAt: product.createdAt?.toISOString?.() || product.createdAt || null,
     bestseller: Boolean(product.isFeatured), shortDescription: product.shortDescription || "",
     description: product.description || "", personal,
@@ -119,12 +130,12 @@ export async function getStorefrontProducts(options = {}) {
   const filters = { page, limit, sort, query, category: selectedCategories, ...selected };
   const version = await getStorefrontCacheVersion();
   const digest = createHash("sha256").update(JSON.stringify(filters)).digest("hex").slice(0, 24);
-  const cacheKey = `colourpress:storefront:products:s2:v${version}:${digest}`;
+  const cacheKey = `colourpress:storefront:products:s3:v${version}:${digest}`;
   const cached = await getRedisJson(cacheKey);
   if (cached) return { ...cached, cache: "redis" };
 
   await connectDB();
-  const categories = await Category.find({ isActive: true }).select("name slug order").sort({ order: 1, name: 1 }).lean();
+  const categories = await getCategoryRecords();
   const categoryById = new Map(categories.map((category) => [String(category._id), category]));
   const baseFilter = {
     isActive: true, category: { $in: categories.map((category) => category._id) },

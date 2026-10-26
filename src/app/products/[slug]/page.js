@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetail from "@/components/product/ProductDetail";
 import ProductAccordions from "@/components/product/ProductAccordions";
 import { getProductSlugs, productHref, PRODUCT_CATEGORIES } from "@/lib/products";
 import { getProductDetailBySlug } from "@/lib/product-detail";
 import { getStorefrontProducts } from "@/lib/storefront-products";
 import CollectionCard from "@/components/home/CollectionCard";
-import { productJsonLd } from "@/lib/jsonLd";
-import { site } from "@/lib/site";
+import { productJsonLd, productMetadata } from "@/lib/product-seo";
 import { ProductSkeleton } from "@/components/ui/ShopSkeleton";
 
 // Every catalogue product is prerendered at build time. Unknown slugs hit notFound().
@@ -22,38 +21,14 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = await getProductDetailBySlug(slug);
   if (!product) return {};
-
-  const url = productHref(product.slug);
-  const title = product.type === "planner" ? `${product.name} 2027` : product.name;
-  const description = `${product.description} From LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(product.basePrice)}.`;
-  const image = product.images?.[0];
-
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      url,
-      siteName: site.name,
-      locale: site.locale,
-      title: `${title} | ${site.name}`,
-      description,
-      images: image ? [{ url: image.url, alt: image.alt }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} | ${site.name}`,
-      description,
-      images: image ? [image.url] : undefined,
-    },
-  };
+  return productMetadata(product);
 }
 
 async function ProductContent({ params }) {
   const { slug } = await params;
   const product = await getProductDetailBySlug(slug);
   if (!product) notFound();
+  if (product.slug !== slug) permanentRedirect(productHref(product.slug));
 
   const category = PRODUCT_CATEGORIES[product.category];
   const catalogue = (await getStorefrontProducts({ page: 1, limit: 20, sort: "bestsellers" })).products.filter((item) => !item.quoteOnly);
@@ -108,6 +83,7 @@ async function ProductContent({ params }) {
           preview: product.preview ?? null,
           sku: product.sku ?? product.slug,
           type: product.type,
+          quoteOnly: product.quoteOnly ?? false,
           allowOwnDesign: product.allowOwnDesign ?? true,
           ownDesignPrice: product.ownDesignPrice || 0,
           prices: {

@@ -1,0 +1,106 @@
+.page { padding-top: 64px; background: #fff; color: #fff; font-family: var(--font-glacial), sans-serif; }
+.page a:focus-visible, .page button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.hero { padding: 38px clamp(22px, 5vw, 76px) 106px; background: #101010; }
+.collage { display: grid; grid-template-columns: 1.05fr .76fr 1.12fr .9fr; gap: 6px; height: clamp(220px, 27vw, 390px); }
+.collage > div { position: relative; overflow: hidden; background: #242424; }
+.collage img { object-fit: cover; filter: grayscale(100%); transition: transform 700ms ease; }
+.collage > div:hover img { transform: scale(1.035); }
+.collage > div:nth-child(2) img { object-position: 58% 50%; }
+.heroCopy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 28%); align-items: end; gap: 30px; padding-top: 70px; }
+.hero h1 { font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(64px, 8.6vw, 144px); font-weight: 600; line-height: .87; letter-spacing: -.065em; }
+.hero h1 span { display: block; }
+.heroCopy p { max-width: 300px; padding-bottom: 7px; font-size: 18px; line-height: 1.4; }
+.media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .88fr); min-height: 760px; background: #efefed; color: #111; }
+.mediaPhoto { position: relative; min-height: 640px; overflow: hidden; }
+.mediaPhoto img { object-fit: cover; object-position: 50% 56%; filter: grayscale(100%); }
+.mediaCopy { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(42px, 5vw, 82px); }
+.mediaCopy p:first-child { max-width: 600px; font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(36px, 4.2vw, 64px); line-height: 1.05; letter-spacing: -.05em; }
+.mediaCopy p:last-child { max-width: 580px; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.48; }
+.statement { padding: clamp(100px, 13vw, 200px) clamp(22px, 5vw, 76px); background: #101010; color: #fff; }
+.statement > div { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, .55fr); align-items: end; gap: clamp(40px, 7vw, 110px); }
+.statement p:first-child { max-width: 1000px; font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(43px, 5vw, 80px); line-height: 1.06; letter-spacing: -.05em; }
+.statement p:last-child { max-width: 400px; font-size: clamp(17px, 1.65vw, 24px); line-height: 1.45; }
+.slider { --about-card-width: clamp(280px, 32vw, 500px); position: relative; background: #ececec; color: #171717; }
+.sliderStage { background: #ececec; }
+.sliderHeader { display: flex; flex: none; align-items: start; justify-content: space-between; gap: 24px; padding: 30px clamp(22px, 5vw, 76px) 8px; }
+.sliderHeader h2 { max-width: 850px; font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(38px, 5vw, 78px); font-weight: 400; line-height: .98; letter-spacing: -.055em; text-transform: uppercase; }
+.sliderControls { display: flex; flex: none; align-items: center; gap: 8px; }
+.sliderControls span { margin-right: 12px; font-family: var(--font-pp-montreal), sans-serif; font-size: 14px; white-space: nowrap; }
+.sliderControls button { display: grid; width: 40px; height: 40px; place-items: center; background: #222; color: #fff; font-size: 23px; line-height: 1; transition: background .2s ease; }
+.sliderControls button:hover:not(:disabled) { background: #555; }
+.sliderControls button:disabled { opacity: .35; cursor: not-allowed; }
+.sliderTrack { display: flex; width: max-content; align-items: center; gap: 14px; padding-inline: calc((100vw - var(--about-card-width)) / 2); will-change: transform; }
+.slide { width: var(--about-card-width); height: min(calc(100vh - 190px), 680px); min-height: 460px; flex: none; transform-origin: center center; transition: transform .45s ease; }
+.slide[data-current="false"] { transform: translateY(38px) scale(.9); }
+.slideInner { display: flex; height: 100%; flex-direction: column; }
+.slidePhoto { position: relative; min-height: 0; flex: 1; overflow: hidden; background: #d3d3d3; }
+.slidePhoto > img { object-fit: cover; filter: grayscale(100%); }
+.slideTwo { display: flex; align-items: stretch; gap: 6px; }
+.slideTwo > div { position: relative; flex: 1; min-width: 0; }
+.slideTwo img { object-fit: cover; filter: grayscale(100%); }
+.slideCopy { height: 164px; padding: 14px 2px 0; transition: opacity .3s ease; }
+.slide[data-current="false"] .slideCopy { opacity: 0; }
+.slideCopy h3 { font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(26px, 2.3vw, 38px); font-weight: 500; line-height: 1.05; letter-spacing: -.04em; }
+.slideCopy p { margin-top: 8px; font-size: 15px; line-height: 1.42; }
+.closing { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 26px clamp(32px, 6vw, 100px); min-height: 660px; padding: 78px clamp(22px, 5vw, 76px) 66px; background: #101010; color: #fff; }
+.closingImage { position: relative; min-height: 420px; overflow: hidden; background: #262626; }
+.closingImage img { object-fit: cover; object-position: 50% 50%; filter: grayscale(100%); }
+.closingHeading { align-self: start; }
+.closingHeading h2 { max-width: 430px; font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(35px, 3.7vw, 56px); font-weight: 400; line-height: 1.02; letter-spacing: -.05em; }
+.closingHeading p { max-width: 350px; margin-top: 18px; font-size: 18px; line-height: 1.45; }
+.closingBottom { grid-column: 1 / -1; display: flex; align-items: end; justify-content: space-between; gap: 28px; }
+.closingBottom p { font-family: var(--font-pp-montreal), sans-serif; font-size: clamp(28px, 3.2vw, 48px); line-height: 1.05; letter-spacing: -.045em; }
+.closingBottom a { display: inline-flex; min-height: 50px; align-items: center; gap: 35px; border: 1px solid #fff; padding: 0 18px; font-family: var(--font-pp-montreal), sans-serif; font-size: 15px; white-space: nowrap; transition: background .2s ease, color .2s ease; }
+.closingBottom a:hover { background: #fff; color: #111; }
+@media (max-width: 900px) {
+  .hero { padding-top: 90px; }
+  .heroCopy { grid-template-columns: 1fr; gap: 28px; padding-top: 54px; }
+  .hero h1 { font-size: clamp(60px, 10vw, 100px); }
+  .heroCopy p { max-width: 470px; }
+  .media { grid-template-columns: 1fr; }
+  .mediaPhoto { min-height: 480px; }
+  .mediaCopy { min-height: 460px; gap: 70px; }
+  .statement > div { grid-template-columns: 1fr; gap: 55px; }
+  .closing { grid-template-columns: minmax(0, 1.1fr) minmax(250px, .9fr); }
+}
+@media (max-width: 700px) {
+  .page { padding-top: 48px; }
+  .hero { padding: 30px 20px 80px; }
+  .collage { grid-template-columns: 1fr 1fr; height: 360px; gap: 4px; }
+  .heroCopy { padding-top: 45px; }
+  .hero h1 { font-size: clamp(37px, 10.5vw, 70px); }
+  .hero h1 span { font-size: .9em; }
+  .heroCopy p { font-size: 17px; }
+  .mediaPhoto { min-height: 430px; }
+  .mediaCopy { min-height: 0; gap: 70px; padding: 42px 22px 65px; }
+  .mediaCopy p:first-child { font-size: clamp(35px, 8vw, 55px); }
+  .mediaCopy p:last-child { font-size: 17px; }
+  .statement { padding: 115px 22px; }
+  .statement p:first-child { font-size: clamp(38px, 8vw, 55px); }
+  .statement p:last-child { font-size: 18px; }
+  .slider { --about-card-width: min(78vw, 430px); }
+  .sliderHeader { flex-direction: column; gap: 14px; padding: 20px 22px 6px; }
+  .sliderHeader h2 { font-size: clamp(33px, 7.4vw, 50px); }
+  .sliderControls { align-self: end; }
+  .sliderControls button { width: 36px; height: 36px; }
+  .slide { height: calc(100vh - 185px); min-height: 430px; }
+  .slide[data-current="false"] { transform: translateY(25px) scale(.94); }
+  .slideCopy { height: 160px; }
+  .slideCopy h3 { font-size: clamp(27px, 6vw, 36px); }
+  .slideCopy p { font-size: 14px; }
+  .closing { grid-template-columns: 1fr; gap: 24px; min-height: 0; padding: 60px 22px 70px; }
+  .closingHeading { grid-row: 1; }
+  .closingHeading h2 { font-size: clamp(38px, 9vw, 56px); }
+  .closingHeading p { font-size: 16px; }
+  .closingImage { grid-row: 2; min-height: 0; aspect-ratio: 1.3; }
+  .closingBottom { grid-column: 1; flex-direction: column; align-items: start; gap: 25px; }
+  .closingBottom p { font-size: 34px; }
+}
+@media (max-width: 390px) {
+  .hero h1 { font-size: 10.5vw; }
+  .collage { height: 290px; }
+  .slideCopy p { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collage img, .slide, .slideCopy, .sliderControls button, .closingBottom a { transition: none; }
+}

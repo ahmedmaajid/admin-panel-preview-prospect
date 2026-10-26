@@ -1,98 +1,163 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowUpRight, Plus, Mail, MessageCircle, Camera } from "lucide-react";
 import { Reveal } from "@/components/legal/LegalPage";
 import { contact } from "@/data/contact";
+import styles from "./ContactView.module.css";
 
-const btn = "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-4 font-glacial text-sm font-normal tracking-[-0.015em] transition-colors duration-300";
-
-function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 fill-current">
-      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.03c-.25.69-1.44 1.32-1.98 1.37-.5.05-1.13.07-1.83-.11a16.7 16.7 0 0 1-1.66-.61c-2.92-1.26-4.83-4.2-4.98-4.39-.14-.2-1.19-1.58-1.19-3.02 0-1.43.75-2.14 1.02-2.43.27-.3.59-.37.78-.37h.57c.18 0 .43-.07.67.51.25.59.84 2.03.91 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.57.34.07.12.07.71-.18 1.4Z" />
-    </svg>
-  );
-}
-
-function Faq({ item, open, onToggle, id }) {
-  return (
-    <div className="border-t border-neutral-900/15">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={id}
-        className="flex w-full items-center justify-between gap-6 py-5 text-left font-montreal text-lg leading-snug font-normal tracking-normal md:text-xl"
-      >
-        <span>{item.q}</span>
-        <span aria-hidden="true" className="relative size-3.5 shrink-0">
-          <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-current" />
-          <span className={`absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-current transition-transform duration-300 ${open ? "scale-y-0" : ""}`} />
-        </span>
-      </button>
-      <div id={id} className={`grid transition-[grid-template-rows] duration-500 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-        <p className="overflow-hidden pr-10 text-sm leading-relaxed text-neutral-900/75">
-          <span className="block pb-5">{item.a}</span>
-        </p>
-      </div>
-    </div>
-  );
-}
+const methodIcons = { "WhatsApp orders": MessageCircle, Email: Mail, Instagram: Camera };
+const methodActions = { "WhatsApp orders": "Message us", Email: "Write to us", Instagram: "Visit Instagram" };
 
 export default function ContactView() {
-  const [open, setOpen] = useState(0);
-  const { heading, intro, blocks, faqTitle, faqs, faqLink, closing } = contact;
+  const [open, setOpen] = useState(-1);
+  const railRef = useRef(null);
+  const trackRef = useRef(null);
+  const counterRef = useRef(null);
+  const { heading, intro, blocks, faqTitle, faqs, faqLink } = contact;
+
+  useEffect(() => {
+    const rail = railRef.current;
+    const track = trackRef.current;
+    const media = window.matchMedia("(max-width: 699px) and (prefers-reduced-motion: no-preference)");
+    let travel = 0;
+    let frame = 0;
+    const scrollRatio = 0.65;
+
+    const update = () => {
+      frame = 0;
+      if (!media.matches) return;
+      const top = parseFloat(getComputedStyle(rail).getPropertyValue("--pin-top")) || 0;
+      const distance = Math.min(travel, Math.max(0, (top - rail.getBoundingClientRect().top) / scrollRatio));
+      track.style.transform = `translate3d(${-distance}px, 0, 0)`;
+      const progress = travel > 0 ? distance / travel : 0;
+      counterRef.current.textContent = `${Math.round(progress * (track.children.length - 1)) + 1} / ${track.children.length}`;
+    };
+    const measure = () => {
+      if (!media.matches) {
+        delete rail.dataset.pinned;
+        rail.style.removeProperty("height");
+        track.style.removeProperty("transform");
+        return;
+      }
+      rail.dataset.pinned = "true";
+      travel = Math.max(0, track.scrollWidth - track.clientWidth);
+      rail.style.height = `${rail.firstElementChild.offsetHeight + travel * scrollRatio}px`;
+      update();
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    // Keep keyboard-focused links visible within the pinned sequence.
+    const onFocus = (event) => {
+      if (!media.matches || !event.target.matches("a")) return;
+      const top = parseFloat(getComputedStyle(rail).getPropertyValue("--pin-top")) || 0;
+      const distance = Math.min(travel, Math.max(0, event.target.closest("[data-contact-method]")?.offsetLeft - 7 || 0));
+      window.scrollTo({ top: window.scrollY + rail.getBoundingClientRect().top - top + distance * scrollRatio, behavior: "instant" });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", measure);
+    media.addEventListener("change", measure);
+    track.addEventListener("focusin", onFocus);
+    measure();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", measure);
+      media.removeEventListener("change", measure);
+      track.removeEventListener("focusin", onFocus);
+      delete rail.dataset.pinned;
+      rail.style.removeProperty("height");
+      track.style.removeProperty("transform");
+    };
+  }, []);
 
   return (
-    <main className="px-5 pt-28 pb-24 font-glacial tracking-[-0.015em] text-neutral-900 md:px-10 md:pt-36">
-      <h1 className="font-serif text-[18vw] leading-[0.88] font-normal tracking-[-0.025em] italic md:text-[15vw]">{heading}</h1>
-
-      <div className="mt-10 grid gap-10 md:mt-16 md:grid-cols-2 md:gap-8">
+    <main id="main" className={styles.page}>
+      <header className={styles.hero}>
         <Reveal>
-          <p className="max-w-[320px] text-base leading-relaxed">{intro}</p>
+          <h1 id="contact-title">{heading}</h1>
+          <p className={styles.subtitle}>A little help, a new idea, or something personal.</p>
         </Reveal>
-        <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10">
-          {blocks.map((b) => (
-            <Reveal key={b.title}>
-              <h2 className="font-serif text-[30px] leading-none font-normal tracking-[-0.015em] italic">{b.title}</h2>
-              <div className="mt-2 space-y-0.5 text-sm text-neutral-900/75">
-                {b.lines.map((line, i) =>
-                  b.href && i === 0 ? (
-                    <a key={line} href={b.href} target={b.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="block text-neutral-900 underline-offset-4 hover:underline">
-                      {line}
-                    </a>
-                  ) : (
-                    <p key={line}>{line}</p>
-                  ),
-                )}
-              </div>
+      </header>
+      <div className={styles.container}>
+        <section className={styles.overview} aria-label="A note from Colour Press">
+          <Reveal>
+            <p className={styles.intro}>{intro}</p>
+          </Reveal>
+        </section>
+
+        <section ref={railRef} className={styles.contactRail} aria-label="Ways to get in touch">
+          <div className={styles.railSticky}>
+          <div className={styles.railHeading}><h2>Choose how to reach us</h2><span ref={counterRef} aria-hidden="true">1 / 3</span></div>
+          <div className={styles.railWindow}>
+          <div ref={trackRef} className={styles.methods}>
+            {blocks.filter((block) => block.href).map((block) => {
+              const Icon = methodIcons[block.title];
+              return (
+                <div className={styles.method} data-contact-method key={block.title}>
+                  <h3>{block.title}</h3>
+                  <p className={styles.methodValue}>{block.lines[0]}</p>
+                  <p className={styles.methodNote}>{block.lines[1] || (block.title === "Email" ? "For enquiries and order details" : "Our covers, collections and latest work")}</p>
+                  <a className={styles.methodAction} href={block.href}
+                    target={block.href.startsWith("http") ? "_blank" : undefined}
+                    rel={block.href.startsWith("http") ? "noopener noreferrer" : undefined}>
+                    <Icon size={16} strokeWidth={1.5} aria-hidden="true" />{methodActions[block.title]}<ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+          </div>
+          <p className={styles.railHint}>Scroll to explore our contact options <span aria-hidden="true">→</span></p>
+          </div>
+        </section>
+
+        <Reveal className={styles.editorialImage}>
+          <Image src="/images/products/hd/spiral-planner-ivory-cream-linen.webp"
+            alt="Personalised ivory spiral planner on linen" fill sizes="(max-width: 699px) calc(100vw - 48px), 440px" />
+        </Reveal>
+
+        <section className={styles.orderSection} aria-labelledby="order-details-title">
+          <Reveal><h2 id="order-details-title">Before you order</h2></Reveal>
+          <div className={styles.orderDetails}>
+          {blocks.filter((block) => !block.href).map((block) => (
+            <Reveal className={styles.infoCard} key={block.title}>
+              <h3>{block.title}</h3>
+              <p className={styles.value}>{block.lines[0]}</p>
+              {block.lines.slice(1).map((line) => <p className={styles.detail} key={line}>{line}</p>)}
             </Reveal>
           ))}
-        </div>
-      </div>
-
-      <section className="mt-20 md:mt-28 md:w-1/2">
-        <Reveal>
-          <h2 className="mb-6 font-serif text-[34px] leading-none font-normal tracking-[-0.015em] italic md:text-[44px]">{faqTitle}</h2>
-          <div className="border-b border-neutral-900/15">
-            {faqs.map((f, i) => (
-              <Faq key={f.q} id={`contact-faq-${i}`} item={f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
-            ))}
           </div>
-          <Link href={faqLink.href} className={`${btn} mt-8 border-neutral-900 hover:bg-ink/5`}>
-            {faqLink.label}
-          </Link>
-        </Reveal>
-      </section>
+        </section>
 
-      <Reveal className="mt-28 flex flex-col items-center gap-6 text-center md:mt-40">
-        <p className="font-montreal text-[12vw] leading-none font-normal tracking-[-0.035em] md:text-[7vw]">{closing.text}</p>
-        <a href={closing.href} target="_blank" rel="noopener noreferrer" className={`${btn} border-[#128C7E] text-[#128C7E] hover:bg-[#128C7E]/10`}>
-          <WhatsAppIcon />
-          {closing.label}
-        </a>
-      </Reveal>
+        <section className={styles.faqSection} aria-labelledby="faq-title">
+          <Reveal className={styles.faqIntro}>
+            <h2 id="faq-title">{faqTitle}</h2>
+            <p>A few things you might like to know before ordering.</p>
+          </Reveal>
+          <Reveal className={styles.questions}>
+            {faqs.map((item, index) => (
+              <div className={styles.faq} data-open={open === index} key={item.q}>
+                <h3><button type="button" aria-expanded={open === index} aria-controls={`contact-faq-${index}`}
+                  id={`contact-question-${index}`} onClick={() => setOpen(open === index ? -1 : index)}>
+                  <span>{item.q}</span><Plus className={styles.faqIcon} size={17} strokeWidth={1.5} aria-hidden="true" />
+                </button></h3>
+                <div className={styles.answer} id={`contact-faq-${index}`} role="region"
+                  aria-labelledby={`contact-question-${index}`} aria-hidden={open !== index} inert={open !== index}>
+                  <div><p>{item.a}</p></div>
+                </div>
+              </div>
+            ))}
+          </Reveal>
+          <Reveal className={styles.faqMore}><Link className={styles.textLink} href={faqLink.href}>{faqLink.label}<ArrowUpRight size={15} aria-hidden="true" /></Link></Reveal>
+        </section>
+      </div>
     </main>
   );
 }

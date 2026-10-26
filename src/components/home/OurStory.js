@@ -147,7 +147,7 @@ function Copy({ slide, mobile }) {
         <span className="block text-subtle lowercase italic">{slide.accent}</span>
       </h2>
       <p
-        className={`font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink ${mobile ? "max-w-[380px]" : "max-w-[30rem]"}`}
+        className={`font-glacial text-[14px] leading-[22px] font-normal text-ink md:text-[16px] md:leading-[24px] ${mobile ? "max-w-[380px]" : "max-w-[30rem]"}`}
       >
         {slide.text}
       </p>

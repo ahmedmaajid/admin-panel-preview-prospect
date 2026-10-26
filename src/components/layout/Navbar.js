@@ -454,8 +454,8 @@ export default function Navbar() {
   else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";
-  else if (away && !searchOpen) state = `${scrolled ? "bg-[#f6f3ee]" : "bg-bg"} -translate-y-full`;
-  else if (scrolled) state = "bg-[#f6f3ee]";
+  else if (away && !searchOpen) state = `${scrolled ? "bg-white" : "bg-bg"} -translate-y-full`;
+  else if (scrolled) state = "bg-white";
 
   return (
     <>

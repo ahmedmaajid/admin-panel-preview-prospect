@@ -112,7 +112,6 @@ export default function CategoryShowcase() {
     setActive(index);
     setSelectionTick((value) => value + 1);
   };
-  const current = items[active];
 
   return (
     <section
@@ -145,7 +144,6 @@ export default function CategoryShowcase() {
                 aria-hidden={i === active ? undefined : true}
                 fill
                 sizes="(min-width: 1024px) 420px, 100vw"
-                priority={i === 0}
                 className={`object-cover ${fade} ${i === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
               />
             ))}
@@ -154,7 +152,7 @@ export default function CategoryShowcase() {
           <div
             className="flex shrink-0 flex-col gap-1.5 self-end lg:absolute lg:right-0 lg:bottom-0 lg:z-10 lg:translate-x-1/2"
             role="group"
-            aria-label="Corporate photos"
+            aria-label="Collection photos"
           >
             {items.map((item, i) => (
               <button
@@ -205,21 +203,25 @@ export default function CategoryShowcase() {
           <div
             id="corporate-detail"
             aria-live="polite"
-            className="mt-8 flex flex-col items-start gap-6 lg:mt-12"
+            className="mt-8 lg:mt-12"
           >
+            {items.map((item, i) => (
+            <div key={item.id} hidden={i !== active}>
+            <div className="flex flex-col items-start gap-6">
             <p
-              key={current.id}
-              className="max-w-[30rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-[#3a3834] motion-reduce:animate-none"
+              className="max-w-[30rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-glacial text-[14px] leading-[22px] font-normal text-[#3a3834] md:text-[16px] md:leading-[24px] motion-reduce:animate-none"
             >
-              {current.text}
+              {item.text}
             </p>
             <Link
-              key={`${current.id}-cta`}
-              href={current.href}
+              href={item.href}
               className="inline-flex h-7 animate-[corp-in_0.55s_var(--ease-smooth)] items-center justify-center rounded-full border border-ink bg-transparent px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink motion-reduce:animate-none"
             >
-              {current.cta}
+              {item.cta}
             </Link>
+            </div>
+            </div>
+            ))}
           </div>
         </div>
       </div>

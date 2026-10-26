@@ -447,7 +447,7 @@ export default function ProductDetail({ product, children }) {
   return (
     <>
       {/* Aesop-style sticky product bar */}
-      <div
+      {!product.quoteOnly && <div
         aria-hidden={!barOn}
         inert={!barOn}
         className={`fixed inset-x-0 bottom-0 z-[60] border-t border-neutral-200 bg-white transition-[translate,opacity] duration-500 ease-smooth ${
@@ -480,7 +480,7 @@ export default function ProductDetail({ product, children }) {
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
           </button>
         </div>
-      </div>
+      </div>}
 
       <div className="flex flex-col font-glacial">
         {/* Title and options share one column so the choices sit under the price */}
@@ -498,7 +498,7 @@ export default function ProductDetail({ product, children }) {
               style={{ color: "#333333" }}
               aria-live="polite"
             >
-              {rs(price)}
+              {product.quoteOnly ? "Price on request" : rs(price)}
             </p>
             {line && (
               <div className="mt-8 max-w-[42rem] space-y-3 text-[16px] leading-[1.8] font-normal text-neutral-700">
@@ -513,6 +513,7 @@ export default function ProductDetail({ product, children }) {
           {/* Options and CTAs */}
           <section
             aria-label="Choose your options"
+            hidden={product.quoteOnly}
             className="min-w-0 lg:col-start-2 lg:self-start"
           >
             <div className="border-b border-neutral-200 font-glacial">
@@ -929,6 +930,14 @@ export default function ProductDetail({ product, children }) {
               </div>
             </div>
           </section>
+          {product.quoteOnly && (
+            <section aria-label="Request a quote" className="min-w-0 border border-neutral-200 p-6 lg:col-start-2 lg:self-start">
+              <h2 className="font-montreal text-[20px] text-[#111]">Request a quote</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-neutral-700">Tell us what you have in mind, including your quantity and personalisation details. We’ll confirm pricing and production timing with you.</p>
+              <a href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(`Hello Colour Press, I would like a quote for ${product.name}.`)}`} target="_blank" rel="noopener noreferrer" className="mt-6 flex min-h-12 items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] text-white hover:bg-neutral-700">Enquire on WhatsApp</a>
+              <a href={`mailto:${site.contact.email}?subject=${encodeURIComponent(`Quote request: ${product.name}`)}`} className="mt-3 flex min-h-12 items-center justify-center border border-neutral-300 px-4 font-montreal text-[14px] text-neutral-900 hover:bg-neutral-50">Enquire by email</a>
+            </section>
+          )}
         </div>
 
         <section
@@ -971,7 +980,7 @@ export default function ProductDetail({ product, children }) {
         </section>
       </div>
 
-      <CustomisePanel
+      {!product.quoteOnly && <CustomisePanel
         product={product}
         qty={qty}
         selection={{ coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
@@ -988,7 +997,7 @@ export default function ProductDetail({ product, children }) {
           setInnerPage(value);
           setShown(1);
         }}
-      />
+      />}
       {bindingPreview && (
         <div role="dialog" aria-modal="true" aria-label={`${BIND_LABEL[bindingPreview]} image`} className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" onClick={() => setBindingPreview("")}>
           <div className="relative w-full max-w-[600px] bg-[#f7f5f0] p-4 sm:p-6" onClick={(event) => event.stopPropagation()}>

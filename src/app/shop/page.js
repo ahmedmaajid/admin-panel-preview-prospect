@@ -1,26 +1,23 @@
-import { Suspense } from "react";
-import { connection } from "next/server";
 import ShopBrowser from "@/components/shop/ShopBrowser";
-import { getStorefrontProducts } from "@/lib/storefront-products";
-import { ShopSkeleton } from "@/components/ui/ShopSkeleton";
+import { getShopPage } from "@/lib/shop-page";
+import { normaliseShopParams, shopJsonLd } from "@/lib/shop-seo";
 
-export const metadata = {
-  title: "Shop",
-  description:
-    "Planners, notebooks and gifts, made to order and personalised for you.",
-};
+export const instant = false;
 
-async function ShopCatalogue({ initialCategory, searchParams }) {
-  await connection();
-  const params = await searchParams;
-  const filters = Object.fromEntries(Object.entries(params || {}).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
-  const data = await getStorefrontProducts({ ...filters, category: initialCategory || filters.category, page: 1, limit: 20 });
-
-  return (
-    <ShopBrowser key={JSON.stringify([initialCategory, filters])} initialData={data} initialCategory={initialCategory} />
-  );
+export async function generateMetadata({ searchParams }) {
+  const query = JSON.stringify(normaliseShopParams(await searchParams));
+  return (await getShopPage(null, query)).metadata;
 }
 
-export default function ShopPage({ initialCategory = null, searchParams } = {}) {
-  return <Suspense fallback={<ShopSkeleton />}><ShopCatalogue initialCategory={initialCategory} searchParams={searchParams} /></Suspense>;
+// Resolve redirects and missing pages before sending the response headers.
+export default async function ShopPage({ initialCategory = null, searchParams } = {}) {
+  const query = JSON.stringify(normaliseShopParams(await searchParams));
+  const { category, request, data, metadata } = await getShopPage(initialCategory, query);
+
+  return (
+    <>
+      <ShopBrowser key={JSON.stringify([initialCategory, query])} initialData={data} initialCategory={category?.id || null} categoryLabel={category?.label} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(shopJsonLd(category, request, data, metadata)).replace(/</g, "\\u003c") }} />
+    </>
+  );
 }

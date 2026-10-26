@@ -1,13 +1,13 @@
-import Reveal from "./Reveal";
+import styles from "@/app/about/AboutPage.module.css";
 
 export default function AboutText({ lines, id }) {
   return (
-    <section aria-labelledby={id} className="grid gap-4 px-pad py-20 md:grid-cols-2 lg:py-[200px]">
-      <Reveal className="max-w-[453px] space-y-6 font-glacial text-[18px] leading-[22px] font-normal tracking-[-0.015em] lg:text-[24px] lg:leading-[29px]">
+    <section aria-labelledby={id} className={styles.statement}>
+      <div>
         {lines.map((l, i) => (
           <p key={l} id={i ? undefined : id}>{l}</p>
         ))}
-      </Reveal>
+      </div>
     </section>
   );
 }

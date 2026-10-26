@@ -1,63 +1,84 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { makeIntro, services } from "@/data/corporate";
-import { btn, wrap } from "./styles";
+import s from "@/app/corporate/CorporatePage.module.css";
 
-const fade = "transition-opacity duration-500 ease-smooth";
+const assets = {
+  gifts: "corporate-gifts.png",
+  events: "evens-and-weddings.png",
+  teams: "teams-and-offices.png",
+  logo: "logo-printing.png",
+  bulk: "bulk-orders.png",
+};
+const query = "(prefers-reduced-motion: reduce)";
+const subscribe = (callback) => {
+  const media = matchMedia(query);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+};
+const useReducedMotion = () => useSyncExternalStore(subscribe, () => matchMedia(query).matches, () => true);
+const clamp = (value) => Math.max(0, Math.min(1, value));
 
 export default function WhatWeMake() {
-  const [active, setActive] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const sectionRef = useRef(null);
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
 
-  return (
-    <section className="py-16 lg:py-[120px]" aria-labelledby="make-title">
-      <div className={`${wrap} grid gap-10 lg:grid-cols-[1fr_.977fr] lg:gap-16`}>
-        <div className="order-2 grid w-full grid-cols-[1fr_40px] gap-1 lg:grid-cols-[1fr_32px] lg:order-1 lg:w-full lg:max-w-[396px] lg:justify-self-center">
-          <div className="relative aspect-[448/648] overflow-hidden" aria-live="polite">
-            {services.map((s, i) => (
-              <Image key={s.id} src={s.image} alt={i === active ? s.name : ""} fill sizes="(min-width:1024px) 360px, 90vw"
-                className={`object-cover ${fade} ${i === active ? "opacity-100" : "opacity-0"}`} />
-            ))}
-          </div>
-          <div className="flex flex-col justify-end gap-1">
-            {services.map((s, i) => (
-              <button key={s.id} type="button" aria-label={s.name} aria-pressed={i === active} onClick={() => setActive(i)}
-                className={`relative h-14 w-10 overflow-hidden lg:h-[45px] lg:w-8 ${fade} ${i === active ? "opacity-100" : "opacity-30 hover:opacity-60"}`}>
-                <Image src={s.image} alt="" fill sizes="40px" className="object-cover" />
-              </button>
-            ))}
-          </div>
-        </div>
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    const section = sectionRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!section || !viewport || !track) return undefined;
 
-        <div className="order-1 flex flex-col lg:order-2 lg:justify-between">
-          <div>
-            <h2 id="make-title" className="font-montreal text-[13px] font-normal tracking-tight text-ink opacity-60">{makeIntro.title}</h2>
-            <ul className="mt-6 lg:mt-10">
-              {services.map((s, i) => {
-                const on = i === active;
-                return (
-                  <li key={s.id}>
-                    <button type="button" aria-pressed={on} onClick={() => setActive(i)} onMouseEnter={() => setActive(i)}
-                      className={`relative block py-1 text-left font-montreal text-[30px] leading-[32px] font-normal text-ink transition-[opacity,padding] duration-500 ease-smooth lg:text-[40px] lg:leading-[44px] ${on ? "pl-10 opacity-100" : "opacity-50 hover:pl-2 hover:opacity-100"}`}>
-                      <span aria-hidden="true" className={`absolute top-1/2 left-0 h-[3px] w-8 -translate-y-1/2 bg-ink transition-[translate,opacity] duration-500 ease-smooth ${on ? "translate-x-0 opacity-100 delay-200" : "-translate-x-3 opacity-0"}`} />
-                      {s.name}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <div className="mt-8 grid lg:mt-12">
-            {services.map((s, i) => (
-              <div key={s.id} aria-hidden={i !== active} className={`[grid-area:1/1] ${fade} ${i === active ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-                <p className="max-w-[368px] text-[16px] leading-[21px] text-ink">{s.text}</p>
-                <a href="#quote" tabIndex={i === active ? 0 : -1} className={`${btn} mt-5 font-montreal`}>{makeIntro.cta}</a>
-              </div>
-            ))}
-          </div>
+    let distance = 0;
+    let frame = 0;
+    const measure = () => {
+      distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      section.style.height = `${window.innerHeight + distance}px`;
+      update();
+    };
+    const update = () => {
+      const progress = distance ? clamp(-section.getBoundingClientRect().top / distance) : 0;
+      track.style.transform = `translate3d(${-progress * distance}px, 0, 0)`;
+      frame = 0;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    observer.observe(viewport);
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", measure);
+      section.style.height = "";
+      track.style.transform = "";
+    };
+  }, [reducedMotion]);
+
+  return <section ref={sectionRef} className={s.makeScroll} aria-labelledby="make-title">
+    <div className={reducedMotion ? s.makeReduced : s.makeStage}>
+      <div className={s.makeHeading}>
+        <div><p className={s.makeLabel}>Made for every occasion</p><h2 id="make-title">{makeIntro.title}</h2></div>
+        <p>Thoughtful stationery for clients, teams, events and everything in between.</p>
+      </div>
+      <div ref={viewportRef} className={s.makeViewport}>
+        <div ref={trackRef} className={s.makeTrack}>
+          {services.map((item, index) => <article className={s.makePanel} key={item.id}>
+            <div className={s.makePhoto}><Image src={`/images/corporate/what-we-make/${assets[item.id]}`} alt="" fill sizes="(min-width: 900px) 25vw, 72vw" /></div>
+            <div className={s.makeCaption}><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.name}</h3></div>
+            <p>{item.text}</p>
+          </article>)}
         </div>
       </div>
-    </section>
-  );
+      <div className={s.makeFoot}><span>Scroll to explore <span aria-hidden="true">→</span></span><a href="#quote" className={s.textLink}>{makeIntro.cta} <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </section>;
 }

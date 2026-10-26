@@ -13,15 +13,15 @@ const posts = [
 
 export default function InstaRow() {
   return (
-    <section aria-label="Instagram" className="bg-stage py-12 lg:py-16">
+    <section aria-labelledby="instagram-title" className="bg-stage py-12 lg:py-16">
       <div className="flex flex-col lg:flex-row lg:items-center">
         <div className="mb-6 w-[220px] shrink-0 px-4 lg:mb-0 lg:px-8">
-          <p className="font-montreal text-[16px] leading-[1.15] font-normal tracking-normal text-[#111]">
+          <h2 id="instagram-title" className="font-montreal text-[16px] leading-[1.15] font-normal tracking-normal text-[#111]">
             <span className="block font-normal">Stay inspired</span>
             <a href={PROFILE} target="_blank" rel="noopener noreferrer" className="block text-brand-teal-dark">
               @colourpress
             </a>
-          </p>
+          </h2>
         </div>
 
         <ul className="flex snap-x snap-mandatory gap-0.5 overflow-x-auto pl-4 [scrollbar-width:none] lg:grid lg:min-w-0 lg:flex-1 lg:grid-cols-6 lg:overflow-visible lg:pl-0 [&::-webkit-scrollbar]:hidden">

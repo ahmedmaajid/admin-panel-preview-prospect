@@ -31,7 +31,7 @@ export default function ShopMix() {
             lovely things.
           </span>
         </h2>
-        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-ink">
+        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[22px] font-normal text-ink md:text-[16px] md:leading-[24px]">
           Best sellers, new arrivals and a few quiet favourites, all made to
           order.
         </p>

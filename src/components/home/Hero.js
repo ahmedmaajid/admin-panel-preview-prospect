@@ -6,6 +6,7 @@ import OpenMenuButton from "@/components/layout/OpenMenuButton";
 import OpenBagButton from "@/components/cart/OpenBagButton";
 import OpenSearchButton from "@/components/layout/OpenSearchButton";
 import { mainNav, site } from "@/lib/site";
+import HeroVideo from "./HeroVideo";
 
 // Hero photo: "Black notebook on white textile" by Valeria Palesska (Pexels licence).
 // Phones get a portrait crop, larger screens the landscape one (art direction).
@@ -129,7 +130,7 @@ function DesktopHeroNav() {
           alt="Colour Press"
           width={500}
           height={500}
-          priority
+          loading="eager"
           unoptimized
           data-hero-logo-light
           className="absolute top-1/2 left-1/2 h-[94px] w-[94px] max-w-none -translate-x-1/2 -translate-y-1/2"
@@ -165,6 +166,7 @@ export default function Hero() {
         {/* Photo + soft dark gradient so the text stays readable */}
         <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(16,13,10,0.62)_0%,rgba(16,13,10,0.46)_38%,rgba(16,13,10,0.4)_68%,rgba(16,13,10,0.62)_100%)]">
           <HeroImage />
+          <HeroVideo />
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.2)_50%,transparent_85%)] md:bg-[linear-gradient(90deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.25)_42%,transparent_75%)]" />
 
@@ -191,7 +193,7 @@ export default function Hero() {
             <span className="block whitespace-nowrap font-normal">2027 Year Planners,</span>
             <span className="block whitespace-nowrap text-[#ded8ce] lowercase italic">made for your kind of year.</span>
           </h1>
-          <p className="max-w-[390px] animate-rise font-glacial text-[14px] leading-[21px] font-normal tracking-[-0.255px] text-balance text-white [animation-delay:0.56s]">
+          <p className="max-w-[430px] animate-rise font-montreal text-[15px] leading-[1.45] font-medium tracking-normal text-balance text-white md:text-[17px] md:leading-[1.5] [animation-delay:0.56s]">
             Pick a design you love, choose how you plan, and make it personal
             with your name or your own artwork.
           </p>
@@ -203,7 +205,7 @@ export default function Hero() {
               Choose your planner
             </Link>
             <Link
-              href="/shop/customised"
+              href="/shop/personalised-stationery"
               className="inline-flex h-7 items-center justify-center rounded-full border border-white px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors "
             >
               Upload your own design
