@@ -16,11 +16,28 @@ const product = {
 };
 const category = { label: "Planners", href: "/shop/planners" };
 
+test("paused products expose unavailable offers while retaining their product page", () => {
+  const paused = { ...product, acceptingOrders: false };
+  assert.equal(productJsonLd(paused, category)["@graph"][0].offers.availability, "https://schema.org/OutOfStock");
+  assert.equal(productMetadata(paused).robots.index, true);
+});
+
+test("metadata and offer include default cover and inner-page surcharges", () => {
+  const configured = { ...product, covers: [{ price: 150 }], innerPages: [{ priceAdd: 200 }] };
+  assert.match(productMetadata(configured).description, /LKR 3,250/);
+  assert.equal(productJsonLd(configured, category)["@graph"][0].offers.price, 3250);
+});
+
+test("legacy price maps remain consistent with the product page", () => {
+  const legacy = { ...product, layouts: [], prices: { hardcover: 3100 } };
+  assert.equal(productJsonLd(legacy, category)["@graph"][0].offers.price, 3100);
+});
+
 test("product metadata describes the canonical product and its real starting price", () => {
   const meta = productMetadata(product);
   assert.equal(meta.title.absolute, "Weekly planner 2027 | Colour Press");
   assert.equal(meta.alternates.canonical, "/products/weekly-planner");
-  assert.match(meta.description, /From LKR 2,600/);
+  assert.match(meta.description, /LKR 2,900 for the default configuration/);
   assert.equal(meta.openGraph.images[0].url, "https://colourpress.lk/images/products/weekly.webp");
   assert.equal(meta.twitter.images[0], meta.openGraph.images[0].url);
   assert.equal(meta.robots.googleBot["max-image-preview"], "large");

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import CheckoutView from "@/components/checkout/CheckoutView";
 
-export const metadata = { title: "Checkout" };
+export const metadata = { title: "Checkout", robots: { index: false, follow: false, googleBot: { index: false, follow: false } } };
 
 export default function CheckoutPage() {
   return (

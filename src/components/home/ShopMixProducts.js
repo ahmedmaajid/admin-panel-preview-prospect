@@ -49,9 +49,9 @@ export default function ShopMixProducts({ initialProducts }) {
 
   return <>
     <div className="mt-6 -mx-[calc(var(--spacing-inset)+var(--spacing-fp))] flex flex-nowrap gap-x-6 overflow-x-auto px-[calc(var(--spacing-inset)+var(--spacing-fp))] [scrollbar-width:none] lg:mx-0 lg:mt-8 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sort products">
-      {sorts.map((item) => <button key={item.id} type="button" onClick={() => choose(item.id)} aria-pressed={item.id === sort} className={`inline-flex shrink-0 items-center py-2 font-glacial text-[12px] font-normal uppercase tracking-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal-dark ${item.id === sort ? "gap-2 text-brand-teal-dark" : "gap-0 text-[#8a847a] hover:text-[#111]"}`}>
+      {sorts.map((item) => <button key={item.id} type="button" onClick={() => choose(item.id)} aria-pressed={item.id === sort} className={`inline-flex shrink-0 items-center py-2 font-montreal text-[13px] md:text-[14px] uppercase tracking-normal whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black ${item.id === sort ? "gap-2 font-medium text-black" : "gap-0 font-normal text-[#8a847a] hover:text-black"}`}>
         <span aria-hidden="true" className={`block h-px bg-current transition-[width,opacity] duration-300 motion-reduce:transition-none ${item.id === sort ? "w-4 opacity-100" : "w-0 opacity-0"}`} />
-        <SelectionLabel active={item.id === sort} replayKey={selectionTick}>{item.label}</SelectionLabel>
+        <SelectionLabel active={item.id === sort} replayKey={selectionTick} tone="black">{item.label}</SelectionLabel>
       </button>)}
     </div>
     <div aria-busy={loading} aria-live="polite">

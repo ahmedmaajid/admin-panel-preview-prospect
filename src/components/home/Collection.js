@@ -31,7 +31,7 @@ export default function Collection() {
       <div className="reveal flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
         <h2
           id="collection-title"
-          className="min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head"
+          className="min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-black"
         >
           <span className="block font-normal md:whitespace-nowrap">
             The {year} planners
@@ -52,7 +52,7 @@ export default function Collection() {
               />
             </span>
           </span>
-          <span className="block font-normal text-subtle lowercase italic md:whitespace-nowrap">
+          <span className="block font-normal text-black lowercase italic md:whitespace-nowrap">
             made to live in.
           </span>
         </h2>

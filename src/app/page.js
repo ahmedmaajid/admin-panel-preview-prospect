@@ -19,11 +19,16 @@ export default function HomePage() {
     <>
       <Preloader />
 
-      <main id="main" tabIndex={-1} className="font-glacial tracking-[-0.015em]">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="font-glacial tracking-[-0.015em]"
+      >
         <Hero />
         <Marquee />
-        <Collection />
         <CategoryShowcase />
+
+        <Collection />
         <GiftBanner />
         <ShopMix />
         <OurStory />

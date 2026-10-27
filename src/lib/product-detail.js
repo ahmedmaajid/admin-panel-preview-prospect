@@ -73,11 +73,13 @@ function serializeProduct(product) {
     name: product.name,
     type: product.type,
     category: categoryId(category.slug),
+    categoryLabel: category.name,
     categoryIds: [categoryId(category.slug)],
     shortDescription: product.shortDescription || "",
     description: product.description || "",
     images: (product.images || []).map((item) => ({ url: item.url || "", alt: item.alt || product.name })),
     basePrice: Number(product.basePrice) || 0,
+    acceptingOrders: product.acceptingOrders !== false,
     quoteOnly: Boolean(product.quoteOnly),
     layouts: (product.layouts || []).map((layout) => ({
       label: layout.label,
@@ -129,7 +131,7 @@ export async function getProductDetailBySlug(slug) {
   await connection();
   await connectDB();
   const canonicalSlug = legacySlug || slug;
-  const product = await Product.findOne({ slug: canonicalSlug, isActive: true })
+  const product = await Product.findOne({ $or: [{ slug: canonicalSlug }, { previousSlugs: canonicalSlug }], isActive: true })
     .populate("category", "name slug")
     .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
     .populate("addOns", "name slug price image description")

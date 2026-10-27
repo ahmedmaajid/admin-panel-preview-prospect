@@ -44,7 +44,7 @@ export async function priceCheckout(body, owner) {
   }).lean()).map((addon) => [addon.slug, addon]));
   const items = body.items.map((item) => {
     const product = bySlug.get(item.productSlug);
-    if (!product || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
+    if (!product || product.acceptingOrders === false || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
     const s = item.selection;
     const custom = product.customisation || {};
     const layout = product.layouts.find((row) => row.value === s.layout);

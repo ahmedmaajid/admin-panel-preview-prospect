@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { mainNav, howToOrder } from "@/lib/site";
+import { howToOrder } from "@/lib/site";
+import { useStorefrontCategories } from "@/lib/use-storefront-categories";
 
 // Shop categories come first so customers reach them in one tap.
 const pages = [
@@ -13,6 +14,7 @@ const pages = [
 ];
 
 export default function MobileMenu({ open, onNavigate }) {
+  const mainNav = useStorefrontCategories();
   // Each row fades and rises in with a small stagger; on close they all leave together.
   let i = 0;
   const row = (extra = "") => ({

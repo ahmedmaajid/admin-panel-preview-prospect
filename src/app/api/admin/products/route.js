@@ -111,6 +111,7 @@ export async function POST(request) {
     const productData = parseProductInput(await readJson(request));
     await validateProductReferences(productData);
 
+    if (await Product.exists({ previousSlugs: productData.slug })) return json({ message: "That URL is reserved by an existing record." }, 409);
     const product = new Product(productData);
     await product.save();
     await invalidateStorefrontProducts();

@@ -19,16 +19,11 @@ function productImages(product) {
   }).filter(Boolean))];
 }
 
-function sellablePrice(product) {
-  const price = Number(product.basePrice);
-  return !product.quoteOnly && Number.isFinite(price) && price > 0 ? price : null;
-}
-
 function displayedPrice(product) {
   if (product.quoteOnly) return null;
   const cover = product.coverTypes?.includes("hardcover") ? "hardcover" : product.coverTypes?.[0] || "hardcover";
   const layout = product.layouts?.[0];
-  const base = layout?.[`${cover}Price`] ?? product.basePrice;
+  const base = layout?.[`${cover}Price`] ?? product.prices?.[cover] ?? product.basePrice;
   const price = Number(base) + Number(product.covers?.[0]?.price || 0) + Number(product.innerPages?.[0]?.priceAdd || product.innerPages?.[0]?.price || 0);
   return Number.isFinite(price) && price > 0 ? price : null;
 }
@@ -44,9 +39,9 @@ function productName(product) {
 function productDescription(product) {
   const summary = (product.shortDescription || product.description || "").replace(/\s+/g, " ").trim();
   const concise = summary.length > 135 ? `${summary.slice(0, 132).replace(/\s+\S*$/, "").trim()}…` : summary;
-  const price = sellablePrice(product);
+  const price = displayedPrice(product);
   const ending = price
-    ? `From LKR ${formatPrice.format(price)}. Made to order by ${site.shortName} in Sri Lanka.`
+    ? `LKR ${formatPrice.format(price)} for the default configuration. Made to order in Sri Lanka.`
     : `Enquire with ${site.shortName} in Sri Lanka for pricing and ordering.`;
   return `${concise}${/[.!?…]$/.test(concise) ? "" : "."} ${ending}`;
 }
@@ -87,6 +82,7 @@ export function productJsonLd(product, category) {
     ...(price ? { offers: {
       "@type": "Offer", url,
       price, priceCurrency: "LKR",
+      ...(product.acceptingOrders === false ? { availability: "https://schema.org/OutOfStock" } : {}),
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@id": `${site.url}/#organization` },
     } } : {}),

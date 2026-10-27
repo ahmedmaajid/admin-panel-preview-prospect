@@ -6,7 +6,7 @@ import { activeAdminFromToken } from "@/lib/admin-request";
 
 export const metadata = {
   title: "Admin",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
 
 async function ProtectedAdminPortal() {

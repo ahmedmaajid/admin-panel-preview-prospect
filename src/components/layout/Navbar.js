@@ -328,11 +328,13 @@ import {
   openBag,
   useBagBump,
 } from "@/components/cart/bag";
-import { mainNav, howToOrder, site } from "@/lib/site";
+import { howToOrder, site } from "@/lib/site";
+import { useStorefrontCategories } from "@/lib/use-storefront-categories";
 
 // Fixed top bar. It stays hidden over the home hero, which has its own links,
 // then remains on screen for the rest of the page.
 export default function Navbar() {
+  const mainNav = useStorefrontCategories();
   const bagBump = useBagBump(); // replays the bag pop animation on every add
   const pathname = usePathname();
   const checkout = pathname.startsWith("/checkout");

@@ -56,7 +56,7 @@ const descriptions = {
 
 export function shopSeo(category, request, data) {
   const label = category?.label || "Shop all";
-  const baseTitle = category?.label || "Shop Planners & Personalised Stationery";
+  const baseTitle = category ? `${category.label}${/sri lanka/i.test(category.label) ? "" : " in Sri Lanka"}` : "Shop Planners & Personalised Stationery in Sri Lanka";
   const title = `${baseTitle}${request.page > 1 ? ` – Page ${request.page}` : ""} | ${site.shortName}`;
   const description = category
     ? category.description?.trim() || descriptions[category.id] || `Explore ${label.toLowerCase()} from Colour Press in Sri Lanka. Browse the collection and available options.`

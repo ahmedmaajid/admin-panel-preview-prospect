@@ -1,3 +1,4 @@
+import Category from "@/models/Category";
 import { cache } from "react";
 import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -13,6 +14,15 @@ export const getShopPage = cache(async (routeCategory, queryString) => {
   const categories = await getStorefrontCategories();
   const categoryId = routeCategory ? request.selected[0] : request.selected.length === 1 ? request.selected[0] : null;
   let category = categories.find((item) => item.id === categoryId);
+  if (!category && routeCategory) {
+    const previous = await Category.findOne({ previousSlugs: routeCategory, isActive: true }).select("slug").lean();
+    if (previous) {
+      const query = new URLSearchParams(request.input);
+      query.delete("category");
+      const slug = previous.slug === "2027-year-planners" ? "planners" : previous.slug;
+      permanentRedirect(`/shop/${encodeURIComponent(slug)}${query.size ? `?${query}` : ""}`);
+    }
+  }
   // This collection also includes personalisable products in other categories.
   if (!category && categoryId === "personalised-stationery") {
     category = { id: categoryId, ...PRODUCT_CATEGORIES[categoryId] };

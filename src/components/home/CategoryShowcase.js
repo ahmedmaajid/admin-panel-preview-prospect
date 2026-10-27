@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
+import { useStorefrontCategories } from "@/lib/use-storefront-categories";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 
 // One list for the shop-by-category showcase. Swap this for a database read later.
@@ -55,11 +56,11 @@ import SelectionLabel from "@/components/ui/SelectionLabel";
 //   },
 // ];
 
-const items = [
+const imageDefaults = [
   {
     id: "planners",
     name: "2027 Year Planners",
-    image: "/images/corporate/teams-offices.webp",
+    image: "/images/categories/2027-year-planner-showcase.png",
     alt: "Open planner on a wooden desk in morning light",
     text: "A place for the plans, the little details and everything the year has in store. Choose a daily, weekly or dated layout, find a cover you love, and make it yours with your name or your own design.",
     cta: "Shop 2027 Year Planners",
@@ -68,7 +69,7 @@ const items = [
   {
     id: "notebooks",
     name: "Notebooks",
-    image: "/images/corporate/logo-printing.webp",
+    image: "/images/corporate/what-we-make/logo-printing.png",
     alt: "Notebook with a name pressed into the cover",
     text: "For passing thoughts, big ideas, lists that keep growing and everything in between. Choose ruled, blank or dotted pages, with a softcover or hardcover made to order.",
     cta: "Shop Notebooks",
@@ -77,7 +78,7 @@ const items = [
   {
     id: "personalised-stationery",
     name: "Personalised Stationery",
-    image: "/images/corporate/events-weddings.webp",
+    image: "/images/products/hd/spiral-planner-ivory-monogram.webp",
     alt: "Personalised stationery laid out on a table",
     text: "The little details make something feel like yours. Add a name or monogram in foil to notebooks, planners and stationery sets, and give everyday essentials a more personal touch.",
     cta: "Shop Personalised Stationery",
@@ -86,7 +87,7 @@ const items = [
   {
     id: "gift-sets",
     name: "Gift Sets",
-    image: "/images/corporate/gift-packaging.webp",
+    image: "/images/corporate/what-we-make/corporate-gifts.png",
     alt: "A wrapped gift tied with a black velvet ribbon",
     text: "For birthdays, thoughtful gestures and the people who deserve something a little more personal. Discover planners and notebooks thoughtfully put together in gift boxes, ready for the moment you hand them over.",
     cta: "Shop Gift Sets",
@@ -95,7 +96,7 @@ const items = [
   {
     id: "corporate",
     name: "Corporate Gifting",
-    image: "/images/corporate/bulk-pricing.webp",
+    image: "/images/corporate/what-we-make/evens-and-weddings.png",
     alt: "A stack of matching notebooks",
     text: "Thoughtful stationery, made for teams, clients and occasions worth remembering. From branded planners to notebooks for your next event, tell us a little about what you have in mind and we'll put together a quote.",
     cta: "Request a quote",
@@ -106,35 +107,34 @@ const fade =
   "transition-[opacity,transform] duration-700 ease-smooth motion-reduce:transition-none";
 
 export default function CategoryShowcase() {
-  const [active, setActive] = useState(0);
+  const categories = useStorefrontCategories();
+  const items = categories.filter(category => category.isFeatured).map(category => ({
+    id: category.id, name: category.label, href: category.href,
+    image: category.image || imageDefaults.find(item => item.href === category.href || item.name === category.label)?.image || "/images/categories/notebooks.webp",
+    alt: category.label, text: category.description, cta: `Shop ${category.label}`,
+  }));
+  const [selected, setActive] = useState(0);
+  const active = Math.min(selected, Math.max(0, items.length - 1));
   const [selectionTick, setSelectionTick] = useState(0);
   const choose = (index) => {
     setActive(index);
     setSelectionTick((value) => value + 1);
   };
 
+  if (!items.length) return null;
+
   return (
     <section
       id="corporate"
-      aria-labelledby="corporate-title"
-      className="w-full bg-tint px-4 py-[clamp(64px,8vw,120px)] font-glacial text-[#111] md:px-8"
+      aria-label="Shop by category"
+      className="w-full  px-4 py-[clamp(64px,8vw,120px)] font-glacial text-[#111] md:px-8"
     >
-      <h2
-        id="corporate-title"
-        className="mb-8 min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head md:mb-12"
-      >
-        <span className="block font-normal">
-          Everything we make,
-        </span>
-        <span className="block font-normal text-subtle lowercase italic">all in one place.</span>
-      </h2>
-
-      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-[clamp(96px,16vw,260px)]">
+      <div className="flex flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-0">
         {/* Photo with thumbnail strip sitting on the right edge, aligned to baseline */}
-        <div className="relative flex items-end gap-2 lg:block lg:pr-8">
+        <div className="relative flex w-full min-w-0 items-end gap-1 lg:pr-14">
           <div
             id="corporate-photo"
-            className="relative aspect-[4/5] min-w-0 flex-1 overflow-hidden bg-[#e9e4da] lg:aspect-[3/4] lg:w-[clamp(300px,30vw,420px)] lg:flex-none"
+            className="relative aspect-[.69] min-w-0 w-[82%] max-w-[420px] overflow-hidden bg-[#e9e4da] lg:w-[68%]"
           >
             {items.map((item, i) => (
               <Image
@@ -150,7 +150,7 @@ export default function CategoryShowcase() {
           </div>
 
           <div
-            className="flex shrink-0 flex-col gap-1.5 self-end lg:absolute lg:right-0 lg:bottom-0 lg:z-10 lg:translate-x-1/2"
+            className="flex w-[12%] max-w-11 shrink-0 flex-col gap-1 self-end"
             role="group"
             aria-label="Collection photos"
           >
@@ -162,10 +162,10 @@ export default function CategoryShowcase() {
                 aria-pressed={i === active}
                 aria-controls="corporate-photo corporate-detail"
                 aria-label={item.name}
-                className={`relative h-[52px] w-[40px] shrink-0 overflow-hidden outline outline-1 outline-offset-2 transition-[opacity,outline-color] duration-500 ease-smooth motion-reduce:transition-none lg:h-14 lg:w-11 ${
+                className={`relative aspect-[5/7] w-full shrink-0 overflow-hidden transition-opacity duration-500 ease-smooth motion-reduce:transition-none ${
                   i === active
-                    ? "opacity-100 outline-brand-teal-dark"
-                    : "opacity-45 outline-transparent hover:opacity-80"
+                    ? "opacity-100"
+                    : "opacity-35 hover:opacity-80"
                 }`}
               >
                 <Image
@@ -182,7 +182,7 @@ export default function CategoryShowcase() {
 
         {/* List and detail */}
         <div className="flex flex-col">
-          <ul className="flex flex-col font-montreal text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-normal md:leading-[1.16]">
+          <ul className="flex flex-col font-montreal text-[clamp(28px,3.2vw,40px)] leading-[1.1] font-normal">
             {items.map((item, i) => (
               <li key={item.id}>
                 <button
@@ -191,7 +191,7 @@ export default function CategoryShowcase() {
                   aria-pressed={i === active}
                   aria-controls="corporate-photo corporate-detail"
                   className={`inline-flex items-baseline text-left transition-colors duration-500 ease-smooth motion-reduce:transition-none ${
-                    i === active ? "text-head" : "text-[#b9b5bc] hover:text-[#716b76]"
+                    i === active ? "text-black" : "text-[#85837f] hover:text-[#46443f]"
                   }`}
                 >
                   <SelectionLabel active={i === active} replayKey={selectionTick}>{item.name}</SelectionLabel>
@@ -203,13 +203,13 @@ export default function CategoryShowcase() {
           <div
             id="corporate-detail"
             aria-live="polite"
-            className="mt-8 lg:mt-12"
+            className="mt-8 lg:mt-10"
           >
             {items.map((item, i) => (
             <div key={item.id} hidden={i !== active}>
             <div className="flex flex-col items-start gap-6">
             <p
-              className="max-w-[30rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-glacial text-[14px] leading-[22px] font-normal text-[#3a3834] md:text-[16px] md:leading-[24px] motion-reduce:animate-none"
+              className="max-w-[27rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-montreal text-[14px] leading-[1.35] font-normal text-[#111] md:text-[16px] motion-reduce:animate-none"
             >
               {item.text}
             </p>

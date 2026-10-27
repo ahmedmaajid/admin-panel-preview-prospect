@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { mainNav } from "@/lib/site";
+import { useStorefrontCategories } from "@/lib/use-storefront-categories";
 
 const rupees = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const COLLECTIONS = mainNav.map((n) => ({ label: n.label, href: n.href }));
 
 export default function SearchOverlay({ open, onClose }) {
+  const COLLECTIONS = useStorefrontCategories();
   const inputId = useId();
   const inputRef = useRef(null);
   const [query, setQuery] = useState("");

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { mainNav, site } from "@/lib/site";
+import { site } from "@/lib/site";
+import { useStorefrontCategories } from "@/lib/use-storefront-categories";
 
 const label = "mb-5 text-[12px] font-medium uppercase tracking-[0.04em] text-neutral-400";
 const link = "inline-block py-2 text-[14px] leading-relaxed text-white underline decoration-white/50 underline-offset-4 transition-colors hover:text-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
@@ -14,6 +15,7 @@ function LinkGroup({ title, links }) {
 }
 
 export default function Footer() {
+  const mainNav = useStorefrontCategories();
   const pathname = usePathname();
   if (pathname.startsWith("/checkout")) return null;
   return (

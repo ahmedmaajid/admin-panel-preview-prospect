@@ -126,6 +126,7 @@ export function parseProductInput(body) {
     description: cleanText(body.description ?? "", "Description", { max: 10000 }),
     images,
     basePrice: cleanNumber(body.basePrice, "Base price"),
+    acceptingOrders: cleanBoolean(body.acceptingOrders ?? true, "Accepting orders"),
     quoteOnly: cleanBoolean(body.quoteOnly, "Quote only"),
     layouts,
     coverTypes: selectedCoverTypes,

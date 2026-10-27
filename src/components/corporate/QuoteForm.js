@@ -129,7 +129,7 @@ export default function QuoteForm() {
     <section
       ref={sectionRef}
       id="quote"
-      className="group scroll-mt-24 bg-[#0b0b0b] font-montreal tracking-normal text-white"
+      className="group scroll-mt-24 bg-[#3b3b3b] font-montreal tracking-normal text-white"
       aria-labelledby="quote-title"
     >
       <div className={`${wrap} py-16 lg:flex lg:min-h-[100svh] lg:items-center lg:py-10`}>

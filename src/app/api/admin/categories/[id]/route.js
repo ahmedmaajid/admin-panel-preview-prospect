@@ -20,7 +20,9 @@ export async function PATCH(request, context) {
     try { body = JSON.parse(await request.text()); } catch { return json({ message: "Invalid category details." }, 400); }
     const parsed = parseCategoryInput(body);
     if (parsed.error) return json({ message: parsed.error }, 400);
-    const category = await Category.findByIdAndUpdate(id, { $set: parsed.data }, { new: true, runValidators: true }).lean();
+    const previous = await Category.findById(id).lean();
+    if (await Category.exists({ _id: { $ne: id }, $or: [{ slug: parsed.data.slug }, { previousSlugs: parsed.data.slug }] })) return json({ message: "That URL is already reserved by another category." }, 409);
+    const category = await Category.findByIdAndUpdate(id, { $set: parsed.data, ...(previous && previous.slug !== parsed.data.slug ? { $addToSet: { previousSlugs: previous.slug } } : {}) }, { new: true, runValidators: true }).lean();
     if (!category) return json({ message: "Category not found." }, 404);
     await invalidateStorefrontProducts();
     return json({ category });

@@ -6,34 +6,33 @@ export default function GiftBanner() {
   return (
     <section
       aria-labelledby="gift-banner-title"
-      className="gift-banner relative h-[72svh] min-h-[560px] w-full overflow-clip lg:h-[clamp(500px,40vw,650px)] lg:min-h-0"
+      className="bg-white px-pad py-20 text-center text-ink sm:py-28"
     >
-      <div className="gift-banner-photo absolute inset-x-0 will-change-transform">
-        <Image
-          src="/images/home/gift-banner.jpg"
-          alt="A gift set arranged on a table"
-          fill
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-      </div>
-      <div className="pointer-events-none absolute inset-0 bg-black/15" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-b from-transparent via-black/50 to-black/85 lg:hidden" />
-      <div className="pointer-events-none absolute inset-0 hidden bg-linear-to-l from-black/80 via-black/40 via-40% to-transparent to-72% lg:block" />
-
-      <div className="absolute inset-0 flex items-end justify-start px-5 pb-14 sm:px-8 sm:pb-16 lg:items-center lg:justify-end lg:px-[clamp(48px,8vw,120px)] lg:pb-0">
-        <div className="w-full max-w-[390px] font-glacial font-normal text-white">
-          <p className="font-montreal text-[12px] leading-none font-normal uppercase tracking-normal">Gift sets</p>
-          <h2 id="gift-banner-title" className="mt-4 max-w-[12em] font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1.08] font-normal tracking-[-0.018em]">
-            <span className="block">Something for</span>
-            <span className="block lowercase italic">someone lovely.</span>
-          </h2>
-          <p className="mt-4 max-w-[360px] font-glacial text-[15px] leading-[23px] font-normal">
-            Thoughtful planners, notebooks and stationery, finished with considered details and beautifully wrapped. Made to feel personal, ready to give and lovely enough to keep.
+      <div className="mx-auto max-w-[490px]">
+        <h2
+          id="gift-banner-title"
+          className="mb-7 font-montreal text-[20px] font-medium leading-tight tracking-[-0.02em]"
+        >
+          Something for someone lovely.
+        </h2>
+        <div className="relative mx-auto aspect-square w-full max-w-[440px] overflow-hidden bg-neutral-100">
+          <Image
+            src="/images/gift/gift-set-editorial.png"
+            alt="A stationery gift set with a notebook, pen and note cards arranged in a box"
+            fill
+            sizes="(min-width: 480px) 440px, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="mx-auto max-w-[420px] pt-7">
+          <p className="mx-auto mt-4 max-w-[420px] font-glacial text-[15px] leading-relaxed sm:text-[16px]">
+            Thoughtful planners, notebooks and stationery, finished with
+            considered details and beautifully wrapped. Made to feel personal,
+            ready to give and lovely enough to keep.
           </p>
           <Link
             href={PRODUCT_CATEGORIES["gift-sets"].href}
-            className="mt-7 inline-flex h-7 items-center justify-center rounded-full border border-white px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors hover:bg-white hover:text-ink"
+            className="mt-7 inline-flex min-h-11 items-center font-montreal text-[16px] font-medium underline decoration-1 underline-offset-6 transition-colors focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-ink"
           >
             Shop gift sets
           </Link>

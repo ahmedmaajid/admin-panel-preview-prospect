@@ -35,7 +35,9 @@ export async function PUT(request, context) {
     if (!body.updatedAt || Number.isNaN(updatedAt.getTime())) return json({ message: "Reload the product before saving." }, 400);
     const data = parseProductInput(body);
     await validateProductReferences(data);
-    const product = await Product.findOneAndUpdate({ _id: id, updatedAt }, { $set: data }, { new: true, runValidators: true });
+    const previous = await Product.findById(id).lean();
+    if (await Product.exists({ _id: { $ne: id }, $or: [{ slug: data.slug }, { previousSlugs: data.slug }] })) return json({ message: "That URL is already reserved by another product." }, 409);
+    const product = await Product.findOneAndUpdate({ _id: id, updatedAt }, { $set: data, ...(previous && previous.slug !== data.slug ? { $addToSet: { previousSlugs: previous.slug } } : {}) }, { new: true, runValidators: true });
     if (!product) {
       if (!await Product.exists({ _id: id })) return json({ message: "Product not found." }, 404);
       return json({ message: "This product changed since you opened it. Return to the list and reopen it before saving." }, 409);

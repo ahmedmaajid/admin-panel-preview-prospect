@@ -16,6 +16,7 @@ export async function POST(request) {
     try { body = JSON.parse(await request.text()); } catch { return json({ message: "Invalid category details." }, 400); }
     const parsed = parseCategoryInput(body);
     if (parsed.error) return json({ message: parsed.error }, 400);
+    if (await Category.exists({ previousSlugs: parsed.data.slug })) return json({ message: "That URL is reserved by an existing record." }, 409);
     const category = await Category.create(parsed.data);
     await invalidateStorefrontProducts();
     return json({ category: category.toObject() }, 201);

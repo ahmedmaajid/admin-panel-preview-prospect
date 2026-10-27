@@ -19,19 +19,14 @@ export default function ShopMix() {
       aria-labelledby="shop-mix-title"
       className="w-full bg-bg px-[calc(var(--spacing-inset)+var(--spacing-fp))] py-[clamp(72px,9vw,120px)] text-[#111]"
     >
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between xl:gap-16">
         <h2
           id="shop-mix-title"
-          className="min-w-0 font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-head"
+          className="min-w-0 shrink-0 whitespace-nowrap font-serif italic text-[clamp(34px,3.8vw,48px)] leading-[1] font-normal tracking-[-0.018em] text-black"
         >
-          <span className="block font-normal md:whitespace-nowrap">
-            All sorts of
-          </span>
-          <span className="block font-normal text-subtle lowercase italic md:whitespace-nowrap">
-            lovely things.
-          </span>
+          All sorts of lovely things.
         </h2>
-        <p className="max-w-[32rem] shrink-0 font-glacial text-[14px] leading-[22px] font-normal text-ink md:text-[16px] md:leading-[24px]">
+        <p className="max-w-[32rem] font-glacial text-[14px] leading-[22px] font-normal text-ink md:text-[16px] md:leading-[24px]">
           Best sellers, new arrivals and a few quiet favourites, all made to
           order.
         </p>

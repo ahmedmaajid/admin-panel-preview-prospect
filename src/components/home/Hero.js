@@ -5,7 +5,8 @@ import { preload } from "react-dom";
 import OpenMenuButton from "@/components/layout/OpenMenuButton";
 import OpenBagButton from "@/components/cart/OpenBagButton";
 import OpenSearchButton from "@/components/layout/OpenSearchButton";
-import { mainNav, site } from "@/lib/site";
+import { site } from "@/lib/site";
+import CategoryLinks from "@/components/layout/CategoryLinks";
 import HeroVideo from "./HeroVideo";
 
 // Hero photo: "Black notebook on white textile" by Valeria Palesska (Pexels licence).
@@ -83,11 +84,7 @@ function DesktopHeroNav() {
           <div className="pointer-events-none invisible absolute inset-x-0 top-full -translate-y-1 bg-bg px-pad py-6 text-ink opacity-0 shadow-[0_18px_35px_rgb(0_0_0/0.08)] transition-[opacity,transform,visibility] duration-300 ease-out group-hover:pointer-events-auto group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
             <div className="grid grid-cols-[minmax(180px,0.55fr)_1fr_1fr] gap-3">
               <nav aria-label="Product categories" className="flex flex-col items-start gap-2 pr-8 text-[16px] leading-[22px]">
-                {mainNav.map((link) => (
-                  <Link key={link.href} href={link.href}>
-                    {link.label}
-                  </Link>
-                ))}
+                <CategoryLinks />
                 <Link href="/shop" className="mt-3 underline underline-offset-4">
                   Shop all
                 </Link>
@@ -189,7 +186,7 @@ export default function Hero() {
         </div>
 
         <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left">
-          <h1 className="max-w-none animate-rise font-serif italic text-[clamp(23px,7.2vw,34px)] leading-[0.98] font-normal tracking-[-0.025em] text-white [animation-delay:0.5s] md:max-w-[12em] md:text-[clamp(36px,4.2vw,54px)] md:tracking-[-0.02em]">
+          <h1 className="max-w-none animate-rise font-serif italic text-[clamp(21px,6.4vw,30px)] leading-[0.98] font-normal tracking-[-0.025em] text-white [animation-delay:0.5s] md:max-w-[12em] md:text-[clamp(32px,3.6vw,46px)] md:tracking-[-0.02em]">
             <span className="block whitespace-nowrap font-normal">2027 Year Planners,</span>
             <span className="block whitespace-nowrap text-[#ded8ce] lowercase italic">made for your kind of year.</span>
           </h1>

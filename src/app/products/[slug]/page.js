@@ -30,7 +30,9 @@ async function ProductContent({ params }) {
   if (!product) notFound();
   if (product.slug !== slug) permanentRedirect(productHref(product.slug));
 
-  const category = PRODUCT_CATEGORIES[product.category];
+  const category = product.categoryLabel
+    ? { label: product.categoryLabel, href: `/shop/${encodeURIComponent(product.category)}` }
+    : PRODUCT_CATEGORIES[product.category];
   const catalogue = (await getStorefrontProducts({ page: 1, limit: 20, sort: "bestsellers" })).products.filter((item) => !item.quoteOnly);
   const same = catalogue.filter((item) => item.slug !== product.slug && item.category === product.category);
   const rest = catalogue.filter((item) => item.slug !== product.slug && item.category !== product.category);
@@ -83,6 +85,7 @@ async function ProductContent({ params }) {
           preview: product.preview ?? null,
           sku: product.sku ?? product.slug,
           type: product.type,
+          acceptingOrders: product.acceptingOrders !== false,
           quoteOnly: product.quoteOnly ?? false,
           allowOwnDesign: product.allowOwnDesign ?? true,
           ownDesignPrice: product.ownDesignPrice || 0,

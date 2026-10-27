@@ -152,6 +152,7 @@ export default function ProductDetail({ product, children }) {
   const [binding, setBinding] = useState(
     bindings.includes("hardbound") ? "hardbound" : bindings[0],
   );
+  const [bindingStep, setBindingStep] = useState("binding");
   const spiralColours = product.spiralColours?.length ? product.spiralColours : SPIRAL_COLOURS.map((item) => item.value);
   const [spiralColour, setSpiralColour] = useState(spiralColours.includes("black") ? "black" : spiralColours[0]);
   const [innerPage, setInnerPage] = useState(pages[0]?.value ?? "");
@@ -315,12 +316,14 @@ export default function ProductDetail({ product, children }) {
   };
   // This product only. The saved bag is not changed.
   const addToCart = () => {
+    if (product.acceptingOrders === false) return;
     if (uploadingDesign) return;
     const item = lineItem();
     for (let i = 0; i < qty; i++) addToBag(item);
     openBag();
   };
   const openCustomisation = () => {
+    if (product.acceptingOrders === false) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("customise") !== "1") {
       url.searchParams.set("customise", "1");
@@ -329,6 +332,7 @@ export default function ProductDetail({ product, children }) {
     window.dispatchEvent(new Event("customise:open"));
   };
   const purchaseNow = () => {
+    if (product.acceptingOrders === false) return;
     if (uploadingDesign) return;
     prepareBuyNow({ ...lineItem(), qty });
     router.push("/checkout?buy=1");
@@ -470,13 +474,13 @@ export default function ProductDetail({ product, children }) {
               </p>
             )}
           </div>
-          <button type="button" onClick={openCustomisation} className="hidden h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 min-[480px]:inline-flex sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
+          <button type="button" disabled={product.acceptingOrders === false} onClick={openCustomisation} className="hidden h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 min-[480px]:inline-flex sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
           <button
             type="button"
-            onClick={purchaseNow}
+            disabled={product.acceptingOrders === false} onClick={purchaseNow}
             className="inline-flex h-10 shrink-0 items-center gap-2 bg-neutral-900 px-3 text-[13px] font-medium whitespace-nowrap text-white tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
           >
-            <span className="hidden sm:inline">{rs(price)} </span>Purchase now
+            {product.acceptingOrders === false ? "Temporarily unavailable" : <><span className="hidden sm:inline">{rs(price)} </span>Purchase now</>}
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
           </button>
         </div>
@@ -707,11 +711,12 @@ export default function ProductDetail({ product, children }) {
               <fieldset className="mt-6">
                 <legend className={choiceLabel}>
                   <span>Binding:</span>
-                  <span className="text-[13px] font-medium text-mid/70">
+                  {bindingStep === "binding" && <span className="text-[13px] font-medium text-mid/70">
                     {BIND_LABEL[binding] || binding}
-                  </span>
+                  </span>}
                 </legend>
-                <div className="grid grid-cols-2 gap-[6px]">
+                <div className="relative overflow-hidden">
+                <div className={`grid grid-cols-2 gap-[6px] transition-all duration-300 ease-out ${bindingStep === "spiral-colour" ? "pointer-events-none absolute inset-0 -translate-x-3 opacity-0" : "translate-x-0 opacity-100"}`} aria-hidden={bindingStep !== "binding"}>
                   {bindings.map((b) => (
                     <div key={b} className="bg-white">
                     <label className={optionCard(binding === b)}>
@@ -720,7 +725,7 @@ export default function ProductDetail({ product, children }) {
                         name="binding"
                         value={b}
                         checked={binding === b}
-                        onChange={() => setBinding(b)}
+                        onChange={() => { setBinding(b); setBindingStep(b === "spiral" && spiralColours.length > 0 ? "spiral-colour" : "binding"); }}
                         className="sr-only"
                       />
                       <span className="flex min-w-0 flex-col gap-3">
@@ -739,15 +744,9 @@ export default function ProductDetail({ product, children }) {
                     </div>
                   ))}
                 </div>
-              </fieldset>
-            )}
-
-            {binding === "spiral" && spiralColours.length > 0 && (
-              <fieldset className="mt-6">
-                <legend className={choiceLabel}>
-                  <span>Spiral colour:</span>
-                  <span className="text-[13px] font-medium text-mid/70 capitalize">{spiralColour}</span>
-                </legend>
+                <div className={`transition-all duration-300 ease-out ${bindingStep === "spiral-colour" ? "translate-x-0 opacity-100" : "pointer-events-none absolute inset-0 translate-x-3 opacity-0"}`} aria-hidden={bindingStep !== "spiral-colour"}>
+                  <button type="button" onClick={() => setBindingStep("binding")} className="mb-3 text-[13px] text-mid underline underline-offset-4 hover:text-[#111]">Go Back</button>
+                  <p className={`${choiceLabel} mb-3`}>Choose spiral colour <span className="text-[13px] font-medium text-mid/70 capitalize">{spiralColour}</span></p>
                 <div className="grid grid-cols-2 gap-3">
                   {spiralColours.map((value) => {
                     const label = SPIRAL_COLOURS.find((item) => item.value === value)?.label || value;
@@ -763,6 +762,8 @@ export default function ProductDetail({ product, children }) {
                       </label>
                     );
                   })}
+                </div>
+                </div>
                 </div>
               </fieldset>
             )}
@@ -866,11 +867,11 @@ export default function ProductDetail({ product, children }) {
             <div className="mt-5 grid gap-2.5">
               <button
                 type="button"
-                onClick={addToCart}
+                disabled={product.acceptingOrders === false} onClick={addToCart}
                 disabled={uploadingDesign}
                 className="flex min-h-12 w-full items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
               >
-                Add to cart
+                {product.acceptingOrders === false ? "Temporarily unavailable" : "Add to cart"}
               </button>
               <div className="grid gap-2">
                 <a
@@ -884,7 +885,7 @@ export default function ProductDetail({ product, children }) {
                 </a>
                 <button
                   type="button"
-                  onClick={openCustomisation}
+                  disabled={product.acceptingOrders === false} onClick={openCustomisation}
                   className={`${sideCta} px-2`}
                 >
                   <CustomiseMark />
