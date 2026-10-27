@@ -17,9 +17,9 @@ export default function CollectionCard({ product, listing = false, home = false,
 
   if (home) {
     return (
-      <article className="h-full min-w-0 bg-[#f2efe9] text-[#111]">
+      <article className="h-full min-w-0 bg-neutral-50 text-[#111]">
         <Link href={href} className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <div className="relative aspect-square overflow-hidden bg-[#e9e5df]">
+          <div className="relative aspect-[3/4] overflow-hidden bg-neutral-50">
             <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className="object-cover transition-transform duration-500 ease-out hover:scale-[1.025] motion-reduce:transition-none" />
           </div>
           <div className="min-h-[92px] px-5 py-4 font-montreal sm:min-h-[104px] sm:px-6 sm:py-5">

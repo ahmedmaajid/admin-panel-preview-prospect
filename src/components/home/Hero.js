@@ -1,5 +1,4 @@
 import Link from "next/link";
-import ScrollCue from "@/components/home/ScrollCue";
 import Image, { getImageProps } from "next/image";
 import { preload } from "react-dom";
 import OpenMenuButton from "@/components/layout/OpenMenuButton";
@@ -223,7 +222,6 @@ export default function Hero() {
         </div>
       </div>
 
-      <ScrollCue />
     </section>
   );
 }

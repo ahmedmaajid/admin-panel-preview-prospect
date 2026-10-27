@@ -51,16 +51,28 @@
 //   );
 // }
 
-// Trial design: a high-contrast editorial strip with restrained motion.
-const words = ["MADE FOR YOUR KIND OF YEAR", "PLANNERS, NOTEBOOKS & MORE"];
+import Image from "next/image";
+
+const items = [
+  { label: "MADE FOR YOUR KIND OF YEAR", cover: "hold" },
+  { label: "PLANNERS, NOTEBOOKS & MORE", cover: "verdure" },
+];
 
 function Group({ copy = false }) {
   return (
     <div aria-hidden={copy || undefined} className="flex shrink-0 items-center gap-7 pr-7 sm:gap-10 sm:pr-10">
-      {words.map((word) => (
-        <span key={word} className="flex shrink-0 items-center gap-7 sm:gap-10">
-          <span className="whitespace-nowrap font-montreal text-[clamp(26px,4.2vw,54px)] leading-none font-semibold tracking-[-0.055em] text-white uppercase">{word}</span>
-          <span aria-hidden="true" className="font-montreal text-[clamp(30px,4.5vw,58px)] leading-none font-semibold text-white">✱</span>
+      {items.map((item, index) => (
+        <span key={item.label} className="flex shrink-0 items-center gap-7 py-2 sm:gap-10">
+          <span className="whitespace-nowrap font-montreal text-[clamp(26px,4.2vw,54px)] leading-none font-semibold tracking-[-0.055em] text-black uppercase">{item.label}</span>
+          <Image
+            src={`/images/covers/${item.cover}-thumb.webp`}
+            width={161}
+            height={240}
+            sizes="(min-width: 1024px) 60px, (min-width: 640px) 48px, 36px"
+            alt=""
+            aria-hidden="true"
+            className={`h-[54px] w-auto shrink-0 object-contain sm:h-[72px] lg:h-[90px] ${index % 2 ? "rotate-3" : "-rotate-3"}`}
+          />
         </span>
       ))}
     </div>
@@ -69,7 +81,7 @@ function Group({ copy = false }) {
 
 export default function Marquee() {
   return (
-    <section aria-label="Colour Press collections" className="overflow-hidden bg-black py-3 sm:py-4">
+    <section aria-label="Colour Press collections" className="overflow-hidden  py-3 sm:py-4">
       <div className="flex w-max animate-marquee items-center [animation-duration:28s] hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none motion-reduce:justify-center">
         <Group />
         <div className="motion-reduce:hidden"><Group copy /></div>
