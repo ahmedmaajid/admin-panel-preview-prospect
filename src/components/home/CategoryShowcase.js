@@ -209,7 +209,7 @@ export default function CategoryShowcase() {
             <div key={item.id} hidden={i !== active}>
             <div className="flex flex-col items-start gap-6">
             <p
-              className="max-w-[27rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-montreal text-[14px] leading-[1.35] font-normal text-[#111] md:text-[16px] motion-reduce:animate-none"
+              className="max-w-[27rem] animate-[corp-in_0.55s_var(--ease-smooth)] font-glacial text-[14px] leading-[1.3] font-normal tracking-[-0.015em] text-black md:text-[16px] motion-reduce:animate-none"
             >
               {item.text}
             </p>

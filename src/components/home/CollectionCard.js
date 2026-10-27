@@ -22,8 +22,8 @@ export default function CollectionCard({ product, listing = false, home = false,
           <div className="relative aspect-[3/4] overflow-hidden bg-neutral-50">
             <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className="object-cover transition-transform duration-500 ease-out hover:scale-[1.025] motion-reduce:transition-none" />
           </div>
-          <div className="min-h-[92px] px-5 py-4 font-montreal sm:min-h-[104px] sm:px-6 sm:py-5">
-            <h3 className="line-clamp-1 text-[17px] leading-[1.2] font-normal sm:text-[19px]">{name}</h3>
+          <div className="min-h-[92px] px-3 py-4 font-montreal sm:min-h-[104px] sm:px-4 sm:py-5">
+            <h3 className="line-clamp-1 text-[15px] leading-[1.2] font-normal sm:text-[19px]">{name}</h3>
             <div className="mt-1 flex items-end justify-between gap-3">
               <p className="line-clamp-2 min-w-0 text-[11px] leading-[1.4] text-[#898782] uppercase sm:text-[12px]">{shortDescription}</p>
               <span className="shrink-0 text-[13px] leading-none text-[#898782] sm:text-[14px]">{product.quoteOnly ? "Quote" : `Rs ${from}`}</span>
