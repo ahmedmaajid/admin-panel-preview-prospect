@@ -26,6 +26,8 @@ const OrderItemSchema = new Schema(
     personalisation: {
       text: String,        // "SHASHI"
       font: String,
+      fontId: String,
+      fontUrl: String,
       placement: String,
       foil: String,
       price: Number,

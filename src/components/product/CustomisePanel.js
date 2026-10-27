@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { addToBag, openBag } from "@/components/cart/bag";
 import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
+import { BUILTIN_FONTS } from "@/config/fonts";
+import { usePersonalisationFonts } from "@/lib/use-personalisation-fonts";
 import { SOLID_COVER_ID } from "@/config/solid-covers";
 
 import CustomPreview from "@/components/product/CustomPreview";
@@ -23,11 +25,6 @@ const FOILS = [
   { id: "silver", name: "Silver", hex: "#b9b9b9", stops: ["#9A9FA4", "#F6F7F8"] },
   { id: "rose", name: "Rose", hex: "#c48b86", stops: ["#B06E5E", "#F6D8CC"] },
   { id: "none", name: "None", hex: "#2a2a2a", stops: ["#2a2a2a", "#2a2a2a"] },
-];
-const FONTS = [
-  { id: "montreal", name: "Montreal", css: "var(--font-montreal), sans-serif" },
-  { id: "clean", name: "Clean", css: "var(--font-sans), sans-serif" },
-  { id: "plain", name: "Plain", css: "Arial, Helvetica, sans-serif" },
 ];
 const PLACES = [
   { id: "top", name: "Top", align: "items-start justify-center pt-3" },
@@ -49,6 +46,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
   const [open, setOpen] = useState(editing);
+  const { fonts, ready: fontReady, error: fontError, loaded: fontsLoaded } = usePersonalisationFonts(open);
   const [savedFile, setSavedFile] = useState(saved.file || "");
   const [savedFileUrl, setSavedFileUrl] = useState(saved.ownDesignUrl || "");
   const ownFile = editing ? savedFile : selection.file || "";
@@ -72,7 +70,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const name = applyCase(typedName);
   const initials = applyCase(typedInitials);
   const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
-  const [fontId, setFontId] = useState(FONTS.find((item) => item.name === saved.font)?.id || FONTS[0].id);
+  const [selectedFontId, setFontId] = useState(saved.fontId || BUILTIN_FONTS.find((item) => item.name === saved.font)?.id || "");
+  const fontId = selectedFontId || fonts[0]?.id || "";
   const [foilId, setFoilId] = useState(FOILS.find((item) => item.name === saved.foil)?.id || FOILS[0].id);
   const [picked, setPicked] = useState(() => addons.filter((item) => saved.addons?.includes(item.name)).map((item) => item.id));
   const [cardNote, setCardNote] = useState(saved.note || "");
@@ -106,7 +105,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const colour = colours.find((item) => item.id === colourId) || colours[0];
   const binding = bindings.find((item) => item.id === bindingId) ?? bindings[0];
   const page = pages.find((item) => (item.id ?? item.value) === pageId);
-  const font = FONTS.find((item) => item.id === fontId) ?? FONTS[0];
+  const font = fonts.find((item) => item.id === fontId) ?? BUILTIN_FONTS[0];
+  const fontValid = fontsLoaded && fonts.some(item => item.id === fontId) && fontReady[fontId] === "ready";
   const foil = FOILS.find((item) => item.id === foilId) ?? FOILS[0];
   const spot = PLACES.find((item) => item.id === place) ?? PLACES[0];
   const showColour = Boolean(selection.coverMode === "solid" || cover?.allowsColour && colours.length && !ownFile);
@@ -252,7 +252,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const mark = (value) => (value || "").trim();
 
   const add = () => {
-    if (uploadingFile || (ownFile && !ownFileUrl)) return;
+    if (uploadingFile || (ownFile && !ownFileUrl) || ((name.trim() || initials.trim()) && !fontValid)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
       ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name,
@@ -311,6 +311,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         initials: initials.trim(),
         place: spot.name,
         font: font.name,
+        fontId: font.id,
+        fontUrl: font.fileUrl || "",
         foil: foilOn ? foil.name : "None",
         addons: chosenAddons.map((item) => item.name),
         note: cardNote,
@@ -387,7 +389,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
             designImage={selection.coverMode === "solid" ? "" : cover?.image || product.preview?.coverImage || ""}
             preview={selection.coverMode === "solid" ? { ...product.preview, coverImage: "" } : product.preview || {}}
-            name={[name.trim(), initials.trim()].filter(Boolean).join(" ")}
+            name={fontValid ? [name.trim(), initials.trim()].filter(Boolean).join(" ") : ""}
             foil={foil.id}
             fontFamily={font.css}
             place={spot.id}
@@ -548,13 +550,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 </fieldset>
                 <p className="text-[14px] font-medium">Font</p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  {FONTS.map((item) => (
-                    <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} className={`flex min-h-[74px] flex-col items-start justify-center gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors ${fontId === item.id ? "border-neutral-800 ring-1 ring-neutral-800" : "border-neutral-200 hover:bg-neutral-50"}`}>
-                      <span aria-hidden="true" className="text-[20px] leading-none" style={{ fontFamily: item.css }}>Aa</span><span className="font-montreal text-[12px] text-neutral-900">{item.name}</span>
+                  {fonts.map((item) => (
+                    <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} disabled={fontReady[item.id] !== "ready"} className={`flex min-h-[74px] flex-col items-start justify-center gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors disabled:opacity-40 ${fontId === item.id ? "border-neutral-800 ring-1 ring-neutral-800" : "border-neutral-200 hover:bg-neutral-50"}`}>
+                      <span aria-hidden="true" className="text-[20px] leading-none" style={{ fontFamily: item.css }}>{fontReady[item.id] === "error" ? "!" : "Aa"}</span><span className="font-montreal text-[12px] text-neutral-900">{item.name}</span>
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-[12px] leading-relaxed text-neutral-500" aria-live="polite">{fontId === FONTS[0].id ? "A considered, modern style for a personal finishing touch." : fontId === FONTS[1].id ? "Clean lettering with a simple, understated finish." : "Typewriter style. Looks sharp when pressed into the cover."}</p>
+                <p className="mt-3 text-[12px] leading-relaxed text-neutral-500" aria-live="polite">{fontError || (!fontsLoaded ? "Loading fonts…" : !fonts.length ? "No personalisation fonts are currently available." : !fontValid ? "Choose an available font. If a font failed to load, close and reopen the drawer to retry." : `Your text is previewed in ${font.name}.`)}</p>
                 </section>
                 </>}
                 {currentStep.id === "finish" && <>
@@ -630,7 +632,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </button>
             <p className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || Boolean((name.trim() || initials.trim()) && !fontValid)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
                 {editing ? "Save changes" : "Add to cart"}
               </button>
             ) : (

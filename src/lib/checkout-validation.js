@@ -44,9 +44,10 @@ export function validateOrderInput(body) {
     text(item.productSlug, 120, true);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.productSlug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) throw new CheckoutError("Invalid product or quantity.");
     object(item.selection, ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]);
-    object(item.personalisation, ["name", "initials", "font", "placement", "foil"]);
+    object(item.personalisation, ["name", "initials", "font", "fontId", "placement", "foil"]);
     for (const key of ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]) text(item.selection[key]);
     for (const key of ["name", "initials", "font", "placement", "foil"]) text(item.personalisation[key]);
+    if (item.personalisation.fontId !== undefined) text(item.personalisation.fontId, 100);
     list(item.addOnSlugs);
     text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500);
   }

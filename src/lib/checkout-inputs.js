@@ -112,7 +112,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
       pages: text(config.pageId || config.pages),
     };
     const personalisation = {
-      name: text(config.name), initials: text(config.initials), font: text(config.font),
+      name: text(config.name), initials: text(config.initials), font: text(config.font), fontId: text(config.fontId),
       placement: text(config.place), foil: text(config.foil),
     };
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type } from "lucide-react";
 
 const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
+  { label: "Fonts", value: "Fonts", icon: Type },
 ];
 const products = ["Product List", "Category", "Cover Designs", "Add Product", "Add-ons"];
 const row = "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 motion-reduce:transition-none";
@@ -14,6 +15,20 @@ const row = "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm 
 export default function AdminSidebar({ active, onSelect }) {
   const [productsOpen, setProductsOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  async function logout() {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Logout failed");
+      window.location.replace("/admin/login");
+    } catch {
+      setLogoutError("Unable to log out. Please try again.");
+      setLoggingOut(false);
+    }
+  }
   const productActive = active === "Products" || active === "Edit Product" || products.includes(active);
 
   function select(value) {
@@ -60,7 +75,11 @@ export default function AdminSidebar({ active, onSelect }) {
             </ul>}
           </div>
         </div>
-        <div className="pt-6 md:mt-auto">{item({ label: "Settings", value: "Settings", icon: Settings })}</div>
+        <div className="space-y-2 pt-6 md:mt-auto">
+          <button type="button" onClick={logout} disabled={loggingOut} className={`${row} bg-red-600 font-medium text-white hover:bg-red-700 focus-visible:outline-red-600 disabled:cursor-wait disabled:opacity-60`}><LogOut size={16} strokeWidth={1.5} aria-hidden="true" />{loggingOut ? "Logging out…" : "Log out"}</button>
+          {logoutError && <p role="alert" className="text-xs text-red-700">{logoutError}</p>}
+          {item({ label: "Settings", value: "Settings", icon: Settings })}
+        </div>
       </nav>
     </aside>
   );

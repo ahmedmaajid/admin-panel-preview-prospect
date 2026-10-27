@@ -1,3 +1,5 @@
+import { getPersonalisationFonts } from "@/lib/font-catalogue";
+import { resolvePersonalisationFont } from "@/config/fonts";
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
 import "@/models/Category";
@@ -42,6 +44,7 @@ export async function priceCheckout(body, owner) {
   const orderAllowed = new Map((await AddOn.find({
     slug: { $in: body.orderAddOnSlugs }, isActive: true, showAtCheckout: true,
   }).lean()).map((addon) => [addon.slug, addon]));
+  const fonts = body.items.some(item => item.personalisation.name || item.personalisation.initials) ? await getPersonalisationFonts() : [];
   const items = body.items.map((item) => {
     const product = bySlug.get(item.productSlug);
     if (!product || product.acceptingOrders === false || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
@@ -64,10 +67,11 @@ export async function priceCheckout(body, owner) {
     const chosen = new Set(item.addOnSlugs);
     const p = item.personalisation;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
+    const selectedFont = resolvePersonalisationFont(fonts, p);
     const foil = p.foil && p.foil !== "None" ? p.foil : "";
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalText.length > (custom.maxNameLength || 20)) fail("This personalisation is not available for the product.");
-      if (!["Montreal", "Clean", "Plain"].includes(p.font) || !["Top", "Bottom", "Right"].includes(p.placement)) fail("Choose a valid font and placement.");
+      if (!selectedFont || !["Top", "Bottom", "Right"].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right" }[p.placement];
       if (custom.placements?.length && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
       if (foil && !["Gold", "Silver", "Rose", "Rose gold"].includes(foil)) fail("Choose an available foil colour.");
@@ -108,7 +112,7 @@ export async function priceCheckout(body, owner) {
       layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
       binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: item.note, personalisation: { text: personalText, font: personalText ? p.font : "", placement: personalText ? p.placement : "", foil, price: personalPrice / 100 },
+      note: item.note, personalisation: { text: personalText, font: personalText ? selectedFont.name : "", fontId: personalText ? selectedFont.id : "", fontUrl: personalText ? selectedFont.fileUrl : "", placement: personalText ? p.placement : "", foil, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });
