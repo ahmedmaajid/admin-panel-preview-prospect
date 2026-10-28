@@ -14,6 +14,10 @@ import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME, SPIRAL_COLOURS } from
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 
+const isCloudinaryCover = (src) => src?.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/");
+const coverThumbnailLoader = ({ src, width, quality }) =>
+  src.replace("/image/upload/", `/image/upload/f_auto,q_${quality || "auto"},w_${width},c_limit/`);
+
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -162,6 +166,9 @@ export default function ProductDetail({ product, children }) {
   const [qty, setQty] = useState(1);
   const [shown, setShown] = useState(0);
   const [visibleCoverCount, setVisibleCoverCount] = useState(8);
+  const [collectionFilter, setCollectionFilter] = useState("");
+  const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
+  const coverCollections = [...new Map(coverDesigns.filter(c => c.collectionId && c.collectionName).map(c => [c.collectionId, c.collectionName])).entries()];
   const [designJourney, setDesignJourney] = useState(false);
   const [coverMode, setCoverMode] = useState("collection");
   const [solidColour, setSolidColour] = useState(SOLID_COVERS[0].name);
@@ -567,7 +574,7 @@ export default function ProductDetail({ product, children }) {
             )}
 
             <div className={`grid ${product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="tablist" aria-label="Cover choice">
-              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload your own design"]].filter(([mode]) => mode !== "upload" || product.allowOwnDesign !== false).map(([mode, label]) => (
+              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload Design"]].filter(([mode]) => mode !== "upload" || product.allowOwnDesign !== false).map(([mode, label]) => (
                 <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-white text-neutral-950" : "text-neutral-600 hover:bg-white/60"}`}>{label}</button>
               ))}
             </div>
@@ -612,12 +619,15 @@ export default function ProductDetail({ product, children }) {
                     {chosenCover?.name}
                   </span>
                 </legend>
+                {coverCollections.length > 0 && <div className="mb-4 flex flex-wrap gap-1 rounded-sm bg-neutral-50 p-1" role="group" aria-label="Cover collections">
+                  {[["", "All"], ...coverCollections].map(([id, name]) => <button key={id} type="button" aria-pressed={collectionFilter === id} onClick={() => { setCollectionFilter(id); setVisibleCoverCount(8); }} className={`min-h-9 rounded-sm px-3 py-1.5 font-montreal text-[13px] transition-colors ${collectionFilter === id ? "bg-white font-medium text-black" : "text-neutral-600 hover:text-black"}`}>{name}</button>)}
+                </div>}
                 <div
                   className="grid grid-cols-4 gap-2"
                   role="radiogroup"
                   aria-label="Cover design"
                 >
-                  {coverDesigns.slice(0, visibleCoverCount).map((c) => {
+                  {filteredCovers.slice(0, visibleCoverCount).map((c) => {
                     const on = chosenCover?.id === c.id;
                     return (
                       <label
@@ -640,6 +650,7 @@ export default function ProductDetail({ product, children }) {
                         <span className="relative block aspect-square w-full">
                           <Image
                             src={c.image}
+                            loader={isCloudinaryCover(c.image) ? coverThumbnailLoader : undefined}
                             alt=""
                             fill
                             sizes="120px"
@@ -653,7 +664,7 @@ export default function ProductDetail({ product, children }) {
                     );
                   })}
                 </div>
-                {coverDesigns.length > visibleCoverCount && (
+                {filteredCovers.length > visibleCoverCount && (
                   <button type="button" onClick={() => setVisibleCoverCount((count) => count + 8)} className="mx-auto mt-4 flex min-h-10 items-center gap-2 px-4 text-[13px] text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
                     Load more <span aria-hidden="true">+</span>
                   </button>
@@ -867,8 +878,7 @@ export default function ProductDetail({ product, children }) {
             <div className="mt-5 grid gap-2.5">
               <button
                 type="button"
-                disabled={product.acceptingOrders === false} onClick={addToCart}
-                disabled={uploadingDesign}
+                disabled={product.acceptingOrders === false || uploadingDesign} onClick={addToCart}
                 className="flex min-h-12 w-full items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
               >
                 {product.acceptingOrders === false ? "Temporarily unavailable" : "Add to cart"}

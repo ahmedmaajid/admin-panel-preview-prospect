@@ -93,9 +93,9 @@ export const metadata = {
     images: [
       {
         url: site.ogImage,
-        width: 1200,
-        height: 630,
-        alt: "Colour Press: a notebook resting on a linen throw",
+        width: 500,
+        height: 500,
+        alt: "Colour Press Stationery logo",
       },
     ],
   },

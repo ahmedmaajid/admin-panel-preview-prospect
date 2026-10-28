@@ -3,6 +3,7 @@ import connectDB from "@/lib/mongodb";
 // Register every referenced model in each serverless runtime before populate().
 import "@/models/AddOn";
 import "@/models/Category";
+import "@/models/CoverCollection";
 import CoverDesign from "@/models/CoverDesign";
 import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
@@ -32,6 +33,8 @@ function serializeProduct(product) {
   const covers = (product.customisation?.coverDesigns || []).map((cover) => ({
     id: String(cover._id),
     name: cover.name,
+    collectionId: cover.collection ? String(cover.collection._id || cover.collection) : "",
+    collectionName: cover.collection?.name || "",
     note: cover.description || "Printed cover design",
     image: cover.image?.url || cover.thumbnail || "",
     allowsColour: Boolean(cover.allowsColour),
@@ -137,7 +140,7 @@ export async function getProductDetailBySlug(slug) {
     .populate("addOns", "name slug price image description")
     .lean();
   if (product?.category) {
-    product.customisation.coverDesigns = await CoverDesign.find({ isActive: true }).sort({ order: 1, name: 1 }).lean();
+    product.customisation.coverDesigns = await CoverDesign.find({ isActive: true }).sort({ order: 1, name: 1 }).populate("collection", "name").lean();
     return serializeProduct(product);
   }
 

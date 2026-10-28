@@ -3,6 +3,7 @@
 const CoverDesignSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
+    collection: { type: mongoose.Schema.Types.ObjectId, ref: "CoverCollection", default: null },
     code: { type: String, unique: true, sparse: true, uppercase: true, trim: true, maxlength: 30 },
     description: { type: String, default: "", trim: true, maxlength: 300 },
     image: {
@@ -27,4 +28,7 @@ const CoverDesignSchema = new mongoose.Schema(
 
 CoverDesignSchema.index({ order: 1, name: 1 });
 
+if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("collection")) {
+  mongoose.models.CoverDesign.schema.add({ collection: { type: mongoose.Schema.Types.ObjectId, ref: "CoverCollection", default: null } });
+}
 export default mongoose.models.CoverDesign || mongoose.model("CoverDesign", CoverDesignSchema);

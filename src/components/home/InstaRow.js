@@ -3,12 +3,12 @@ import Image from "next/image";
 const PROFILE = "https://www.instagram.com/colourpress_stationery/";
 
 const posts = [
-  { src: "/images/categories/notebooks.webp", alt: "An open notebook on a desk", href: PROFILE },
-  { src: "/images/categories/gift-sets.webp", alt: "A wrapped gift set", href: PROFILE },
-  { src: "/images/home/hero.webp", alt: "A notebook on linen in morning light", href: PROFILE },
-  { src: "/images/categories/personalised.webp", alt: "A personalised cover", href: PROFILE },
-  { src: "/images/corporate/gift-packaging.webp", alt: "Gift packaging arranged together", href: PROFILE },
-  { src: "/images/covers/aurea-thumb.webp", alt: "The Aurea cover", href: PROFILE },
+  { src: "/images/products/hd/spiral-planners-trio-navy-ivory-maroon.webp", alt: "Navy, ivory and maroon spiral planners", href: PROFILE },
+  { src: "/images/products/hd/hardcover-planner-mustard-pattern-styled.webp", alt: "A patterned mustard planner styled for everyday use", href: PROFILE },
+  { src: "/images/products/hd/spiral-planner-navy-cream-linen.webp", alt: "A navy spiral planner on cream linen", href: PROFILE },
+  { src: "/images/products/hd/hardbound-planner-green-gold-foil.webp", alt: "A green hardbound planner with gold foil lettering", href: PROFILE },
+  { src: "/images/products/hd/spiral-planners-ivory-maroon-foil-name.webp", alt: "Ivory and maroon planners with personalised foil names", href: PROFILE },
+  { src: "/images/products/hd/hardbound-planner-green-flatlay.webp", alt: "A green hardbound planner arranged flat", href: PROFILE },
 ];
 
 export default function InstaRow() {

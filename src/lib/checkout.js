@@ -63,7 +63,7 @@ export function personalLine(item) {
   const bits = [
     config.name ? `Name ${String(config.name).trim().toUpperCase()}` : "",
     config.initials ? `Initials ${config.initials}` : "",
-    config.fontId || config.font || "",
+    config.font || "",
     config.foil && String(config.foil).toLowerCase() !== "none" ? `${config.foil} foil` : "",
     config.place || "",
     config.file ? config.file : "",

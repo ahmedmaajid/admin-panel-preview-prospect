@@ -1,4 +1,4 @@
-import Image from "next/image";
+import GiftVideo from "./GiftVideo";
 import Link from "next/link";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
 
@@ -16,13 +16,7 @@ export default function GiftBanner() {
           Something for someone lovely.
         </h2>
         <div className="relative mx-auto aspect-square w-full max-w-[440px] overflow-hidden bg-neutral-100">
-          <Image
-            src="/images/gift/gift-set-editorial.png"
-            alt="A stationery gift set with a notebook, pen and note cards arranged in a box"
-            fill
-            sizes="(min-width: 480px) 440px, 100vw"
-            className="object-cover"
-          />
+          <GiftVideo />
         </div>
         <div className="mx-auto max-w-[420px] pt-7">
           <p className="mx-auto mt-4 max-w-[420px] font-glacial text-[15px] leading-relaxed sm:text-[16px]">

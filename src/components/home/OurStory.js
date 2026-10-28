@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { editorialMedia, videoPoster, videoDelivery } from "@/config/editorial-media";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 
 // "Our Story" home section, modelled on lujoliving.com.
@@ -43,17 +44,16 @@ const slides = [
     accent: "ready for the year.",
     text: "We are fussy about paper so you do not have to be. Smooth, heavyweight stocks that welcome a fountain pen, lay flat bindings that behave themselves and covers built to survive a full year in a work bag. Ready for your 2027 plans, and the ones you have not made yet.",
     cta: { href: "/shop", label: "Shop the range" },
-    image: "/images/corporate/teams-offices.webp",
-    alt: "Open notebook on a desk in soft window light",
+    image: editorialMedia.planner,
+    video: editorialMedia.collection,
+    alt: "Colour Press floral and illustrated books arranged flat",
   },
 ];
 
 const LG = "(min-width: 62.5rem)";
 const fade = "transition-opacity duration-500 ease-smooth motion-reduce:transition-none";
 // Cloudinary: insert transformations right after /video/upload/
-const CLD = "/video/upload/";
-const cld = (url, tr) => url.replace(CLD, `${CLD}${tr}/`);
-const posterOf = (url) => cld(url, "so_0,f_auto,q_auto,w_900").replace(/\.mp4$/, ".jpg");
+const posterOf = videoPoster;
 
 // Image, or a lazy video that only plays while it is the active slide AND on screen
 function Media({ s, sizes, active, reduced, sound, setSound }) {
@@ -91,10 +91,10 @@ function Media({ s, sizes, active, reduced, sound, setSound }) {
         poster={posterOf(s.video)}
         controls={reduced}
         aria-label={s.alt}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-top lg:object-center"
       >
-        <source media="(max-width: 999px)" src={cld(s.video, "f_auto,q_auto,vc_auto,w_600,c_limit")} />
-        <source src={cld(s.video, "f_auto,q_auto,vc_auto,w_900,c_limit")} />
+        <source media="(max-width: 999px)" src={videoDelivery(s.video, 1080, "auto:best")} />
+        <source src={videoDelivery(s.video, 1440, "auto:best")} />
       </video>
       {!reduced && (
         <button

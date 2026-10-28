@@ -106,6 +106,13 @@ const imageDefaults = [
 const fade =
   "transition-[opacity,transform] duration-700 ease-smooth motion-reduce:transition-none";
 
+// This original photo has the binding on the right; turn it upright wherever
+// it appears in the showcase, without rotating future admin-uploaded images.
+const imageOrientation = (src) =>
+  src === "/images/products/hd/spiral-planner-ivory-monogram.webp"
+    ? "rotate-180 object-left"
+    : "";
+
 export default function CategoryShowcase() {
   const categories = useStorefrontCategories();
   const items = categories.filter(category => category.isFeatured).map(category => ({
@@ -144,7 +151,7 @@ export default function CategoryShowcase() {
                 aria-hidden={i === active ? undefined : true}
                 fill
                 sizes="(min-width: 1024px) 420px, 100vw"
-                className={`object-cover ${fade} ${i === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
+                className={`object-cover ${imageOrientation(item.image)} ${fade} ${i === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
               />
             ))}
           </div>
@@ -173,7 +180,7 @@ export default function CategoryShowcase() {
                   alt=""
                   fill
                   sizes="46px"
-                  className="object-cover"
+                  className={`object-cover ${imageOrientation(item.image)}`}
                 />
               </button>
             ))}

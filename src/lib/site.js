@@ -4,7 +4,7 @@
 export const site = {
   name: "Colour Press Stationery",
   shortName: "Colour Press",
-  // Placeholder until the real domain is live
+  // Production domain used by metadata, canonical URLs and sitemaps
   url: "https://colourpress.lk",
   title:
     "Colour Press Stationery | 2027 Year Planners, made around your year",
@@ -13,7 +13,7 @@ export const site = {
   shareDescription:
     "2027 Year Planners, made around your year. Choose your layout, cover and name.",
   locale: "en_LK",
-  ogImage: "/og.jpg",
+  ogImage: "/images/logo/logo-colour.png",
   logo: "/images/logo/logo-dark.png",
   keywords: [
     "personalised planners Sri Lanka",

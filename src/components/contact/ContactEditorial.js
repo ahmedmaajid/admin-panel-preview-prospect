@@ -1,4 +1,5 @@
 "use client";
+import { editorialMedia } from "@/config/editorial-media";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -23,8 +24,8 @@ export default function ContactEditorial() {
 
           <div className={styles.photo}>
             <Image
-              src="/images/home/hero-mobile.webp"
-              alt="Colour Press notebook resting on a soft woven fabric"
+              src={editorialMedia.planner}
+              alt="A floral 2027 Colour Press planner with a pen on a wooden table"
               fill
               priority
               sizes="(max-width: 800px) 100vw, 43vw"

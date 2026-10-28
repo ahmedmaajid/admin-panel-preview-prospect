@@ -53,7 +53,7 @@
 
 //   // Scroll states
 //   useEffect(() => {
-//     const hero = document.querySelector("[data-hero]");
+//     const hero = document.querySelector("[data-hero], [data-legal-hero]");
 //     let ticking = false;
 
 //     const update = () => {
@@ -330,6 +330,7 @@ import {
 } from "@/components/cart/bag";
 import { howToOrder, site } from "@/lib/site";
 import { useStorefrontCategories } from "@/lib/use-storefront-categories";
+import { editorialMedia } from "@/config/editorial-media";
 
 // Fixed top bar. It stays hidden over the home hero, which has its own links,
 // then remains on screen for the rest of the page.
@@ -375,7 +376,7 @@ export default function Navbar() {
 
   // Scroll states
   useEffect(() => {
-    const hero = document.querySelector("[data-hero]");
+    const hero = document.querySelector("[data-hero], [data-legal-hero]");
     let ticking = false;
 
     const update = () => {
@@ -448,11 +449,15 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [shopOpen]);
 
+  const legalPage = pathname === "/privacy" || pathname === "/terms";
+  const lightNav = (pathname === "/corporate" && overHero) || (legalPage && overHero && !menuOpen && !shopOpen);
+
   // Pick the header look for the current state
   let state = "";
   if (searchOpen) state = "pointer-events-none invisible opacity-0";
   else if (menuOpen) state = "bg-transparent";
-  else if (pathname === "/privacy" || pathname === "/terms" || pathname === "/faq") state = "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
+  else if (legalPage) state = overHero && !shopOpen ? "bg-transparent backdrop-blur-sm" : "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
+  else if (pathname === "/faq") state = "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
   else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";
@@ -468,7 +473,7 @@ export default function Navbar() {
           aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-16 lg:grid-cols-[1fr_auto_1fr] ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"} ${state}`}
+          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-16 lg:grid-cols-[1fr_auto_1fr] ${lightNav ? "text-white" : "text-ink"} ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button
@@ -509,14 +514,14 @@ export default function Navbar() {
               width={84}
               height={65}
               priority
-              className={`h-7 w-auto lg:h-10 ${pathname === "/corporate" && overHero ? "brightness-0 invert" : ""}`}
+              className={`h-7 w-auto lg:h-10 ${lightNav ? "brightness-0 invert" : ""}`}
             />
           </Link>
 
           {/* Desktop links */}
           <nav
             aria-label="Primary"
-            className={`hidden gap-7 text-[16px] leading-[19px] font-medium lg:col-start-1 lg:row-start-1 lg:flex lg:justify-self-start ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}
+            className={`hidden gap-7 text-[16px] leading-[19px] font-medium lg:col-start-1 lg:row-start-1 lg:flex lg:justify-self-start ${lightNav ? "text-white" : "text-ink"}`}
           >
             <Link href="/shop" className="py-3 font-medium">
               Shop all
@@ -557,7 +562,7 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className={`-mr-[9px] flex items-center gap-2 justify-self-end lg:col-start-3 lg:row-start-1 ${pathname === "/corporate" && overHero ? "text-white" : "text-ink"}`}>
+          <div className={`-mr-[9px] flex items-center gap-2 justify-self-end lg:col-start-3 lg:row-start-1 ${lightNav ? "text-white" : "text-ink"}`}>
             <Link
               href={howToOrder.href}
               onMouseEnter={hideShop}
@@ -653,7 +658,7 @@ export default function Navbar() {
             <div className="grid grid-cols-2 gap-3">
               <Link href="/shop/planners" onClick={() => setShopOpen(false)} className="block">
                 <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
-                  <Image src="/images/home/hero.webp" alt="" fill className="object-cover" sizes="40vw" />
+                  <Image src={editorialMedia.planner} alt="2027 printed on a floral Colour Press year planner" fill className="object-cover object-[center_35%]" sizes="40vw" />
                 </span>
                 <span className="mt-2 block text-[14px] font-normal">2027 Year Planners</span>
               </Link>

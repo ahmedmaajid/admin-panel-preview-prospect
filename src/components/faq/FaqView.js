@@ -14,7 +14,7 @@ function Row({ id, item, open, onToggle }) {
     <li className="border-b border-ink/15">
       <h3>
         <button type="button" id={`${id}-q`} aria-expanded={open} aria-controls={`${id}-a`} onClick={onToggle}
-          className="flex w-full items-center justify-between gap-6 py-5 text-left text-[16px] leading-[22px] font-medium text-ink">
+          className="flex w-full items-center justify-between gap-6 py-6 text-left font-montreal text-[17px] leading-[1.3] font-normal text-neutral-950 sm:text-[19px] focus-visible:outline-2 focus-visible:outline-offset-4">
           {item.q}
           <span aria-hidden="true" className="relative size-3 shrink-0">
             <span className="absolute top-1/2 left-0 h-px w-3 bg-ink" />
@@ -23,9 +23,9 @@ function Row({ id, item, open, onToggle }) {
         </button>
       </h3>
       <div id={`${id}-a`} role="region" aria-labelledby={`${id}-q`}
-        className={`grid transition-[grid-template-rows] duration-300 ease-smooth ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        aria-hidden={!open} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-smooth motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
         <div className="overflow-hidden">
-          <p className="max-w-[560px] pb-6 text-[15px] leading-[22px] text-ink/80">{item.a}</p>
+          <p className="max-w-[620px] pb-7 pr-6 font-glacial text-[16px] leading-[1.55] text-neutral-800">{item.a}</p>
         </div>
       </div>
     </li>
@@ -96,21 +96,25 @@ export default function FaqView() {
   const toggle = (key) => setOpen((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
 
   return (
-    <main id="main" className="bg-bg pt-11 font-sans text-ink lg:pt-16">
+    <main id="main" className="bg-white pt-16 font-montreal text-neutral-950">
       <style>{HIDE_NAV}</style>
-      <header className="relative flex min-h-[188px] items-end justify-center bg-black px-6 pb-16 pt-12 text-center text-white md:min-h-[300px] md:pb-20 md:pt-20">
-        <h1 className="font-serif text-[36px] leading-[40px] font-normal tracking-[-0.02em] text-white italic md:text-[56px] md:leading-[60px]">Frequently asked questions</h1>
+      <header className="px-[clamp(22px,5vw,80px)] pt-16 pb-12 sm:pt-24 sm:pb-20">
+        <p className="mb-8 text-[13px] text-neutral-600">Colour Press / Help &amp; information</p>
+        <h1 className="max-w-[1200px] text-[clamp(42px,8.5vw,132px)] leading-[.92] font-semibold tracking-[-.06em] uppercase">Frequently asked<br />questions</h1>
+        <div className="mt-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <p className="max-w-[420px] font-glacial text-[17px] leading-[1.45]">{faqIntro.text}</p>
+          <a href={WA} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit min-h-11 items-center gap-8 border-b border-neutral-900 text-[14px]">{faqIntro.whatsappLabel}<span aria-hidden="true">↗</span></a>
+        </div>
       </header>
-      <div className="mx-auto w-full max-w-[1280px] px-pad pt-10 pb-16 lg:pt-16 lg:pb-[120px]">
-        <p className="max-w-[560px] font-montreal text-[16px] leading-[22px] text-ink/80">{faqIntro.text}</p>
+      <div className="w-full bg-neutral-50 px-[clamp(22px,5vw,80px)] pt-6 pb-16 lg:pt-16 lg:pb-[120px]">
 
         <div ref={sentinelRef} aria-hidden="true" className="mt-10 h-px lg:hidden" />
-        <nav ref={pillsRef} aria-label="Question groups" className={`sticky top-0 z-30 -mx-pad overflow-x-auto bg-bg px-pad py-2.5 [scrollbar-width:none] transition-[border-color] duration-200 lg:hidden [&::-webkit-scrollbar]:hidden border-b ${stuck ? "border-ink/10" : "border-transparent"}`}>
+        <nav ref={pillsRef} aria-label="Question groups" className={`sticky top-0 z-30 overflow-x-auto bg-neutral-50 py-2.5 [scrollbar-width:none] transition-[border-color] duration-200 lg:hidden [&::-webkit-scrollbar]:hidden border-b ${stuck ? "border-ink/10" : "border-transparent"}`}>
           <ul className="flex w-max gap-1.5">
             {faqGroups.map((g) => (
               <li key={g.id}>
                 <button type="button" data-id={g.id} onClick={() => go(g.id)} aria-current={active === g.id ? "true" : undefined}
-                  className={`inline-flex h-7 items-center whitespace-nowrap rounded-full border px-3 font-montreal text-xs font-medium transition-colors duration-200 ease-smooth ${active === g.id ? "border-ink bg-ink text-white" : "border-ink/15 text-ink"}`}>
+                  className={`inline-flex min-h-11 items-center whitespace-nowrap border-b px-3 font-montreal text-[14px] font-medium transition-colors duration-200 ease-smooth ${active === g.id ? "border-neutral-900 text-neutral-950" : "border-transparent text-neutral-600"}`}>
                   {g.title}
                 </button>
               </li>
@@ -141,11 +145,11 @@ export default function FaqView() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 lg:col-start-5">
+          <div className="lg:col-span-8 lg:col-start-5">
             {faqGroups.map((g, gi) => (
-              <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`} className={`max-w-[560px] scroll-mt-[60px] lg:scroll-mt-28 ${gi ? "mt-14 lg:mt-20" : ""}`}>
+              <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`} className={`scroll-mt-[80px] lg:scroll-mt-28 ${gi ? "mt-16 lg:mt-24" : ""}`}>
                 <Reveal>
-                <h2 id={`${g.id}-title`} className="text-[22px] leading-[28px] font-normal text-ink">{g.title}</h2>
+                <h2 id={`${g.id}-title`} className="mb-6 font-montreal text-[clamp(28px,3vw,42px)] leading-[1.05] font-medium tracking-[-.04em] text-neutral-950">{g.title}</h2>
                 <ul className="mt-4 border-t border-ink/15">
                   {g.items.map((item, i) => {
                     const key = `${g.id}-${i}`;
@@ -156,10 +160,10 @@ export default function FaqView() {
               </section>
             ))}
 
-            <div className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-24">
+            <div className="mt-16 flex flex-wrap items-center justify-between gap-5 border-t border-neutral-300 pt-8 lg:mt-24">
               <p className="text-[16px] leading-[21px]">{faqIntro.more}</p>
               <a href={WA} target="_blank" rel="noopener"
-                className="inline-flex h-[30px] items-center gap-1.5 rounded-full border border-[#128C7E] px-4 text-[12px] font-medium text-[#128C7E] transition-colors duration-300 ease-smooth hover:bg-[#128C7E]/10">
+                className="inline-flex min-h-11 items-center gap-3 border border-neutral-900 px-5 text-[14px] font-medium text-neutral-950 transition-colors duration-300 ease-smooth hover:bg-neutral-200">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 fill-current"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.03c-.25.69-1.44 1.32-1.98 1.37-.5.05-1.13.07-1.83-.11a16.7 16.7 0 0 1-1.66-.61c-2.92-1.26-4.83-4.2-4.98-4.39-.14-.2-1.190-1.58-1.19-3.02 0-1.43.75-2.14 1.02-2.43.27-.3.59-.37.78-.37h.57c.18 0 .43-.07.67.51.25.59.84 2.03.91 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.57.34.07.12.07.71-.18 1.4Z" /></svg>
                 {faqIntro.whatsappLabel}
               </a>

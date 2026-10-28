@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Image, { getImageProps } from "next/image";
-import { preload } from "react-dom";
+import Image from "next/image";
+import { editorialMedia, videoPoster } from "@/config/editorial-media";
 import OpenMenuButton from "@/components/layout/OpenMenuButton";
 import OpenBagButton from "@/components/cart/OpenBagButton";
 import OpenSearchButton from "@/components/layout/OpenSearchButton";
@@ -8,55 +8,9 @@ import { site } from "@/lib/site";
 import CategoryLinks from "@/components/layout/CategoryLinks";
 import HeroVideo from "./HeroVideo";
 
-// Hero photo: "Black notebook on white textile" by Valeria Palesska (Pexels licence).
-// Phones get a portrait crop, larger screens the landscape one (art direction).
+// The first frame remains visible when autoplay is disabled or unavailable.
 function HeroImage() {
-  const common = {
-    alt: "A notebook resting on a soft linen throw in morning light",
-    sizes: "100vw",
-    fetchPriority: "high", // this is the LCP image
-    loading: "eager",
-  };
-  const { props: mobile } = getImageProps({
-    ...common,
-    src: "/images/home/hero-mobile.webp",
-    width: 1200,
-    height: 2309,
-  });
-  const { props } = getImageProps({
-    ...common,
-    src: "/images/home/hero.webp",
-    width: 2600,
-    height: 1733,
-  });
-
-  // Start downloading the right photo early, from <head> (one per screen size)
-  const preloadOptions = {
-    as: "image",
-    imageSizes: "100vw",
-    fetchPriority: "high",
-  };
-  preload(mobile.src, {
-    ...preloadOptions,
-    imageSrcSet: mobile.srcSet,
-    media: "(max-width: 700px)",
-  });
-  preload(props.src, {
-    ...preloadOptions,
-    imageSrcSet: props.srcSet,
-    media: "(min-width: 701px)",
-  });
-
-  return (
-    <picture>
-      <source media="(max-width: 700px)" srcSet={mobile.srcSet} sizes="100vw" />
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
-      <img
-        {...props}
-        className="size-full origin-[55%_45%] animate-hero-zoom object-cover object-[50%_45%]"
-      />
-    </picture>
-  );
+  return <Image src={videoPoster(editorialMedia.flatlay)} alt="Colour Press planners arranged flat with floral and illustrated covers" fill sizes="100vw" preload className="object-cover object-center" />;
 }
 
 const quickLink = "py-2 text-[#fff]";
@@ -91,10 +45,10 @@ function DesktopHeroNav() {
               <Link href="/shop/planners" className="group/card block">
                 <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
                   <Image
-                    src="/images/home/hero.webp"
+                    src={editorialMedia.planner}
                     alt="Colour Press 2027 year planners"
                     fill
-                    className="object-cover transition-transform duration-500 group-hover/card:scale-[1.015]"
+                    className="object-cover object-[center_35%] transition-transform duration-500 group-hover/card:scale-[1.015]"
                     sizes="40vw"
                   />
                 </span>
@@ -193,18 +147,20 @@ export default function Hero() {
             Pick a design you love, choose how you plan, and make it personal
             with your name or your own artwork.
           </p>
-          <div className="flex animate-rise flex-wrap justify-start gap-2 [animation-delay:0.62s]">
+          <div className="flex animate-rise flex-nowrap justify-start gap-2 [animation-delay:0.62s]">
             <Link
-              href="/shop/planners"
-              className="inline-flex h-7 items-center justify-center rounded-full  bg-cream px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-white"
+              href="/shop"
+              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-cream px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-white sm:px-6"
             >
-              Choose your planner
+              <span className="sm:hidden">Shop collection</span>
+              <span className="hidden sm:inline">Shop the collection</span>
             </Link>
             <Link
-              href="/shop/personalised-stationery"
-              className="inline-flex h-7 items-center justify-center rounded-full border border-white px-6 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors "
+              href="/corporate"
+              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors sm:px-6"
             >
-              Upload your own design
+              <span className="sm:hidden">For Businesses</span>
+              <span className="hidden sm:inline">Corporate orders</span>
             </Link>
           </div>
         </div>

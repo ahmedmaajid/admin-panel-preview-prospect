@@ -280,7 +280,7 @@ export default function QuoteForm() {
               style={reveal(10).style}
               className={`${reveal(10).className} flex flex-wrap items-center gap-2 pt-3 sm:col-span-2`}
             >
-              <button type="submit" disabled={sending} className="inline-flex min-h-10 flex-1 items-center justify-between gap-6 bg-ink px-4 text-[12px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50">
+              <button type="submit" disabled={sending} className="inline-flex min-h-10 flex-[1_1_160px] items-center justify-between gap-6 whitespace-nowrap bg-ink px-4 text-[12px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50">
                 {sending ? "Sending…" : "Send enquiry"}
                 <span aria-hidden="true">↗</span>
               </button>
@@ -288,7 +288,7 @@ export default function QuoteForm() {
                 href={`${WHATSAPP_URL}?text=${encodeURIComponent(quote.whatsappText)}`}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex min-h-10 items-center gap-1.5 border border-black bg-transparent px-4 text-[12px] font-medium text-black transition-colors duration-200 hover:bg-neutral-100"
+                className="inline-flex min-h-10 flex-[1_1_160px] items-center justify-center gap-1.5 whitespace-nowrap border border-black bg-transparent px-4 text-[12px] font-medium text-black transition-colors duration-200 hover:bg-neutral-100"
               >
                 <WhatsAppIcon />
                 {quote.whatsappLabel}

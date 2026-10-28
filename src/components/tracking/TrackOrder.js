@@ -346,6 +346,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./TrackOrder.module.css";
 import { formatDeliveryWindow } from "@/lib/delivery-dates";
+import { editorialMedia, videoPoster } from "@/config/editorial-media";
 
 const stages = {
   delivery: [
@@ -462,22 +463,22 @@ export default function TrackOrder() {
           >
             <div className="relative aspect-[4/5] overflow-hidden bg-tint">
               <Image
-                src="/images/products/hd/hardcover-planner-mustard-pattern-styled.webp"
+                src={editorialMedia.planner}
                 alt=""
                 fill
                 priority
                 sizes="(min-width: 768px) 380px, 50vw"
-                className="object-cover object-[15%_center]"
+                className="object-cover object-center"
               />
             </div>
             <div className="relative aspect-[4/5] overflow-hidden bg-tint">
               <Image
-                src="/images/products/hd/spiral-planner-ivory-cream-linen.webp"
+                src={videoPoster(editorialMedia.collection, 900)}
                 alt=""
                 fill
                 priority
                 sizes="(min-width: 768px) 380px, 50vw"
-                className="object-cover object-[85%_center]"
+                className="object-cover object-center"
               />
             </div>
           </div>

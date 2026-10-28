@@ -10,7 +10,7 @@ export const homeMetadata = {
   openGraph: {
     type: "website", url: "/", title, description,
     locale: site.locale, siteName: site.shortName,
-    images: [{ url: site.ogImage, width: 1200, height: 630, alt: "Colour Press stationery: a notebook resting on linen" }],
+    images: [{ url: site.ogImage, width: 500, height: 500, alt: "Colour Press Stationery logo" }],
   },
   twitter: { card: "summary_large_image", title, description, images: [site.ogImage] },
 };
@@ -40,7 +40,7 @@ export function homeJsonLd() {
         "@type": "WebPage", "@id": `${site.url}/#webpage`,
         url: abs("/"), name: title, description, inLanguage: "en-LK",
         isPartOf: { "@id": website }, about: { "@id": organization },
-        primaryImageOfPage: { "@type": "ImageObject", url: abs(site.ogImage), width: 1200, height: 630 },
+        primaryImageOfPage: { "@type": "ImageObject", url: abs(site.ogImage), width: 500, height: 500 },
       },
     ],
   };

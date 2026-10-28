@@ -1,6 +1,6 @@
 import Preloader from "@/components/home/Preloader";
 import Hero from "@/components/home/Hero";
-import About from "@/components/home/About";
+// import About from "@/components/home/About";
 import OurStory from "@/components/home/OurStory";
 import InstaRow from "@/components/home/InstaRow";
 import Marquee from "@/components/home/Marquee"; 
@@ -33,7 +33,7 @@ export default function HomePage() {
         <ShopMix />
         <OurStory />
         <InstaRow />
-        <About />
+        {/* <About /> */}
         <TypeArt />
       </main>
 

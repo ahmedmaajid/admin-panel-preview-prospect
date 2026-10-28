@@ -13,7 +13,7 @@ export default function TermsPage() {
   return (
     <main id="main" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(supportSchema("/terms", "Terms and conditions", metadata.description)).replace(/</g, "\\u003c") }} />
-      <header className={styles.hero}>
+      <header data-legal-hero className={styles.hero}>
         <div className={styles.heroTop}>
           <span>{termsPage.code} / Colour Press</span>
           <span>Last updated {updated}</span>

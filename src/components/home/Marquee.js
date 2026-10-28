@@ -63,7 +63,7 @@ function Group({ copy = false }) {
     <div aria-hidden={copy || undefined} className="flex shrink-0 items-center gap-7 pr-7 sm:gap-10 sm:pr-10">
       {items.map((item, index) => (
         <span key={item.label} className="flex shrink-0 items-center gap-7 py-2 sm:gap-10">
-          <span className="whitespace-nowrap font-montreal text-[clamp(26px,4.2vw,54px)] leading-none font-semibold tracking-[-0.055em] text-black uppercase">{item.label}</span>
+          <span className="whitespace-nowrap font-montreal text-[clamp(26px,4.2vw,54px)] leading-none font-medium tracking-[-0.055em] text-black uppercase sm:font-semibold">{item.label}</span>
           <Image
             src={`/images/covers/${item.cover}-thumb.webp`}
             width={161}

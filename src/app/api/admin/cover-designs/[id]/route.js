@@ -3,9 +3,36 @@ import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
 import connectDB from "@/lib/mongodb";
 import CoverDesign from "@/models/CoverDesign";
 import Product from "@/models/Product";
+import CoverCollection from "@/models/CoverCollection";
+import { saveCoverOrder } from "@/lib/cover-order";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const validId = (id) => /^[a-f0-9]{24}$/i.test(id);
+
+export async function PATCH(request, context) {
+  if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
+  try {
+    await connectDB();
+    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+    const { id } = await context.params;
+    if (!validId(id)) return json({ message: "Invalid cover." }, 400);
+    const raw = await request.text();
+    if (raw.length > 1000) return json({ message: "Details too large." }, 413);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ message: "Invalid cover details." }, 400); }
+    if (Object.hasOwn(body, "order")) {
+      if (!Number.isSafeInteger(body.order) || body.order < 1) return json({ message: "Choose an available display position." }, 400);
+      try { return json(await saveCoverOrder({ id, order: body.order })); }
+      catch (error) { if (error.status) return json({ message: error.message }, error.status); throw error; }
+    }
+    if (!Object.hasOwn(body, "collection")) return json({ message: "Choose a collection or display position." }, 400);
+    const collection = body.collection || null;
+    if (collection && (typeof collection !== "string" || !validId(collection) || !await CoverCollection.exists({ _id: collection }))) return json({ message: "Choose a valid collection." }, 400);
+    const coverDesign = await CoverDesign.findByIdAndUpdate(id, { collection }, { new: true, runValidators: true }).lean();
+    if (!coverDesign) return json({ message: "Cover not found." }, 404);
+    return json({ coverDesign });
+  } catch { return json({ message: "Unable to update cover." }, 503); }
+}
 
 export async function DELETE(request, context) {
   if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);

@@ -7,7 +7,7 @@ export async function GET() {
     const rows = await Category.find({ isActive: true }).select("name slug description image order isFeatured").sort({ order: 1, name: 1 }).lean();
     const categories = rows.map(row => ({
       id: String(row._id), label: row.name, navLabel: row.name,
-      href: `/shop/${row.slug === "2027-year-planners" ? "planners" : row.slug}`,
+      href: row.slug === "corporate-gifting" || row.slug === "corporate" ? "/corporate" : `/shop/${row.slug === "2027-year-planners" ? "planners" : row.slug}`,
       description: row.description || "", image: row.image?.url || "",
       isFeatured: Boolean(row.isFeatured),
     }));

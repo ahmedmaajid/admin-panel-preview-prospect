@@ -33,7 +33,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(supportSchema("/privacy", "Privacy policy", description)).replace(/</g, "\\u003c") }} />
-      <header className={styles.hero}>
+      <header data-legal-hero className={styles.hero}>
         <div className={styles.heroTop}>
           <span>{privacyPage.code} / Colour Press</span>
           <span>Last updated {updated}</span>

@@ -21,6 +21,8 @@ function cloudinaryAsset(value, folders, label, required = false) {
 export function parseCoverDesignInput(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "Invalid cover design details." };
   const name = typeof body.name === "string" ? body.name.trim() : "";
+  const collection = body.collection || null;
+  if (collection !== null && (typeof collection !== "string" || !/^[a-f0-9]{24}$/i.test(collection))) return { error: "Choose a valid collection." };
   const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
   const description = typeof body.description === "string" ? body.description.trim() : "";
   const priceAdd = Number(body.priceAdd);
@@ -47,7 +49,7 @@ export function parseCoverDesignInput(body) {
   }
 
   return { data: {
-    name, ...(code ? { code } : {}), description,
+    name, collection, ...(code ? { code } : {}), description,
     image: image.value,
     sourceFile: { ...sourceFile.value, format: sourceFile.value.url ? "pdf" : "" },
     thumbnail: image.value.url,

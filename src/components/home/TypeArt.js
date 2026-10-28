@@ -8,20 +8,8 @@ const INK = "var(--color-head)";
 const BG = "var(--color-bg)";
 const script = { fontFamily: "var(--font-script)", fill: INK };
 const sans = { fontFamily: "var(--font-glacial)", fontWeight: 700, fill: INK };
-const cap = { fontFamily: "var(--font-glacial)", fontWeight: 400, letterSpacing: "0.06em", fill: INK };
 const line = { fill: "none", stroke: INK, strokeLinecap: "round" };
 const halo = { stroke: BG, paintOrder: "stroke", strokeLinejoin: "round" };
-
-function Pill({ x, y, w, h, size, children }) {
-  return (
-    <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="none" stroke={INK} strokeWidth="1" />
-      <text x={x + w / 2} y={y + h / 2 + size * 0.36} textAnchor="middle" style={{ ...cap, fontSize: size }}>
-        {children}
-      </text>
-    </g>
-  );
-}
 
 function DesktopArt() {
   const swash =
@@ -41,12 +29,6 @@ function DesktopArt() {
         </clipPath>
       </defs>
 
-      <g aria-hidden="true" style={{ ...cap, fontSize: 11 }}>
-        <text x="720" y="812" textAnchor="middle">CHOOSE YOUR COVER, LAYOUT AND NAME IN FOIL</text>
-      </g>
-      <Pill x={40} y={790} w={104} h={30} size={11}>PLANNERS</Pill>
-      <Pill x={1270} y={790} w={130} h={30} size={11}>PERSONALISED</Pill>
-      <path aria-hidden="true" stroke={INK} strokeWidth="1.2" d="M190 805h16M198 797v16M1234 805h16M1242 797v16M712 44h16M720 36v16" />
 
       <g aria-hidden="true">
         <path className="ta-draw" pathLength="1" d={swash} style={line} strokeWidth="4.5" />
@@ -80,11 +62,6 @@ function MobileArt() {
         </clipPath>
       </defs>
 
-      <g aria-hidden="true">
-        <text x="576" y="726" textAnchor="end" style={{ ...cap, fontSize: 12 }}>WRITTEN IN YOUR NAME</text>
-        <path stroke={INK} strokeWidth="1.2" d="M560 30h16M568 22v16M24 720h16M32 712v16" />
-      </g>
-      <Pill x={24} y={60} w={118} h={32} size={12}>PLANNERS</Pill>
 
       <g aria-hidden="true">
         <path className="ta-draw" pathLength="1" d={swash} style={line} strokeWidth="4" />

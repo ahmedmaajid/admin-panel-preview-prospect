@@ -68,7 +68,7 @@ export function shopSeo(category, request, data) {
     title: { absolute: title }, description,
     alternates: { canonical: url },
     robots: { index, follow: true, googleBot: { index, follow: true, "max-image-preview": "large" } },
-    openGraph: { type: "website", title, description, url, siteName: site.name, locale: site.locale, images: [{ url: site.ogImage, width: 1200, height: 630, alt: site.shortName }] },
+    openGraph: { type: "website", title, description, url, siteName: site.name, locale: site.locale, images: [{ url: site.ogImage, width: 500, height: 500, alt: site.shortName }] },
     twitter: { card: "summary_large_image", title, description, images: [site.ogImage] },
   };
 }
