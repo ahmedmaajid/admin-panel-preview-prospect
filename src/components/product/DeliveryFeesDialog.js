@@ -95,7 +95,7 @@ export default function DeliveryFeesDialog({ open, onClose }) {
             {DELIVERY_AREAS.map((area) => (
               <tr key={area.id} className="border-b border-[#D6D2C4]">
                 <td className="py-2 pr-3">{area.label}</td>
-                <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{rs(area.fee)}</td>
+                <td className="py-2 pr-3 font-montreal whitespace-nowrap tabular-nums">{rs(area.fee)}</td>
                 <td className="py-2">{area.time}</td>
               </tr>
             ))}

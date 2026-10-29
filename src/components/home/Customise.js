@@ -70,7 +70,7 @@ function Chip({ on, onClick, children, className = "", ...props }) {
 }
 
 function Price({ children }) {
-  return <span className="font-normal">{children}</span>;
+  return <span className="font-montreal font-normal">{children}</span>;
 }
 
 export default function Customise() {
@@ -226,7 +226,7 @@ export default function Customise() {
             </Chip>
           ))}
         </div>
-        <p className="text-[13px] font-medium text-black">Custom foiling, {rs(foilPrice)}</p>
+        <p className="text-[13px] font-medium text-black">Custom foiling, <span className="font-montreal">{rs(foilPrice)}</span></p>
       </div>
     ),
     pages: (
@@ -268,7 +268,7 @@ export default function Customise() {
                   className="size-4 accent-black"
                 />
                 <span className="flex-1">{e.label}</span>
-                <span>{rs(a.price)}</span>
+                <span className="font-montreal">{rs(a.price)}</span>
               </label>
             </li>
           );
@@ -391,7 +391,7 @@ export default function Customise() {
             <div className="flex-1">{controls[tab]}</div>
             <p className="flex items-baseline justify-between text-[14px] font-medium text-black">
               <span>{totalLabel}</span>
-              <span className="text-[18px] font-semibold tabular-nums">{rs(total)}</span>
+              <span className="font-montreal text-[18px] font-semibold tabular-nums">{rs(total)}</span>
             </p>
           </div>
         </div>
@@ -457,7 +457,7 @@ export default function Customise() {
 
         <p className="mt-4 flex items-baseline justify-between gap-4 text-[14px] font-medium text-black">
           <span>{totalLabel}</span>
-          <span className="text-[18px] font-semibold tabular-nums">{rs(total)}</span>
+          <span className="font-montreal text-[18px] font-semibold tabular-nums">{rs(total)}</span>
         </p>
       </div>
     </Container>

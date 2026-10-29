@@ -24,7 +24,7 @@ function LayoutIntroduction({ layout }) {
       </div>
     </div>
     <div className="min-w-0 lg:sticky lg:top-24 lg:py-8">
-      <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-neutral-500">Prices shown for review; ordering opens after confirmation.</p>}
+      <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 font-montreal text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-neutral-500">Prices shown for review; ordering opens after confirmation.</p>}
       <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-neutral-600">{layout.description}</p>
       <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-neutral-600">{spec.value}</dd></div>)}</dl></details>
       <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-neutral-600">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
@@ -59,8 +59,8 @@ export default function PlannerShop({ catalogue }) {
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
       <h2 id="choose-layout" className="mb-4 font-montreal text-[15px] font-medium">Choose your inner layout</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {catalogue.layouts.map(l => <CollectionCard key={l.id} home product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
+        {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
     </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">Choose your cover</h2><CoverChoiceScroller>
       {collections.map(([id, name]) => {
@@ -79,7 +79,7 @@ export default function PlannerShop({ catalogue }) {
       <ul className="grid grid-cols-2 gap-[5px] sm:grid-cols-3 lg:grid-cols-4">
         {designs.slice(0, visible).map(c => <li key={c.id} className="min-w-0 bg-[#f6f5f2]"><Link href={plannerProductHref(layout, catalogueSlug(c.name))} className={`group flex h-full flex-col ${focus}`}>
           <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={c.image} loader={c.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={`${c.name} cover`} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none sm:p-4" /></div>
-          <div className="mt-auto px-3 py-4 sm:px-4"><h2 className="text-[18px] leading-snug font-medium text-black sm:text-[20px]">{c.name}</h2><p className="mt-1 text-[12px] text-neutral-600">{layout.label}</p><p className="mt-3 text-[15px] text-black sm:text-[16px]">From {price(layout.price + c.price)}</p></div>
+          <div className="mt-auto px-3 py-4 sm:px-4"><h2 className="text-[15px] leading-snug font-medium text-black sm:text-[16px]">{c.name}</h2><p className="mt-1 text-[12px] text-neutral-600">{layout.label}</p><p className="mt-3 font-montreal text-[15px] text-black sm:text-[16px]">From {price(layout.price + c.price)}</p></div>
         </Link></li>)}
       </ul>
       {designs.length > visible && <button type="button" onClick={() => setVisible(n => n + 12)} className={`mx-auto mt-9 block rounded-full border border-neutral-300 px-6 py-2 font-montreal text-[13px] hover:bg-neutral-50 ${focus}`}>Load more</button>}

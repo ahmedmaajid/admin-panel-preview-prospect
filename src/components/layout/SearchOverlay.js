@@ -141,7 +141,7 @@ export default function SearchOverlay({ open, onClose }) {
                     <div className="flex flex-1 flex-col px-2 pt-2 pb-3 sm:px-4 sm:pb-5">
                       <p className="line-clamp-2 text-[13px] leading-[1.25] font-normal tracking-[-0.015em] text-[#111] sm:text-[15px]">{r.name}</p>
                       <p className="mt-1 line-clamp-2 text-[10px] leading-[1.35] font-normal text-[#77746e] sm:mt-1.5 sm:text-[12px]">{r.meta}</p>
-                      <p className="mt-auto pt-2 text-right font-glacial text-[11px] leading-[1.4] font-normal tracking-[-0.015em] text-[#393732] sm:pt-3 sm:text-[13px]">{r.quoteOnly ? "Request a quote" : `From LKR ${rupees.format(r.price)}`}</p>
+                      <p className="mt-auto pt-2 text-right font-montreal text-[11px] leading-[1.4] font-normal tracking-[-0.015em] text-[#393732] sm:pt-3 sm:text-[13px]">{r.quoteOnly ? "Request a quote" : `From LKR ${rupees.format(r.price)}`}</p>
                     </div>
                   </Link>
                 </li>

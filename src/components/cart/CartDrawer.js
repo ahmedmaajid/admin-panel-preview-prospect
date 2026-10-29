@@ -288,7 +288,7 @@ export default function CartDrawer() {
                     <div>
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="text-[15px] font-medium">{item.title}</p>
-                        <p className="text-[14.5px] whitespace-nowrap tabular-nums">{rs(item.price * item.qty)}</p>
+                        <p className="font-montreal text-[14.5px] whitespace-nowrap tabular-nums">{rs(item.price * item.qty)}</p>
                       </div>
                       <p className="mt-1 text-[13px] leading-normal text-subtle">{item.opts}</p>
                       <div className="mt-3 flex items-center justify-between">

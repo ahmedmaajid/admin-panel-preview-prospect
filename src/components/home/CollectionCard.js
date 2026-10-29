@@ -7,7 +7,7 @@ const rupees = new Intl.NumberFormat("en-LK", {
   maximumFractionDigits: 2,
 });
 
-export default function CollectionCard({ product, listing = false, home = false, priority = false, imageSizes }) {
+export default function CollectionCard({ product, listing = false, home = false, compact = false, priority = false, imageSizes }) {
   const { slug, name, shortDescription, basePrice, image } = product;
   const href = product.href || `/products/${encodeURIComponent(slug)}`;
   const Heading = listing ? "h2" : "h3";
@@ -17,16 +17,16 @@ export default function CollectionCard({ product, listing = false, home = false,
 
   if (home) {
     return (
-      <article className="h-full min-w-0 bg-neutral-50 text-[#111]">
+      <article className={`h-full min-w-0 text-[#111] ${compact ? "bg-[#f3f2ef]" : "bg-neutral-50"}`}>
         <Link href={href} className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <div className="relative aspect-[3/4] overflow-hidden bg-neutral-50">
-            <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className="object-contain p-3 sm:p-4" />
+          <div className={`relative aspect-[3/4] overflow-hidden ${compact ? "bg-[#f3f2ef]" : "bg-neutral-50"}`}>
+            <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className={`object-contain ${compact ? "p-2 sm:p-3" : "p-3 sm:p-4"}`} />
           </div>
-          <div className="min-h-[92px] px-3 py-4 font-montreal sm:min-h-[104px] sm:px-4 sm:py-5">
-            <h3 className="line-clamp-1 text-[15px] leading-[1.2] font-normal sm:text-[19px]">{name}</h3>
-            <div className="mt-1 flex items-end justify-between gap-3">
-              <p className="line-clamp-2 min-w-0 text-[11px] leading-[1.4] text-[#898782] uppercase sm:text-[12px]">{shortDescription}</p>
-              <span className="shrink-0 text-[13px] leading-none text-[#898782] sm:text-[14px]">{product.quoteOnly ? "Quote" : `Rs ${from}`}</span>
+          <div className={`${compact ? "px-2 py-2.5 sm:px-3 sm:py-3" : "min-h-[92px] px-3 py-4 sm:min-h-[104px] sm:px-4 sm:py-5"} font-montreal`}>
+            <h3 className={`${compact ? "text-[14px] sm:text-[17px]" : "line-clamp-1 text-[15px] sm:text-[19px]"} leading-[1.2] font-normal`}>{name}</h3>
+            <div className={`mt-1 ${compact ? "space-y-2" : "flex items-end justify-between gap-3"}`}>
+              <p className={`${compact ? "text-[11px] leading-[1.4] sm:text-[12px]" : "line-clamp-2 min-w-0 text-[11px] leading-[1.4] sm:text-[12px]"} text-[#68655f] uppercase`}>{shortDescription}</p>
+              <span className={`${compact ? "block" : "shrink-0"} text-[13px] leading-none text-[#68655f] sm:text-[14px]`}>{product.quoteOnly ? "Quote" : `Rs ${from}`}</span>
             </div>
           </div>
         </Link>
@@ -66,7 +66,7 @@ export default function CollectionCard({ product, listing = false, home = false,
           {listing ? (
             <p className="mt-1.5 flex min-w-0 flex-col gap-1 font-normal">
               <span title={shortDescription} className="line-clamp-2 font-montreal text-[11px] leading-[1.4] tracking-normal text-[#5f5c56] uppercase sm:text-[12px]">{shortDescription}</span>
-              <span className="shrink-0 text-right font-glacial text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">{product.quoteOnly ? "Request a quote" : `From Rs ${from}`}</span>
+              <span className="shrink-0 text-right font-montreal text-[13px] tracking-[-0.015em] text-[#111] normal-case sm:text-[14px]">{product.quoteOnly ? "Request a quote" : `From Rs ${from}`}</span>
             </p>
           ) : (
             <p className={`mt-1.5 line-clamp-2 max-w-[18rem] text-ellipsis font-montreal font-normal tracking-normal ${home ? "text-[11px] leading-[1.35] text-[#68655f]" : "text-[10px] leading-[1.45] text-[#111] uppercase md:text-[11px]"}`}>
@@ -90,7 +90,7 @@ export default function CollectionCard({ product, listing = false, home = false,
               img: image,
             }}
           />}
-            <p className="shrink-0 font-glacial text-[13px] leading-none font-normal whitespace-nowrap tracking-normal text-[#111] md:text-[14px]">
+            <p className="shrink-0 font-montreal text-[13px] leading-none font-normal whitespace-nowrap tracking-normal text-[#111] md:text-[14px]">
             LKR {rupees.format(basePrice)}
           </p>
         </div>

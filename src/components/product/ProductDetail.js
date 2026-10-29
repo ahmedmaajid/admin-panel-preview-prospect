@@ -211,7 +211,9 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const [coin, setCoin] = useState(null);
   const [variantsOpen, setVariantsOpen] = useState(Boolean(product.clientCatalogue));
   const [barOn, setBarOn] = useState(false);
+  const [actionsVisible, setActionsVisible] = useState(false);
   const detailsStartRef = useRef(null);
+  const actionsRef = useRef(null);
 
   const openVariants = () => {
     setVariantsOpen((open) => !open);
@@ -227,6 +229,16 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  useEffect(() => {
+    const el = actionsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setActionsVisible(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const showStickyBar = barOn && !actionsVisible;
 
   const layout = layouts.find((l) => l.value === layoutValue) ?? layouts[0];
   // TODO: confirm binding prices with the client. Hardbound and spiral bound currently cost the same.
@@ -484,10 +496,10 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     <>
       {/* Aesop-style sticky product bar */}
       {!product.quoteOnly && <div
-        aria-hidden={!barOn}
-        inert={!barOn}
+        aria-hidden={!showStickyBar}
+        inert={!showStickyBar}
         className={`fixed inset-x-0 bottom-0 z-[60] border-t border-neutral-200 bg-white transition-[translate,opacity] duration-500 ease-smooth ${
-          barOn
+          showStickyBar
             ? "translate-y-0 opacity-100"
             : "pointer-events-none translate-y-full opacity-0"
         }`}
@@ -506,7 +518,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               </p>
             )}
           </div>
-          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
+          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
           {product.acceptingOrders !== false && !product.pricingReview && <button
             type="button"
             onClick={purchaseNow}
@@ -537,7 +549,6 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               {product.quoteOnly ? "Price on request" : rs(price)}
             </p>
             {product.pricingReview && <p className="mt-3 text-[13px] leading-relaxed text-neutral-600">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
-            {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-6 font-montreal text-[15px] font-medium text-white transition-colors hover:bg-neutral-700 lg:hidden">Customise this</button>}
             {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-neutral-600">{chosenCover.note}</p>}
 
             {line && (
@@ -595,7 +606,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                         <span className="block font-montreal text-[15px] font-medium text-[#111]">{l.label}</span>
                         {LAYOUT_NOTE[l.value] && <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{LAYOUT_NOTE[l.value]}</span>}
                       </span>
-                      <span className="shrink-0 text-right text-[13px] font-normal text-[#111] tabular-nums">{rs(l[`${cover}Price`] ?? l.hardcoverPrice)}</span>
+                      <span className="shrink-0 text-right font-montreal text-[13px] font-normal text-[#111] tabular-nums">{rs(l[`${cover}Price`] ?? l.hardcoverPrice)}</span>
                     </label>
                   ))}
                 </div>
@@ -636,7 +647,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                     <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 font-montreal text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
                   )}
                 </div>
-                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 text-[13px] text-neutral-600">{rs(product.ownDesignPrice)} per book.</p>}
+                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 font-montreal text-[13px] text-neutral-600">{rs(product.ownDesignPrice)} per book.</p>}
                 {designJourney && designUploadError && <p role="alert" className="mt-3 text-[13px] text-red-700">{designUploadError}</p>}
                 {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-neutral-600"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
               </div>
@@ -733,7 +744,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                         <span className="block font-montreal text-[15px] font-medium text-[#111]">{COVER_LABEL[c]}</span>
                         <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{COVER_NOTE[c]}</span>
                       </span>
-                      <span className="shrink-0 text-right text-[13px] font-normal text-[#111] tabular-nums">{rs(next)}</span>
+                      <span className="shrink-0 text-right font-montreal text-[13px] font-normal text-[#111] tabular-nums">{rs(next)}</span>
                       {coin?.target === c && (
                         <span
                           key={coin.id}
@@ -906,21 +917,23 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               </a>
             )}
 
-            <div className="mt-5 grid gap-2.5">
-              {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-6 font-montreal text-[15px] font-medium text-white transition-colors hover:bg-neutral-700">Customise this</button>}
-              <button
-                type="button"
-                disabled={uploadingDesign} onClick={addToCart}
-                className="flex min-h-12 w-full items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
-              >
-                Add to cart
-              </button>
+            <div ref={actionsRef} className="mt-5 grid gap-2.5">
+              <div className={`grid gap-2.5 ${product.clientCatalogue ? "grid-cols-2" : "grid-cols-1"}`}>
+                {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-3 font-montreal text-[14px] font-medium text-white transition-colors hover:bg-neutral-700">Customise this</button>}
+                <button
+                  type="button"
+                  disabled={uploadingDesign} onClick={addToCart}
+                  className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-3 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
+                >
+                  Add to cart
+                </button>
+              </div>
               <div className="grid gap-2">
                 <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${sideCta} px-2`}
+                  className={`${sideCta} rounded-full px-2`}
                 >
                   <WhatsAppLogo />
                   <span>Order on WhatsApp</span>
@@ -938,7 +951,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
 
             {/* Info band, like Aesop's promotion strip */}
             <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-neutral-600">
-              <p>Delivery from {rs(DELIVERY_FROM)}. Processing: {PROCESSING_TIME}.</p>
+              <p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. Processing: {PROCESSING_TIME}.</p>
               <button
                 type="button"
                 onClick={() => setFeesOpen(true)}
