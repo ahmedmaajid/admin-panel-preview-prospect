@@ -42,7 +42,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const covers = product.covers ?? [];
   const bindings = (product.bindings ?? []).filter((item) => item && typeof item === "object");
   const pages = product.pages ?? [];
-  const addons = (product.addons ?? []).filter((item) => !editing || item.slug !== "custom-foiling");
+  const addons = (product.addons ?? []).filter((item) => (!editing || item.slug !== "custom-foiling") && !(product.paperOptions?.length && item.slug === "off-white-pages"));
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
   const [open, setOpen] = useState(editing);
@@ -260,9 +260,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       binding?.name,
       selection.binding === "spiral" ? `${selection.spiralColour || "black"} spiral` : null,
       page?.name ?? page?.label,
+      selection.paper, selection.finish,
       name.trim() ? `Name ${mark(name)}` : null,
       foilOn ? `${foil.name} foil, ${spot.name}, ${font.name}` : null,
-      initials.trim() ? `Initials ${initials.trim()}` : null,
+      initials.trim() ? `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}` : null,
       chosenAddons.length ? chosenAddons.map((item) => item.name).join(", ") : null,
     ]
       .filter(Boolean)
@@ -275,6 +276,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       binding?.id,
       selection.binding === "spiral" ? selection.spiralColour || "black" : "",
       pageId,
+      selection.paper, selection.finish,
       name.trim(),
       initials.trim(),
       place,
@@ -307,6 +309,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         binding: binding?.name,
         spiralColour: selection.binding === "spiral" ? selection.spiralColour || "black" : "",
         pages: page?.name ?? page?.label ?? "",
+        paper: selection.paper || saved.paper || "", finish: selection.finish || saved.finish || "",
         name,
         initials: initials.trim(),
         place: spot.name,
@@ -330,7 +333,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     openBag();
   };
 
-  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
+  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
   const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${cardNote ? `. Card message: ${cardNote}` : ""}`;
   const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
@@ -387,9 +390,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           </p>
           <CustomPreview
             colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
-            designImage={selection.coverMode === "solid" ? "" : cover?.image || product.preview?.coverImage || ""}
-            preview={selection.coverMode === "solid" ? { ...product.preview, coverImage: "" } : product.preview || {}}
-            name={fontValid ? [name.trim(), initials.trim()].filter(Boolean).join(" ") : ""}
+            designImage={selection.coverMode === "solid" || ownFile ? "" : cover?.image || product.preview?.coverImage || ""}
+            preview={selection.coverMode === "solid" || ownFile ? { ...product.preview, coverImage: "" } : product.preview || {}}
+            name={fontValid ? [name.trim(), !cover?.monogram && initials.trim()].filter(Boolean).join(" ") : ""}
+            monogram={cover?.monogram && selection.coverMode === "collection" && !ownFile && fontValid ? initials.trim().slice(0, 1) : ""}
             foil={foil.id}
             fontFamily={font.css}
             place={spot.id}
@@ -523,14 +527,14 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
               <input
                 aria-label="Initials to personalise"
                 value={typedInitials}
-                maxLength={3}
-                placeholder="Initials"
-                onChange={(event) => setInitials(event.target.value.slice(0, 3))}
+                maxLength={cover?.monogram ? 1 : 3}
+                placeholder={cover?.monogram ? "Initial" : "Initials"}
+                onChange={(event) => setInitials(event.target.value.slice(0, cover?.monogram ? 1 : 3))}
                 className="h-12 w-24 rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500"
               />
               <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
             </div>
-            <p className="mt-2 text-[14px] leading-relaxed text-neutral-500">Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both.</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-neutral-500">{cover?.monogram ? "Choose one initial to replace the centre letter on The Trump Card. A name can be added separately." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
             </section>
             </>}
             {/* Foil is charged once text is entered. */}

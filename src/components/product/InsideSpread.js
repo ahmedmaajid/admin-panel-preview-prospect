@@ -30,6 +30,12 @@ export default function InsideSpread({
   const date = dateLine || (planner ? "Date ______ / ______" : "");
   const top = head || date ? 112 : 76;
   const on = view === "inside";
+  // Client page guides are complete images, not textures for the drawn book.
+  if (insideImage) return (
+    <svg viewBox="0 0 840 600" role="img" aria-label="Inside preview" className={className} style={{ opacity: on ? 1 : 0, transition: `opacity .55s ${EASE}` }}>
+      <image href={insideImage} x="0" y="0" width="840" height="600" preserveAspectRatio="xMidYMid meet" />
+    </svg>
+  );
   const t = (p) => `${p} .55s ${EASE}`;
   const addon = (shown, from) => ({ opacity: shown ? 1 : 0, transform: shown ? "none" : from, transition: `opacity .45s ${EASE}, transform .55s ${EASE}` });
 

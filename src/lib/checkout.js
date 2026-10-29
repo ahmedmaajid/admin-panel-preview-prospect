@@ -53,15 +53,15 @@ export function optionLine(item) {
   if (!config) return item?.opts || "";
   const cover = config.cover || "";
   const allows = product?.covers?.find((row) => row.name === cover)?.allowsColour;
-  const pages = product?.type === "notebook" ? config.pages : "";
-  return [cover, config.binding, config.spiralColour ? `${config.spiralColour} spiral` : "", allows ? config.colour : "", pages].filter(Boolean).join(", ");
+  const pages = config.pages || "";
+  return [cover, config.paper, config.finish, config.binding, config.spiralColour ? `${config.spiralColour} spiral` : "", allows ? config.colour : "", pages].filter(Boolean).join(", ");
 }
 
 export function personalLine(item) {
   if (!isPersonalised(item)) return "";
   const config = item?.config || {};
   const bits = [
-    config.name ? `Name ${String(config.name).trim().toUpperCase()}` : "",
+    config.name ? `Name ${String(config.name).trim()}` : "",
     config.initials ? `Initials ${config.initials}` : "",
     config.font || "",
     config.foil && String(config.foil).toLowerCase() !== "none" ? `${config.foil} foil` : "",

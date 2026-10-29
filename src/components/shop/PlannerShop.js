@@ -1,0 +1,88 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useState } from "react";
+import { plannerProductHref, catalogueSlug } from "@/config/planner-layouts";
+import CollectionCard from "@/components/home/CollectionCard";
+import ImageMagnifier from "@/components/product/ImageMagnifier";
+import CoverChoiceScroller from "@/components/shop/CoverChoiceScroller";
+
+const imageLoader = ({ src, width }) => src.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+const price = value => `LKR ${new Intl.NumberFormat("en-LK").format(value)}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+
+function LayoutIntroduction({ layout }) {
+  const [shown, setShown] = useState(0);
+  const images = layout.images?.length ? layout.images : [{ url: layout.image, alt: layout.label }];
+  return <section aria-label={`${layout.label} details`} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
+    <div className="min-w-0">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-50">
+        <ImageMagnifier key={shown} label={images[shown]?.alt || layout.label}><Image src={images[shown]?.url || images[0].url} alt={images[shown]?.alt || layout.label} fill sizes="(min-width: 1440px) 1440px, (min-width: 1024px) 110vw, 200vw" className="object-contain" /></ImageMagnifier>
+        {images.length > 1 && <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2 sm:bottom-6" role="group" aria-label="Layout images">{images.map((image, index) => <button key={image.url} type="button" aria-label={index === 0 ? "Layout overview" : "Inside pages"} aria-pressed={shown === index} onClick={() => setShown(index)} className={`relative aspect-[4/5] w-11 overflow-hidden border border-white/70 bg-white/90 transition-opacity focus-visible:outline-none focus-visible:opacity-50 sm:w-14 ${shown === index ? "opacity-60" : "opacity-100 hover:opacity-80"}`}><Image src={image.url} alt="" fill sizes="56px" className="object-contain p-1" /></button>)}</div>}
+      </div>
+    </div>
+    <div className="min-w-0 lg:sticky lg:top-24 lg:py-8">
+      <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-neutral-500">Prices shown for review; ordering opens after confirmation.</p>}
+      <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-neutral-600">{layout.description}</p>
+      <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-neutral-600">{spec.value}</dd></div>)}</dl></details>
+      <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-neutral-600">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
+      <a href="#choose-cover-route" className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose your cover</a>
+    </div>
+  </section>;
+}
+
+export default function PlannerShop({ catalogue }) {
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const layout = catalogue.layouts.find(l => l.id === params.get("layout"));
+  const collection = params.get("collection") || "";
+  const [visible, setVisible] = useState(12);
+  const collections = [...new Map(catalogue.covers.filter(c => c.collectionId).map(c => [c.collectionId, c.collection])).entries()];
+  const selectedCollection = collections.find(([id, name]) => id === collection || catalogueSlug(name) === collection);
+  const href = (id, group = "") => {
+    const query = new URLSearchParams();
+    if (id) query.set("layout", id);
+    if (group) query.set("collection", catalogueSlug(collections.find(([id]) => id === group)?.[1] || group));
+    return `${pathname}${query.size ? `?${query}` : ""}`;
+  };
+  const designs = catalogue.covers.filter(c => c.collectionId === selectedCollection?.[0]);
+  return <div className="mx-auto min-h-[70vh] max-w-[1440px] px-5 pt-24 pb-20 font-glacial text-[#111] md:px-10 md:pt-32">
+    <nav aria-label="Shop steps" className="mb-8 flex flex-wrap items-center gap-2 font-montreal text-[12px] text-neutral-500">
+      <Link href={href()} className={`underline-offset-4 hover:underline ${focus}`}>Choose your layout</Link>
+      {layout && <><span aria-hidden="true">/</span><Link href={href(layout.id)} className={`underline-offset-4 hover:underline ${focus}`}>{layout.shortLabel || layout.label}</Link></>}
+      {selectedCollection && <><span aria-hidden="true">/</span><span className="text-black">{selectedCollection[1]}</span></>}
+    </nav>
+    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? "Made for your kind of year" : selectedCollection[1]}</h1>
+    <p className="mt-4 max-w-xl font-montreal text-[15px] leading-relaxed text-neutral-600">{!layout ? "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
+
+    {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
+      <h2 id="choose-layout" className="mb-4 font-montreal text-[15px] font-medium">Choose your inner layout</h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {catalogue.layouts.map(l => <CollectionCard key={l.id} home product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
+      </div>
+    </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">Choose your cover</h2><CoverChoiceScroller>
+      {collections.map(([id, name]) => {
+        const sample = catalogue.covers.find(c => c.collectionId === id);
+        return <Link key={id} href={href(layout.id, id)} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
+          <div className="relative aspect-[4/3] overflow-hidden">{sample && <Image src={sample.image} loader={sample.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={name} fill sizes="(min-width: 1024px) 420px, (min-width: 640px) 43vw, 100vw" className="scale-[1.3] object-contain transition-transform duration-500 group-hover:scale-[1.35] motion-reduce:transition-none" />}</div>
+          <div className="px-4 pt-2 pb-5"><h2 className="text-[14px] leading-snug font-medium sm:text-[16px]">{name}</h2><p className="mt-1.5 text-[12px] leading-relaxed text-neutral-600">Explore the collection</p></div>
+        </Link>;
+      })}
+      <Link href={plannerProductHref(layout, "", "solid")} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
+        <div className="flex aspect-[4/3] items-center justify-center gap-2" aria-hidden="true">{["#000080", "#17b7ab", "#bbd53c", "#a150d1", "#e71880"].map(hex => <span key={hex} style={{ background: hex }} className="h-24 w-6 rounded-[2px] sm:h-28 sm:w-7" />)}</div>
+        <div className="px-4 pt-2 pb-5"><h2 className="text-[14px] leading-snug font-medium sm:text-[16px]">Create your own</h2><p className="mt-1.5 text-[12px] leading-relaxed text-neutral-600">Choose a solid colour and add your text, or upload your own artwork.</p></div>
+      </Link>
+    </CoverChoiceScroller></> : <section aria-label={`${selectedCollection[1]} covers`} className="mt-10 font-montreal">
+      <div className="mb-5 flex flex-wrap justify-between gap-3 text-[13px] text-neutral-600"><p>{designs.length} covers · {layout.label}</p><Link href={href(layout.id)} className={`underline underline-offset-4 ${focus}`}>Change collection</Link></div>
+      <ul className="grid grid-cols-2 gap-[5px] sm:grid-cols-3 lg:grid-cols-4">
+        {designs.slice(0, visible).map(c => <li key={c.id} className="min-w-0 bg-[#f6f5f2]"><Link href={plannerProductHref(layout, catalogueSlug(c.name))} className={`group flex h-full flex-col ${focus}`}>
+          <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={c.image} loader={c.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={`${c.name} cover`} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none sm:p-4" /></div>
+          <div className="mt-auto px-3 py-4 sm:px-4"><h2 className="text-[18px] leading-snug font-medium text-black sm:text-[20px]">{c.name}</h2><p className="mt-1 text-[12px] text-neutral-600">{layout.label}</p><p className="mt-3 text-[15px] text-black sm:text-[16px]">From {price(layout.price + c.price)}</p></div>
+        </Link></li>)}
+      </ul>
+      {designs.length > visible && <button type="button" onClick={() => setVisible(n => n + 12)} className={`mx-auto mt-9 block rounded-full border border-neutral-300 px-6 py-2 font-montreal text-[13px] hover:bg-neutral-50 ${focus}`}>Load more</button>}
+    </section>}
+  </div>;
+}

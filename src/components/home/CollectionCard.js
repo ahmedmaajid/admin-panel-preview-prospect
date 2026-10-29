@@ -9,7 +9,7 @@ const rupees = new Intl.NumberFormat("en-LK", {
 
 export default function CollectionCard({ product, listing = false, home = false, priority = false, imageSizes }) {
   const { slug, name, shortDescription, basePrice, image } = product;
-  const href = `/products/${encodeURIComponent(slug)}`;
+  const href = product.href || `/products/${encodeURIComponent(slug)}`;
   const Heading = listing ? "h2" : "h3";
   const from = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
@@ -20,7 +20,7 @@ export default function CollectionCard({ product, listing = false, home = false,
       <article className="h-full min-w-0 bg-neutral-50 text-[#111]">
         <Link href={href} className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <div className="relative aspect-[3/4] overflow-hidden bg-neutral-50">
-            <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className="object-cover transition-transform duration-500 ease-out hover:scale-[1.025] motion-reduce:transition-none" />
+            <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className="object-contain p-3 sm:p-4" />
           </div>
           <div className="min-h-[92px] px-3 py-4 font-montreal sm:min-h-[104px] sm:px-4 sm:py-5">
             <h3 className="line-clamp-1 text-[15px] leading-[1.2] font-normal sm:text-[19px]">{name}</h3>
@@ -55,7 +55,7 @@ export default function CollectionCard({ product, listing = false, home = false,
             fill
             loading={priority ? "eager" : "lazy"}
             sizes={imageSizes || "(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"}
-            className="object-cover"
+            className="object-contain p-3 sm:p-4"
           />
         </div>
 
@@ -80,7 +80,7 @@ export default function CollectionCard({ product, listing = false, home = false,
         <div />
       ) : (
         <div className={`mt-3 flex items-center justify-between gap-3 ${home ? "px-4 sm:px-5" : "px-1 sm:px-1.5"}`}>
-          {home ? <Link href={href} className="inline-flex min-h-7 items-center font-montreal text-[12px] tracking-normal text-black underline underline-offset-4">Choose options</Link> : <AddToCartButton
+          {home || product.href ? <Link href={href} className="inline-flex min-h-7 items-center font-montreal text-[12px] tracking-normal text-black underline underline-offset-4">Choose options</Link> : <AddToCartButton
             className="font-montreal text-[12px] tracking-normal text-black"
             item={{
               key: slug,

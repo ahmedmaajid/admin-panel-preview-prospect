@@ -47,16 +47,20 @@ export async function priceCheckout(body, owner) {
   const fonts = body.items.some(item => item.personalisation.name || item.personalisation.initials) ? await getPersonalisationFonts() : [];
   const items = body.items.map((item) => {
     const product = bySlug.get(item.productSlug);
+    if (product?.tags?.includes("pricing-review")) fail("Prices are awaiting confirmation. Please contact Colour Press before ordering.");
     if (!product || product.acceptingOrders === false || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
     const s = item.selection;
     const custom = product.customisation || {};
+    for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
+      if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
+    }
     const layout = product.layouts.find((row) => row.value === s.layout);
     if (product.layouts.length && !layout) fail(`Choose a valid layout for ${product.name}.`);
     if (!product.layouts.length && s.layout && s.layout !== "default") fail("Invalid layout.");
     if (product.coverTypes.length && !product.coverTypes.includes(s.coverType)) fail("Choose a valid cover type.");
-    const binding = ["spiral", "hardbound"].find((value) =>
-      [value, `${s.coverType === "hardcover" ? "Hardcover" : "Softcover"} ${value === "spiral" ? "Spiral bound" : "Hardbound"}`.toLowerCase(),
-        `${s.coverType} ${value === "spiral" ? "spiral bound" : "hard bound"}`].includes(s.binding?.toLowerCase()));
+    const binding = ["spiral", "hardbound", "perfectbound"].find((value) =>
+      [value, `${s.coverType === "hardcover" ? "Hardcover" : "Softcover"} ${value === "spiral" ? "Spiral bound" : value === "perfectbound" ? "Perfect bound" : "Hardbound"}`.toLowerCase(),
+        `${s.coverType} ${value === "spiral" ? "spiral bound" : value === "perfectbound" ? "perfect bound" : "hard bound"}`].includes(s.binding?.toLowerCase()));
     if (product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
     if (binding === "spiral" && !product.spiralColours.includes(s.spiralColour)) fail("Choose an available spiral colour.");
     if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
@@ -86,6 +90,7 @@ export async function priceCheckout(body, owner) {
     unit += personalPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
+    let monogramCover = false;
     if (ownDesignUrl) {
       if (!custom.allowOwnDesign && !["planner", "notebook"].includes(product.type)) fail("This product does not accept an uploaded cover.");
       addOns.push(addCharge("Own cover design", custom.ownDesignPrice));
@@ -97,6 +102,8 @@ export async function priceCheckout(body, owner) {
     } else if (custom.coverDesigns?.length) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");
+      monogramCover = design.code === "2027-GAME-23";
+      if (monogramCover && p.initials.length > 1) fail("Choose one centre initial for The Trump Card.");
       const charge = addCharge(design.name, design.priceAdd);
       cover = { name: design.name, thumbnail: design.image?.url || design.thumbnail, priceAdd: charge.price };
       if (s.colour && (!design.allowsColour || !design.colours.some((colour) => colour.name === s.colour))) fail("Choose an available cover colour.");
@@ -111,8 +118,9 @@ export async function priceCheckout(body, owner) {
       product: product._id, productCode: product.slug, name: product.name, image: product.images?.[0]?.url || "",
       layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
       binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
+      paper: s.paper || undefined, finish: s.finish || undefined,
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: item.note, personalisation: { text: personalText, font: personalText ? selectedFont.name : "", fontId: personalText ? selectedFont.id : "", fontUrl: personalText ? selectedFont.fileUrl : "", placement: personalText ? p.placement : "", foil, price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre initial: ${p.initials}` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? selectedFont.name : "", fontId: personalText ? selectedFont.id : "", fontUrl: personalText ? selectedFont.fileUrl : "", placement: personalText ? monogramCover && p.initials && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

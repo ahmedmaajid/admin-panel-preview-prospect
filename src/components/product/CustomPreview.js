@@ -45,6 +45,7 @@ export default function CustomPreview({
   colour = "",
   designImage = "",
   name = "",
+  monogram = "",
   foil = "gold",
   fontFamily = "var(--font-sans), sans-serif",
   pageStyle = "ruled",
@@ -102,6 +103,22 @@ export default function CustomPreview({
           }}
         >
           <defs>
+            <filter id={id("book-shadow")} x="-20%" y="-15%" width="150%" height="145%">
+              <feDropShadow dx="5" dy="8" stdDeviation="7" floodColor="#25221c" floodOpacity=".2" />
+            </filter>
+            <linearGradient id={id("cover-light")} x1="0" x2="1">
+              <stop offset="0" stopColor="#000" stopOpacity=".23" />
+              <stop offset=".04" stopColor="#fff" stopOpacity=".2" />
+              <stop offset=".09" stopColor="#000" stopOpacity=".07" />
+              <stop offset=".2" stopColor="#fff" stopOpacity=".06" />
+              <stop offset=".94" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".1" />
+            </linearGradient>
+            <linearGradient id={id("paper-edge")} x1="0" x2="1">
+              <stop offset="0" stopColor="#bdb8ad" />
+              <stop offset=".45" stopColor="#f8f5ec" />
+              <stop offset="1" stopColor="#d6d1c6" />
+            </linearGradient>
             <linearGradient id={id("foil")} x1="0" y1="0" x2="1" y2="1">
               {(stops || ["#2a2a2a", "#2a2a2a", "#2a2a2a"]).map((stop, i) => (
                 <stop
@@ -133,6 +150,11 @@ export default function CustomPreview({
               <rect x="70" y="36" width="320" height="520" rx="6" />
             </clipPath>
           </defs>
+          {!usePhoto && <g>
+            <rect x="76" y="43" width="326" height="522" rx="6" fill={shade(cloth, -.3)} filter={`url(#${id("book-shadow")})`} />
+            <rect x="83" y="45" width="314" height="515" rx="3" fill={`url(#${id("paper-edge")})`} />
+            {[0, 1, 2, 3].map(line => <path key={line} d={`M${391 + line * 1.6} 51 V554 M86 ${556 + line} H392`} fill="none" stroke="#b4aea1" strokeOpacity=".5" strokeWidth=".55" />)}
+          </g>}
           <rect
             x="78"
             y="48"
@@ -161,14 +183,23 @@ export default function CustomPreview({
                 preserveAspectRatio="xMidYMid slice"
               />
             )}
+            {usePhoto && monogram && <g aria-label={`Centre initial ${monogram}`}>
+              <rect x="151" y="181" width="160" height="161" fill="#e7ddce" />
+              <text x="230" y="265" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#b99a62"} style={{ fontFamily, fontSize: 150, fontWeight: 400 }}>{monogram}</text>
+            </g>}
             <rect
               x="70"
               y="36"
               width="320"
               height="520"
               filter={`url(#${id("noise")})`}
-              opacity={usePhoto ? ".12" : ".45"}
+              opacity=".12"
             />
+            {!usePhoto && <>
+              <rect x="70" y="36" width="320" height="520" fill={`url(#${id("cover-light")})`} />
+              {!spiral && <path d="M91 42 V550" fill="none" stroke={shade(cloth, -.35)} strokeOpacity=".45" strokeWidth="1.2" />}
+              <path d="M77 39 H384 Q387 39 387 43 V549" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="1" />
+            </>}
             {has("gift-wrap") && (
               <rect
                 x="70"

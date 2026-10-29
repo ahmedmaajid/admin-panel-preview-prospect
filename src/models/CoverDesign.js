@@ -15,6 +15,7 @@ const CoverDesignSchema = new mongoose.Schema(
       publicId: { type: String, default: "" },
       format: { type: String, enum: ["", "pdf"], default: "" },
     },
+    mockup: { url: { type: String, default: "" }, publicId: { type: String, default: "" } },
     // Kept so older cover records can still be read while they are migrated.
     thumbnail: { type: String, default: "" },
     allowsColour: { type: Boolean, default: false },
@@ -31,4 +32,5 @@ CoverDesignSchema.index({ order: 1, name: 1 });
 if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("collection")) {
   mongoose.models.CoverDesign.schema.add({ collection: { type: mongoose.Schema.Types.ObjectId, ref: "CoverCollection", default: null } });
 }
+if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("mockup")) mongoose.models.CoverDesign.schema.add({ mockup: { url: String, publicId: String } });
 export default mongoose.models.CoverDesign || mongoose.model("CoverDesign", CoverDesignSchema);

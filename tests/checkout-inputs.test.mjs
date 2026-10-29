@@ -9,6 +9,15 @@ const form = {
 };
 const item = { key: "notebook", qty: 1, price: 1, config: { binding: "Softcover hardbound", total: 1, addons: ["Book band"] } };
 
+test("paper, finish and perfect binding reach the server contract without client prices", () => {
+  const result = buildCheckoutPayload({ items: [{ ...item, config: { binding: "Hardcover Perfect bound", paper: "Premium Off-White", finish: "Matte", paperPrice: 1 } }], form });
+  assert.deepEqual(result.errors, {});
+  assert.equal(result.payload.items[0].selection.paper, "Premium Off-White");
+  assert.equal(result.payload.items[0].selection.finish, "Matte");
+  assert.equal(result.payload.items[0].selection.binding, "Hardcover Perfect bound");
+  assert.equal(result.payload.items[0].selection.paperPrice, undefined);
+});
+
 test("Sri Lankan mobile formats normalize to the same international number", () => {
   for (const value of ["0771234567", "077 123-4567", "+94 (77) 123 4567", "94771234567", "0094771234567", "771234567"]) {
     assert.equal(normalizeSriLankanMobile(value), "+94771234567");

@@ -6,6 +6,14 @@ import { buildCheckoutPayload } from "../src/lib/checkout-inputs.js";
 
 const product = products.find((row) => row.slug === "notebook-planner");
 
+test("solid covers, paper and lamination survive reopening a customised line", () => {
+  const selection = savedSelection(product, { config: { coverId: "solid-colour", colour: "Teal", paper: "Premium Off-White", finish: "Gloss", binding: "Softcover spiral bound" } });
+  assert.equal(selection.coverMode, "solid");
+  assert.equal(selection.solidHex, "#17b7ab");
+  assert.equal(selection.paper, "Premium Off-White");
+  assert.equal(selection.finish, "Gloss");
+});
+
 test("a quick-add item reopens at its advertised softcover price", () => {
   const selection = savedSelection(product, { key: product.slug, price: 2700 });
   assert.equal(selection.cover, "softcover");

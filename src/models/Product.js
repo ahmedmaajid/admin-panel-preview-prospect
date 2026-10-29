@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -49,9 +49,11 @@ const ProductSchema = new Schema(
     // ----- Options (only filled ones are shown) -----
     layouts: [LayoutSchema],      // each layout has hardcover + softcover price
     coverTypes: { type: [String], enum: ["hardcover", "softcover"], default: ["hardcover", "softcover"] },
-    bindings: { type: [String], enum: ["spiral", "hardbound"], default: ["spiral", "hardbound"] }, // same price
+    bindings: { type: [String], enum: ["spiral", "hardbound", "perfectbound"], default: ["spiral", "hardbound"] }, // same price
     spiralColours: { type: [String], enum: ["black", "white"], default: ["black", "white"] },
     innerPages: [ChoiceSchema],   // ruled, blank, dotted (notebooks)
+    paperOptions: { type: [String], default: [] },
+    finishOptions: { type: [String], default: [] },
 
     // ----- Customisation (turn each step on/off per product) -----
     customisation: {

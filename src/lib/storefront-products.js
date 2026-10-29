@@ -38,6 +38,7 @@ export function productCard(product, category) {
   const categoryKey = categoryId(category.slug);
   return {
     id: String(product._id), slug: product.slug, name: product.name,
+    href: (product.tags || []).includes("client-2027") ? `/shop?layout=${encodeURIComponent(layout?.value || "")}` : undefined,
     cardName: product.name.split(",")[0], cardMeta: category.name,
     category: categoryKey,
     categoryIds: [...new Set([categoryKey, ...(personal ? ["personalised-stationery"] : [])])],
@@ -180,7 +181,7 @@ export async function getStorefrontProducts(options = {}) {
   const filter = conditions.length ? { ...baseFilter, $and: conditions } : baseFilter;
   const [rows, total, resolvedFacets] = await Promise.all([
     Product.find(filter)
-      .select("name slug type category shortDescription description basePrice quoteOnly layouts isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
+      .select("name slug type category shortDescription description basePrice quoteOnly layouts tags isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
       .slice("images", 1)
       .sort(SORTS[sort]).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),

@@ -458,6 +458,7 @@ export default function Navbar() {
   else if (menuOpen) state = "bg-transparent";
   else if (legalPage) state = overHero && !shopOpen ? "bg-transparent backdrop-blur-sm" : "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
   else if (pathname === "/faq") state = "bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]";
+  else if (pathname === "/") state = "bg-white/60 backdrop-blur-md shadow-[inset_0_-1px_0_rgb(0_0_0/0.06)]";
   else if (overHero && pathname === "/corporate") state = "bg-transparent";
   else if (overHero) state = "pointer-events-none invisible opacity-0";
   else if (shopOpen) state = "bg-bg shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]";

@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
 import { orderText } from "@/lib/orderText";
+import { catalogueSlug, matchesCatalogueChoice } from "@/config/planner-layouts";
 import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
@@ -28,13 +30,15 @@ const COVER_NOTE = {
   hardcover: "A firm board that holds its shape on a desk.",
   softcover: "A lighter cover, easier to carry in a bag.",
 };
-const BIND_LABEL = { hardbound: "Hardbound", spiral: "Spiral bound" };
+const BIND_LABEL = { hardbound: "Hardbound", spiral: "Spiral bound", perfectbound: "Perfect bound" };
 const BIND_NOTE = {
-  hardbound: "Sewn into the cover, so the book stays in one piece.",
+  hardbound: "A traditional book finish with a firm spine.",
   spiral: "Opens flat, and the pages turn on a wire.",
+  perfectbound: "Pages are glued along the spine for a clean, smooth finish.",
 };
 const BIND_IMAGE = {
   hardbound: "/images/products/bindings/blank-hardbound-cover.jpeg",
+  perfectbound: "/images/products/bindings/blank-hardbound-cover.jpeg",
   spiral: "/images/products/bindings/blank-black-spiral-cover.jpeg",
 };
 const PAGE_NOTE = {
@@ -125,7 +129,16 @@ function CardBadges({ id = "cb", className = "" }) {
 
 // Aesop-style product hero: large image with thumbnails on the left, product info and
 // options on the right (title first on mobile), then the tabbed details section full width.
-export default function ProductDetail({ product, children }) {
+export default function ProductDetail(props) {
+  const searchParams = useSearchParams();
+  const initialCoverChoice = searchParams.get("coverDesign") || "";
+  const entryMode = initialCoverChoice ? "collection" : ["solid", "upload"].includes(searchParams.get("mode")) ? searchParams.get("mode") : "collection";
+  // A new product/cover journey must not inherit the previous customiser's state.
+  // Ignore lettering and drawer query changes so an open preview stays intact.
+  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} />;
+}
+
+function ProductDetailContent({ product, children, entryMode, initialCoverChoice }) {
   const router = useRouter();
   const covers = product.coverTypes?.length
     ? product.coverTypes
@@ -152,7 +165,7 @@ export default function ProductDetail({ product, children }) {
   const [cover, setCover] = useState(
     covers.includes("hardcover") ? "hardcover" : covers[0],
   );
-  const [coverId, setCoverId] = useState(coverDesigns[0]?.id ?? "");
+  const [coverId, setCoverId] = useState(coverDesigns.find(c => matchesCatalogueChoice(c, initialCoverChoice))?.id || coverDesigns[0]?.id || "");
   const [binding, setBinding] = useState(
     bindings.includes("hardbound") ? "hardbound" : bindings[0],
   );
@@ -160,6 +173,8 @@ export default function ProductDetail({ product, children }) {
   const spiralColours = product.spiralColours?.length ? product.spiralColours : SPIRAL_COLOURS.map((item) => item.value);
   const [spiralColour, setSpiralColour] = useState(spiralColours.includes("black") ? "black" : spiralColours[0]);
   const [innerPage, setInnerPage] = useState(pages[0]?.value ?? "");
+  const [paper, setPaper] = useState(product.paperOptions?.[0] || "");
+  const [finish, setFinish] = useState(product.finishOptions?.[0] || "");
   const [layoutValue, setLayoutValue] = useState(layouts[0].value);
   const colourList = product.colours?.length ? product.colours : [];
   const [colour, setColour] = useState(colourList[0]?.id ?? "");
@@ -169,8 +184,8 @@ export default function ProductDetail({ product, children }) {
   const [collectionFilter, setCollectionFilter] = useState("");
   const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
   const coverCollections = [...new Map(coverDesigns.filter(c => c.collectionId && c.collectionName).map(c => [c.collectionId, c.collectionName])).entries()];
-  const [designJourney, setDesignJourney] = useState(false);
-  const [coverMode, setCoverMode] = useState("collection");
+  const [designJourney, setDesignJourney] = useState(entryMode === "upload");
+  const [coverMode, setCoverMode] = useState(entryMode);
   const [solidColour, setSolidColour] = useState(SOLID_COVERS[0].name);
   const [bindingPreview, setBindingPreview] = useState("");
   useEffect(() => {
@@ -194,7 +209,7 @@ export default function ProductDetail({ product, children }) {
     return () => window.removeEventListener("customise:change", onChange);
   }, []);
   const [coin, setCoin] = useState(null);
-  const [variantsOpen, setVariantsOpen] = useState(false);
+  const [variantsOpen, setVariantsOpen] = useState(Boolean(product.clientCatalogue));
   const [barOn, setBarOn] = useState(false);
   const detailsStartRef = useRef(null);
 
@@ -221,8 +236,10 @@ export default function ProductDetail({ product, children }) {
     product.prices.hardcover;
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
+  const displayName = product.clientCatalogue && coverMode === "collection" && chosenCover ? `${chosenCover.name} — ${product.name}` : product.name;
   const selectedPage = pages.find((p) => p.value === innerPage);
   const solid = SOLID_COVERS.find((item) => item.name === solidColour) || SOLID_COVERS[0];
+  const coverChoiceLabel = coverMode === "solid" ? `${solid.name} solid cover` : coverMode === "upload" ? "Your own artwork" : chosenCover?.name;
   const price = bindingPrice + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
@@ -252,6 +269,8 @@ export default function ProductDetail({ product, children }) {
     BIND_LABEL[binding] || binding,
     binding === "spiral" ? `${spiralColour} spiral` : null,
     pageLabel,
+    paper,
+    finish,
     coverMode === "solid" ? solid.name : colourName,
   ]
     .filter(Boolean)
@@ -259,7 +278,7 @@ export default function ProductDetail({ product, children }) {
   const line = product.description || product.shortDescription;
 
   const lineItem = () => ({
-    key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.name : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
+    key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.name : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${paper}-${finish}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
     title: product.name,
     opts,
     price,
@@ -276,6 +295,7 @@ export default function ProductDetail({ product, children }) {
       spiralColour: binding === "spiral" ? spiralColour : "",
       pageId: innerPage || "",
       pages: pageLabel || "",
+      paper, finish,
       colour: coverMode === "solid" ? solid.name : colourName,
       file: coverMode === "upload" ? ownDesign || "" : "",
       ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "",
@@ -297,6 +317,8 @@ export default function ProductDetail({ product, children }) {
       addons: product.addons || [],
       images: product.images || [],
       preview: product.preview || null,
+      paperOptions: product.paperOptions || [], finishOptions: product.finishOptions || [],
+      acceptingOrders: product.acceptingOrders !== false, pricingReview: product.pricingReview,
       prices: {
         hardcover: layout.hardcoverPrice,
         softcover: layout.softcoverPrice,
@@ -323,14 +345,12 @@ export default function ProductDetail({ product, children }) {
   };
   // This product only. The saved bag is not changed.
   const addToCart = () => {
-    if (product.acceptingOrders === false) return;
     if (uploadingDesign) return;
     const item = lineItem();
     for (let i = 0; i < qty; i++) addToBag(item);
     openBag();
   };
   const openCustomisation = () => {
-    if (product.acceptingOrders === false) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("customise") !== "1") {
       url.searchParams.set("customise", "1");
@@ -339,7 +359,7 @@ export default function ProductDetail({ product, children }) {
     window.dispatchEvent(new Event("customise:open"));
   };
   const purchaseNow = () => {
-    if (product.acceptingOrders === false) return;
+    if (product.acceptingOrders === false || product.pricingReview) return;
     if (uploadingDesign) return;
     prepareBuyNow({ ...lineItem(), qty });
     router.push("/checkout?buy=1");
@@ -354,9 +374,11 @@ export default function ProductDetail({ product, children }) {
     binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
     colour: coverMode === "solid" ? solid.name : colourName,
     pages: pageLabel,
+    paper, finish,
     personalisation: custom?.personalisation || "None",
     addons: custom?.addons || "None",
     total: (price + (custom?.extras || 0)) * qty,
+    pricingReview: product.pricingReview,
   });
   const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
 
@@ -370,7 +392,10 @@ export default function ProductDetail({ product, children }) {
     spiralColour,
   };
   const spiral = String(binding || "").toLowerCase().includes("spiral");
-  const coverPhoto = coverMode === "solid" ? {
+  const coverPhoto = coverMode === "upload" ? {
+    key: "own-design", label: "Your own cover design",
+    render: () => <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-neutral-100 p-8 text-center font-montreal text-neutral-600"><span className="text-[22px]">Your cover, your way</span><span className="max-w-xs text-[14px]">{ownDesign ? `${ownDesign} is uploaded. Your artwork will be used for the printed cover.` : "Upload your print-ready PDF using the options alongside."}</span></div>,
+  } : coverMode === "solid" ? {
     key: `solid-${solid.name}-${binding}`,
     label: `${solid.name} solid cover`,
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} colour={solid.hex} designImage="" binding={binding} spiralColour={spiralColour} bare />,
@@ -388,7 +413,7 @@ export default function ProductDetail({ product, children }) {
         label: chosenCover.name,
         render: (cls, big) => (
           <Image
-            src={chosenCover.image}
+            src={chosenCover.mockup || chosenCover.image}
             alt={chosenCover.name}
             fill
             priority={big}
@@ -406,12 +431,12 @@ export default function ProductDetail({ product, children }) {
     coverPhoto,
     {
       key: `inside-${selectedPage?.value || "default"}`,
-      zoom: Boolean(selectedPage?.image),
+      zoom: Boolean(selectedPage?.image || product.preview?.insideImage),
       label: selectedPage?.label ? `${selectedPage.label} inside pages` : "Inside pages",
-      render: (cls, big) => selectedPage?.image ? (
+      render: (cls, big) => selectedPage?.image || product.preview?.insideImage ? (
         <Image
-          src={selectedPage.image}
-          alt={`${selectedPage.label} inside pages`}
+          src={selectedPage?.image || product.preview.insideImage}
+          alt={`${selectedPage?.label || product.name} inside pages`}
           fill
           sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"}
           className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`}
@@ -447,7 +472,7 @@ export default function ProductDetail({ product, children }) {
 
   const barLine = [
     layout.label,
-    chosenCover?.name,
+    coverChoiceLabel,
     BIND_LABEL[binding] || binding,
     binding === "spiral" ? `${spiralColour} wire` : null,
     pageLabel,
@@ -469,11 +494,11 @@ export default function ProductDetail({ product, children }) {
       >
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-3 sm:h-[76px] sm:gap-5 md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
           <span className="relative grid size-10 shrink-0 place-items-center sm:size-12">
-            <BookPreview {...preview} className="w-[80%]" />
+            {product.clientCatalogue ? coverMode === "solid" ? <CustomPreview preview={{ coverImage: "" }} colour={solid.hex} binding={binding} spiralColour={spiralColour} bare /> : coverMode === "upload" ? <span className="text-[11px]">PDF</span> : chosenCover && <Image src={chosenCover.mockup || chosenCover.image} alt="" fill sizes="48px" className="object-contain" /> : <BookPreview {...preview} className="w-[80%]" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-montreal text-[15px] font-normal text-head sm:text-[16px]">
-              {product.name}
+              {displayName}
             </p>
             {barLine && (
               <p className="truncate text-[13px] font-normal text-mid">
@@ -481,15 +506,15 @@ export default function ProductDetail({ product, children }) {
               </p>
             )}
           </div>
-          <button type="button" disabled={product.acceptingOrders === false} onClick={openCustomisation} className="hidden h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 min-[480px]:inline-flex sm:h-11 sm:px-5 sm:text-[14px]">Customise this</button>
-          <button
+          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
+          {product.acceptingOrders !== false && !product.pricingReview && <button
             type="button"
-            disabled={product.acceptingOrders === false} onClick={purchaseNow}
+            onClick={purchaseNow}
             className="inline-flex h-10 shrink-0 items-center gap-2 bg-neutral-900 px-3 text-[13px] font-medium whitespace-nowrap text-white tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
           >
-            {product.acceptingOrders === false ? "Temporarily unavailable" : <><span className="hidden sm:inline">{rs(price)} </span>Purchase now</>}
+            <span className="hidden sm:inline">{rs(price)} </span>Purchase now
             <CardBadges id="bar-cards" className="hidden sm:inline-flex" />
-          </button>
+          </button>}
         </div>
       </div>}
 
@@ -502,7 +527,7 @@ export default function ProductDetail({ product, children }) {
               className="font-montreal text-[22px] leading-tight font-normal lg:text-[26px]"
               style={{ color: "#333333" }}
             >
-              {product.name}
+              {displayName}
             </h1>
             <p
               className="mt-3 font-montreal text-[16px] font-normal"
@@ -511,6 +536,10 @@ export default function ProductDetail({ product, children }) {
             >
               {product.quoteOnly ? "Price on request" : rs(price)}
             </p>
+            {product.pricingReview && <p className="mt-3 text-[13px] leading-relaxed text-neutral-600">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
+            {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-6 font-montreal text-[15px] font-medium text-white transition-colors hover:bg-neutral-700 lg:hidden">Customise this</button>}
+            {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-neutral-600">{chosenCover.note}</p>}
+
             {line && (
               <div className="mt-8 max-w-[42rem] space-y-3 text-[16px] leading-[1.8] font-normal text-neutral-700">
                 {line.split(/\n\n+/).map((paragraph) => (
@@ -536,10 +565,10 @@ export default function ProductDetail({ product, children }) {
                 className="group flex w-full flex-col items-start gap-4 bg-neutral-50 px-5 py-5 text-left transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none"
               >
                 <span className="min-w-0">
-                  <span className="block text-[16px] font-semibold text-neutral-900">Choose your cover and finish</span>
-                  <span className="mt-2 block text-[13px] leading-relaxed text-neutral-600">Explore {coverDesigns.length > 0 ? `${coverDesigns.length} cover designs` : "our covers"}, choose your binding and make it yours.</span>
+                  <span className="block text-[16px] font-semibold text-neutral-900">{product.clientCatalogue ? "Choose your finish and binding" : "Choose your cover and finish"}</span>
+                  <span className="mt-2 block text-[13px] leading-relaxed text-neutral-600">{product.clientCatalogue ? "Choose your options, then add your personal touches in Customise this." : `Explore ${coverDesigns.length || "our"} cover designs, choose your binding and make it yours.`}</span>
                   <span className="mt-1 block truncate text-[13px] font-normal text-mid">
-                    {[layouts.length > 1 ? layout.label : null, chosenCover?.name, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
+                    {[layouts.length > 1 ? layout.label : null, coverChoiceLabel, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="flex w-full items-center justify-center gap-2 border-t border-neutral-200 pt-4 text-[13px] font-medium text-neutral-900">
@@ -573,11 +602,12 @@ export default function ProductDetail({ product, children }) {
               </fieldset>
             )}
 
-            <div className={`grid ${product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="tablist" aria-label="Cover choice">
-              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload Design"]].filter(([mode]) => mode !== "upload" || product.allowOwnDesign !== false).map(([mode, label]) => (
+            {(!product.clientCatalogue || entryMode !== "collection") && <div className={`grid ${product.clientCatalogue || product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="group" aria-label="Cover choice">
+              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload Design"]].filter(([mode]) => (!product.clientCatalogue || mode !== "collection") && (mode !== "upload" || product.allowOwnDesign !== false)).map(([mode, label]) => (
                 <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-white text-neutral-950" : "text-neutral-600 hover:bg-white/60"}`}>{label}</button>
               ))}
-            </div>
+            </div>}
+            {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`/shop?layout=${encodeURIComponent(layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
             {coverMode === "solid" && (
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
@@ -611,7 +641,7 @@ export default function ProductDetail({ product, children }) {
                 {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-neutral-600"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
               </div>
             )}
-            {coverMode === "collection" && coverDesigns.length > 0 && (
+            {!product.clientCatalogue && coverMode === "collection" && coverDesigns.length > 0 && (
               <fieldset className="mb-6">
                 <legend className={choiceLabel}>
                   <span>Cover design</span>
@@ -675,6 +705,7 @@ export default function ProductDetail({ product, children }) {
 
             <div className="space-y-6 border-t border-neutral-100 pt-6">
               <p className="font-montreal text-[14px] font-semibold text-neutral-900">Finish and binding</p>
+              {[["Paper", product.paperOptions || [], paper, setPaper], ["Cover finish", product.finishOptions || [], finish, setFinish]].filter(([, options]) => options.length).map(([label, options, value, update]) => <fieldset key={label}><legend className={choiceLabel}>{label}</legend><div className="grid grid-cols-2 gap-2">{options.map(option => <label key={option} className={optionCard(value === option)}><input className="sr-only" type="radio" name={label} value={option} checked={value === option} onChange={() => update(option)} /><span className="font-montreal text-[14px]">{option}</span></label>)}</div></fieldset>)}
             <fieldset>
               <legend className={choiceLabel}>
                 <span>Cover: </span>
@@ -876,12 +907,13 @@ export default function ProductDetail({ product, children }) {
             )}
 
             <div className="mt-5 grid gap-2.5">
+              {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-6 font-montreal text-[15px] font-medium text-white transition-colors hover:bg-neutral-700">Customise this</button>}
               <button
                 type="button"
-                disabled={product.acceptingOrders === false || uploadingDesign} onClick={addToCart}
+                disabled={uploadingDesign} onClick={addToCart}
                 className="flex min-h-12 w-full items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
               >
-                {product.acceptingOrders === false ? "Temporarily unavailable" : "Add to cart"}
+                Add to cart
               </button>
               <div className="grid gap-2">
                 <a
@@ -895,8 +927,8 @@ export default function ProductDetail({ product, children }) {
                 </a>
                 <button
                   type="button"
-                  disabled={product.acceptingOrders === false} onClick={openCustomisation}
-                  className={`${sideCta} px-2`}
+                  onClick={openCustomisation}
+                  className={`${product.clientCatalogue ? "hidden" : sideCta} px-2`}
                 >
                   <CustomiseMark />
                   <span>Customise this</span>
@@ -994,7 +1026,7 @@ export default function ProductDetail({ product, children }) {
       {!product.quoteOnly && <CustomisePanel
         product={product}
         qty={qty}
-        selection={{ coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
+        selection={{ paper, finish, coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
         onSelect={(next) => {
           if (Object.hasOwn(next, "file")) { setOwnDesign(next.file); setOwnDesignUrl(next.ownDesignUrl || ""); }
           if (next.coverId) setCoverId(next.coverId);

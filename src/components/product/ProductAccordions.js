@@ -5,7 +5,7 @@ import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, PROCESSING_TIME } from "@/config
 const rs = (n) => `LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const addOn = (slug) => ADD_ONS.find((a) => a.slug === slug);
 const COVER = { hardcover: "Hardcover", softcover: "Softcover" };
-const BIND = { spiral: "Spiral bound", hardbound: "Hardbound" };
+const BIND = { spiral: "Spiral bound", hardbound: "Hardbound", perfectbound: "Perfect bound" };
 const bindingName = (b) => (typeof b === "string" ? BIND[b] || b : b?.name || BIND[b?.binding] || b?.binding || "");
 const bindingNames = (list) => [...new Set((list || []).map(bindingName).filter(Boolean))];
 
@@ -55,7 +55,7 @@ function sectionsFor(product) {
   (product.specs || []).forEach((s) => s?.label && details.push([s.value, s.label]));
   (product.included || []).forEach((line) => details.push([line, "Included"]));
   details.push([PROCESSING_TIME, "Made to order, processing"]);
-  const shownAddons = product.addons?.length ? product.addons : extras;
+  const shownAddons = product.clientCatalogue ? product.addons || [] : product.addons?.length ? product.addons : extras;
   shownAddons.forEach((a) => details.push([rs(a.price), a.name]));
   if (details.length) {
     sections.push({

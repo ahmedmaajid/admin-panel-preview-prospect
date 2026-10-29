@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import CollectionCard from "@/components/home/CollectionCard";
 import SelectionLabel from "@/components/ui/SelectionLabel";
+import PlannerShop from "./PlannerShop";
 
 const SORTS = [
   { id: "bestsellers", label: "Best sellers" },
@@ -13,13 +15,25 @@ const SORTS = [
   { id: "price-desc", label: "Price high to low" },
 ];
 
+const LAYOUT_CARDS = [
+  { id: "daily", label: "Daily planner", image: "daily.jpeg", detail: "Plan each day" },
+  { id: "weekly", label: "Weekly planner", image: "weekly.jpeg", detail: "See your week together" },
+  { id: "notebook-planner", label: "Notebook planner", image: "notebook-planner.jpeg", detail: "Room for plans and notes" },
+  { id: "dated-full", label: "Full-page diary", image: "dated-full.png", detail: "One page per day" },
+  { id: "dated-half", label: "Half-page diary", image: "dated-half.png", detail: "Two days per page" },
+];
+
 const list = (params, key) => (params.get(key) || "").split(",").filter(Boolean);
 
 function countFilters(params) {
   return ["category", "layout", "cover", "binding", "pages", "colour", "price"].reduce((sum, key) => sum + list(params, key).length, 0) + (params.get("personal") === "1" ? 1 : 0);
 }
 
-export default function ShopBrowser({ initialData, initialCategory = null, categoryLabel }) {
+export default function ShopBrowser(props) {
+  return props.initialData.plannerJourney ? <PlannerShop catalogue={props.initialData.plannerJourney} /> : <ClassicShopBrowser {...props} />;
+}
+
+function ClassicShopBrowser({ initialData, initialCategory = null, categoryLabel }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -239,6 +253,29 @@ export default function ShopBrowser({ initialData, initialCategory = null, categ
             : "Planners, notebooks and gifts for the year ahead. Choose a layout, a cover and a binding, then add your name in foil. Each one is made to order and personalised for you."}
         </p>
       </header>
+
+      {LAYOUT_CARDS.some(card => facets.layout.some(option => option.id === card.id)) && (
+        <section aria-labelledby="layout-cards-title" className="px-5 pb-8 md:px-10 md:pb-10">
+          <div className="mb-4 flex items-center justify-between gap-4 font-montreal">
+            <h2 id="layout-cards-title" className="text-[15px] font-medium">Choose your inner layout</h2>
+            {list(filterParams, "layout").length > 0 && <Link href={urlFor({ layout: "" })} scroll={false} className="text-[12px] underline underline-offset-4">All layouts</Link>}
+          </div>
+          <div className="grid max-w-[1000px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {LAYOUT_CARDS.filter(card => facets.layout.some(option => option.id === card.id)).map(card => {
+              const on = list(filterParams, "layout").includes(card.id);
+              return <Link key={card.id} href={urlFor({ layout: on ? "" : card.id })} scroll={false} aria-current={on ? "true" : undefined} className={`group overflow-hidden rounded-sm border bg-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black ${on ? "border-black" : "border-neutral-200 hover:border-neutral-400"}`}>
+                <div className="relative aspect-[4/3] bg-[#faf6ef]">
+                  <Image src={`/images/layouts/${card.image}`} alt="" fill sizes="(min-width: 1024px) 190px, (min-width: 640px) 30vw, 45vw" className="object-contain" />
+                </div>
+                <div className="px-3 py-3">
+                  <p className="font-montreal text-[13px] font-medium">{card.label}</p>
+                  <p className="mt-1 text-[12px] leading-snug text-neutral-600">{card.detail}</p>
+                </div>
+              </Link>;
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="flex w-full min-w-0 flex-col gap-5 bg-[#f6f5f2] px-5 py-4 md:flex-row md:items-center md:justify-between md:px-10">
         <nav aria-label="Shop categories" className="flex w-full min-w-0 flex-nowrap gap-5 overflow-x-auto whitespace-nowrap md:flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

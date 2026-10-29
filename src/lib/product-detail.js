@@ -25,7 +25,7 @@ const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
 
 const bindingName = (cover, binding) => {
   const coverLabel = cover === "hardcover" ? "Hardcover" : "Softcover";
-  return `${coverLabel} ${binding === "spiral" ? "spiral bound" : "hardbound"}`;
+  return `${coverLabel} ${binding === "spiral" ? "spiral bound" : binding === "perfectbound" ? "perfect bound" : "hardbound"}`;
 };
 
 function serializeProduct(product) {
@@ -37,6 +37,8 @@ function serializeProduct(product) {
     collectionName: cover.collection?.name || "",
     note: cover.description || "Printed cover design",
     image: cover.image?.url || cover.thumbnail || "",
+    mockup: cover.mockup?.url || "",
+    monogram: cover.code === "2027-GAME-23",
     allowsColour: Boolean(cover.allowsColour),
     colours: (cover.colours || []).map((colour) => ({ name: colour.name, hex: colour.hex })),
     price: Number(cover.priceAdd) || 0,
@@ -83,6 +85,8 @@ function serializeProduct(product) {
     images: (product.images || []).map((item) => ({ url: item.url || "", alt: item.alt || product.name })),
     basePrice: Number(product.basePrice) || 0,
     acceptingOrders: product.acceptingOrders !== false,
+    clientCatalogue: (product.tags || []).includes("client-2027"),
+    pricingReview: (product.tags || []).includes("pricing-review"),
     quoteOnly: Boolean(product.quoteOnly),
     layouts: (product.layouts || []).map((layout) => ({
       label: layout.label,
@@ -100,6 +104,8 @@ function serializeProduct(product) {
       image: page.image || "",
     })),
     pages,
+    paperOptions: product.paperOptions || [],
+    finishOptions: product.finishOptions || [],
     covers,
     colours: [],
     addons,
@@ -119,7 +125,7 @@ function serializeProduct(product) {
       pageStyle: product.type === "notebook" ? "ruled" : "planner",
       clothColour: "#243832",
       ribbonColour: "#B8954A",
-      insideImage: product.innerPages?.[0]?.image || "",
+      insideImage: product.images?.[1]?.url || product.innerPages?.[0]?.image || "",
     },
   };
 }

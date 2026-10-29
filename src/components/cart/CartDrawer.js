@@ -68,6 +68,7 @@ export default function CartDrawer() {
   const savedItems = hydrated ? items : [];
 
   const lines = buyNow ?? savedItems;
+  const needsPriceConfirmation = lines.some((item) => item.checkoutProduct?.pricingReview || item.checkoutProduct?.acceptingOrders === false);
   const qty = savedItems.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = lines.reduce((sum, item) => sum + calcLineTotal(item), 0);  // Delivery depends on the address, so it is added at checkout. The bag shows the lowest fee.
   const deliveryFrom = Math.min(...DELIVERY_AREAS.map((a) => a.fee));
@@ -190,9 +191,9 @@ export default function CartDrawer() {
   };
 
   const message = [
-    "Hi Colour Press, I'd like to order:",
+    needsPriceConfirmation ? "Hi Colour Press, could you confirm my order and the final price for:" : "Hi Colour Press, I'd like to order:",
     ...lines.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(calcLineTotal(item))}`),
-    `Subtotal: ${rs(total)}`,
+    `${needsPriceConfirmation ? "Provisional subtotal" : "Subtotal"}: ${rs(total)}`,
     "Delivery: fee to be confirmed for my address",
     notes.trim() ? `Notes: ${notes.trim()}` : "",
   ]
@@ -377,7 +378,7 @@ export default function CartDrawer() {
         </div>
 
         {!empty && (
-          <div className="px-6 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(42,36,32,0.06)]">
+          <div className="bg-neutral-50 px-6 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] font-montreal shadow-[0_-1px_0_rgba(42,36,32,0.06)]">
             <dl>
               <div className="flex justify-between py-[3px] text-[14px] text-mid">
                 <dt>Subtotal</dt>
@@ -391,7 +392,7 @@ export default function CartDrawer() {
                 <dd className="tabular-nums">{rs(total)}</dd>
               </div>
             </dl>
-            <button
+            {!needsPriceConfirmation && <button
               type="button"
               onClick={() => {
                 if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines));
@@ -401,7 +402,8 @@ export default function CartDrawer() {
               className="mt-4 flex w-full items-center justify-center rounded-full bg-[#e71880] px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-[#e71890] active:scale-[0.98]"
             >
               Checkout
-            </button>
+            </button>}
+            {needsPriceConfirmation && <p className="mt-4 text-center text-[13px] leading-relaxed text-mid">Prices are for guidance. Confirm the final price on WhatsApp.</p>}
             <a
               className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[6px] text-[14px] font-medium text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
               href={`https://wa.me/${(site.contact.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(message)}`}
@@ -411,15 +413,15 @@ export default function CartDrawer() {
               <svg viewBox="0 0 24 24" className={`mr-2 size-[18px] ${icon}`} aria-hidden="true">
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
               </svg>
-              Order on WhatsApp
+              {needsPriceConfirmation ? "Send cart on WhatsApp" : "Order on WhatsApp"}
             </a>
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-[12.5px] text-subtle">
+            {!needsPriceConfirmation && <p className="mt-3 flex items-center justify-center gap-1.5 text-[12.5px] text-subtle">
               <svg viewBox="0 0 24 24" className={`size-3.5 ${icon}`} aria-hidden="true">
                 <rect width="16" height="10" x="4" y="11" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
               Secure card payments via PayHere
-            </p>
+            </p>}
           </div>
         )}
       </aside>

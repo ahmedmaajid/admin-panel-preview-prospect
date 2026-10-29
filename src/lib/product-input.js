@@ -1,6 +1,6 @@
 const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
 const coverTypes = new Set(["hardcover", "softcover"]);
-const bindings = new Set(["spiral", "hardbound"]);
+const bindings = new Set(["spiral", "hardbound", "perfectbound"]);
 const spiralColours = new Set(["black", "white"]);
 const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
 const objectIdPattern = /^[a-f0-9]{24}$/i;
@@ -109,7 +109,7 @@ export function parseProductInput(body) {
   if (selectedPlacements.some((value) => !placements.has(value))) fail("Select valid personalisation placements.");
 
   const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
-  const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 2);
+  const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 3);
   const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 2);
   if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
   if (selectedBindings.some((value) => !bindings.has(value))) fail("Select valid bindings.");
@@ -133,6 +133,8 @@ export function parseProductInput(body) {
     bindings: selectedBindings,
     spiralColours: selectedBindings.includes("spiral") ? selectedSpiralColours : [],
     innerPages,
+    paperOptions: cleanStringList(body.paperOptions ?? [], "Paper options", 10),
+    finishOptions: cleanStringList(body.finishOptions ?? [], "Cover finishes", 10),
     customisation: {
       coverDesigns: cleanReferenceList(customisation.coverDesigns ?? [], "cover design"),
       allowOwnDesign: cleanBoolean(customisation.allowOwnDesign, "Allow own design"),

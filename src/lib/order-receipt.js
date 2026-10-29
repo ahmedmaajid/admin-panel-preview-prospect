@@ -13,7 +13,7 @@ export const receiptDate = (value) => {
 export const receiptPayment = (order) => `${order?.paymentMode === "sandbox" ? "Sandbox · " : ""}${order?.paymentStatus === "paid" && order.paymentReceived === true ? "Paid" : order?.paymentReview ? "Payment review required" : ({ paid: "Paid", refunded: "Refunded", failed: "Payment failed", cancelled: "Payment cancelled", authorized: "Authorized — not captured", chargeback: "Payment reversed" })[order?.paymentStatus] || "Payment pending"}`;
 
 export function receiptItemDetails(item) {
-  return [item.layout?.label, item.coverType, item.binding, item.spiralColour && `${item.spiralColour} spiral`, item.innerPages?.label, item.cover?.name, item.colour?.name].filter(Boolean).join(" · ");
+  return [item.layout?.label, item.coverType, item.binding, item.spiralColour && `${item.spiralColour} spiral`, item.innerPages?.label, item.paper, item.finish, item.cover?.name, item.colour?.name].filter(Boolean).join(" · ");
 }
 
 export function receiptShareText(order) {

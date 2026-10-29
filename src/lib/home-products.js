@@ -33,7 +33,7 @@ export const getHomeProducts = cache(async (selection) => {
   if (selection === "under") filter.basePrice = { $gt: 0, $lt: 3000 };
 
   const rows = await Product.find(filter)
-    .select("name slug type category shortDescription basePrice layouts isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
+    .select("name slug type category shortDescription basePrice layouts tags isFeatured isNewArrival createdAt customisation.allowOwnDesign customisation.allowPersonalisation")
     .slice("images", 1)
     .sort(selection === "new" ? newest : selection === "under" ? { basePrice: 1, _id: 1 } : featured)
     .limit(8).lean();

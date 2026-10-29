@@ -20,7 +20,7 @@ function productImages(product) {
 }
 
 function displayedPrice(product) {
-  if (product.quoteOnly) return null;
+  if (product.quoteOnly || product.pricingReview) return null;
   const cover = product.coverTypes?.includes("hardcover") ? "hardcover" : product.coverTypes?.[0] || "hardcover";
   const layout = product.layouts?.[0];
   const base = layout?.[`${cover}Price`] ?? product.prices?.[cover] ?? product.basePrice;

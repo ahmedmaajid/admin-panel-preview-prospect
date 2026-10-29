@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -13,8 +13,10 @@ const OrderItemSchema = new Schema(
 
     layout: { label: String, priceAdd: Number },     // "Weekly planner"
     coverType: { type: String, enum: ["hardcover", "softcover"] },
-    binding: { type: String, enum: ["spiral", "hardbound"] },
+    binding: { type: String, enum: ["spiral", "hardbound", "perfectbound"] },
     spiralColour: { type: String, enum: ["black", "white"] },
+    paper: String,
+    finish: String,
     innerPages: { label: String, priceAdd: Number }, // "Dotted"
 
     cover: { name: String, thumbnail: String, priceAdd: Number },

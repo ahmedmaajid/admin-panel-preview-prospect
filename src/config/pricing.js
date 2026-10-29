@@ -5,7 +5,7 @@
 export const LAYOUTS = [
   { value: "notebook", label: "Notebook", hardcover: 2900, softcover: 2600 },
   { value: "dated-full", label: "Dated diary, one day per page", hardcover: 3200, softcover: 2800 },
-  { value: "dated-half", label: "Dated diary, half a day per page", hardcover: 2500, softcover: 2300 },
+  { value: "dated-half", label: "Dated diary, half page per day", hardcover: 2500, softcover: 2300 },
   { value: "notebook-planner", label: "Notebook planner", hardcover: 3000, softcover: 2700 },
   { value: "daily", label: "Daily planner", hardcover: 3100, softcover: 2700 },
   { value: "weekly", label: "Weekly planner", hardcover: 2900, softcover: 2600 },
@@ -19,6 +19,7 @@ export const COVER_TYPES = [
 export const BINDINGS = [
   { value: "spiral", label: "Spiral bound" },
   { value: "hardbound", label: "Hard bound" },
+  { value: "perfectbound", label: "Perfect bound" },
 ];
 
 export const SPIRAL_COLOURS = [

@@ -20,6 +20,20 @@ export async function PATCH(request, context) {
     if (raw.length > 1000) return json({ message: "Details too large." }, 413);
     let body;
     try { body = JSON.parse(raw); } catch { return json({ message: "Invalid cover details." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ message: "Invalid cover details." }, 400);
+    if (Object.hasOwn(body, "name") || Object.hasOwn(body, "description")) {
+      const changes = {};
+      if (Object.hasOwn(body, "name")) {
+        if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 100) return json({ message: "Enter a cover name up to 100 characters." }, 400);
+        changes.name = body.name.trim();
+      }
+      if (Object.hasOwn(body, "description")) {
+        if (typeof body.description !== "string" || body.description.trim().length > 300) return json({ message: "Keep the description within 300 characters." }, 400);
+        changes.description = body.description.trim();
+      }
+      const coverDesign = await CoverDesign.findByIdAndUpdate(id, changes, { new: true, runValidators: true }).lean();
+      return coverDesign ? json({ coverDesign }) : json({ message: "Cover not found." }, 404);
+    }
     if (Object.hasOwn(body, "order")) {
       if (!Number.isSafeInteger(body.order) || body.order < 1) return json({ message: "Choose an available display position." }, 400);
       try { return json(await saveCoverOrder({ id, order: body.order })); }

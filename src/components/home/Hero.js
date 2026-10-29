@@ -1,108 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { editorialMedia, videoPoster } from "@/config/editorial-media";
-import OpenMenuButton from "@/components/layout/OpenMenuButton";
-import OpenBagButton from "@/components/cart/OpenBagButton";
-import OpenSearchButton from "@/components/layout/OpenSearchButton";
-import { site } from "@/lib/site";
-import CategoryLinks from "@/components/layout/CategoryLinks";
+
 import HeroVideo from "./HeroVideo";
 
 // The first frame remains visible when autoplay is disabled or unavailable.
 function HeroImage() {
   return <Image src={videoPoster(editorialMedia.flatlay)} alt="Colour Press planners arranged flat with floral and illustrated covers" fill sizes="100vw" preload className="object-cover object-center" />;
-}
-
-const quickLink = "py-2 text-[#fff]";
-
-function DesktopHeroNav() {
-  return (
-    <div data-hero-nav className="absolute inset-x-0 top-0 z-20 hidden h-[76px] grid-cols-[1fr_auto_1fr] items-center px-pad text-[16px] font-normal md:grid">
-      <nav aria-label="Primary" className="flex h-full items-center gap-7 lg:gap-9">
-        <Link href="/shop">Shop all</Link>
-        <div data-category-menu className="group flex h-full items-center">
-          <button type="button" aria-haspopup="true" className="flex items-center gap-1.5">
-            Categories
-            <svg
-              viewBox="0 0 16 16"
-              className="size-3.5 transition-transform duration-300 group-hover:rotate-180 group-focus-within:rotate-180"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              aria-hidden="true"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
-          </button>
-          <div className="pointer-events-none invisible absolute inset-x-0 top-full -translate-y-1 bg-bg px-pad py-6 text-ink opacity-0 shadow-[0_18px_35px_rgb(0_0_0/0.08)] transition-[opacity,transform,visibility] duration-300 ease-out group-hover:pointer-events-auto group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-            <div className="grid grid-cols-[minmax(180px,0.55fr)_1fr_1fr] gap-3">
-              <nav aria-label="Product categories" className="flex flex-col items-start gap-2 pr-8 text-[16px] leading-[22px]">
-                <CategoryLinks />
-                <Link href="/shop" className="mt-3 underline underline-offset-4">
-                  Shop all
-                </Link>
-              </nav>
-              <Link href="/shop/planners" className="group/card block">
-                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
-                  <Image
-                    src={editorialMedia.planner}
-                    alt="Colour Press 2027 year planners"
-                    fill
-                    className="object-cover object-[center_35%] transition-transform duration-500 group-hover/card:scale-[1.015]"
-                    sizes="40vw"
-                  />
-                </span>
-                <span className="mt-2 block text-[15px]">2027 Year Planners</span>
-              </Link>
-              <Link href="/about" className="group/card block">
-                <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
-                  <Image
-                    src="/images/home/gift-banner.jpg"
-                    alt="The Colour Press story"
-                    fill
-                    className="object-cover transition-transform duration-500 group-hover/card:scale-[1.015]"
-                    sizes="40vw"
-                  />
-                </span>
-                <span className="mt-2 block text-[15px]">About Colour Press</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-        <Link href="/about">About</Link>
-        <Link href="/contact">Contact</Link>
-        <Link href="/track-order">Track order</Link>
-      </nav>
-
-      <Link href="/" aria-label="Colour Press home" className="relative h-12 w-16 justify-self-center">
-        <Image
-          src="/images/logo/logo-white.png"
-          alt="Colour Press"
-          width={500}
-          height={500}
-          loading="eager"
-          unoptimized
-          data-hero-logo-light
-          className="absolute top-1/2 left-1/2 h-[94px] w-[94px] max-w-none -translate-x-1/2 -translate-y-1/2"
-        />
-        <Image
-          src={site.logo}
-          alt=""
-          width={335}
-          height={258}
-          aria-hidden="true"
-          unoptimized
-          data-hero-logo-dark
-          className="absolute top-1/2 left-1/2 h-12 w-auto max-w-none -translate-x-1/2 -translate-y-1/2 opacity-0"
-        />
-      </Link>
-
-      <div className="flex items-center justify-self-end gap-7 lg:gap-9">
-        <OpenSearchButton className="py-3 text-[16px] font-normal" />
-        <OpenBagButton className="py-3 text-[16px] font-normal underline decoration-[0.5px] underline-offset-[6px] tabular-nums" />
-      </div>
-    </div>
-  );
 }
 
 export default function Hero() {
@@ -113,35 +17,17 @@ export default function Hero() {
       className="relative flex flex-col bg-bg p-inset font-glacial text-cream md:block md:min-h-0 md:p-0"
     >
       <div className="relative isolate flex h-[calc(90vh_-_2*var(--spacing-inset))] max-h-[760px] min-h-[520px] flex-col justify-between overflow-hidden rounded-[clamp(16px,1.6vw,26px)] bg-[#3b342e] p-fp pt-[calc(var(--spacing-fp)*0.8)] supports-[height:100svh]:h-[calc(90svh_-_2*var(--spacing-inset))] md:h-screen md:max-h-[1100px] md:min-h-[560px] md:rounded-none md:supports-[height:100svh]:h-svh">
-        {/* Photo + soft dark gradient so the text stays readable */}
-        <div className="absolute inset-0 -z-10 overflow-hidden after:absolute after:inset-0 after:bg-[linear-gradient(180deg,rgba(16,13,10,0.62)_0%,rgba(16,13,10,0.46)_38%,rgba(16,13,10,0.4)_68%,rgba(16,13,10,0.62)_100%)]">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
           <HeroImage />
           <HeroVideo />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.2)_50%,transparent_85%)] md:bg-[linear-gradient(90deg,rgba(16,13,10,0.5)_0%,rgba(16,13,10,0.25)_42%,transparent_75%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[48%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
 
-        <DesktopHeroNav />
-
-        {/* Small nav row inside the photo */}
-        <div className="grid animate-rise grid-cols-[1fr_auto] items-center gap-5 font-glacial text-[15px] leading-none font-normal [animation-delay:0.3s] md:hidden">
-          <Link href="/" className="justify-self-start text-[15px] text-white">
-            Colour Press
-          </Link>
-          <div className="flex items-center justify-self-end gap-[22px] lg:gap-[28px]">
-            <OpenMenuButton className={`md:hidden ${quickLink}`}>
-              Menu
-            </OpenMenuButton>
-            <OpenSearchButton className={quickLink} />
-            <OpenBagButton
-              className={`text-[15px] font-normal underline decoration-[0.5px] underline-offset-[6px] tabular-nums transition-colors hover:text-brand-pink ${quickLink}`}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col items-start justify-end gap-4 text-left">
+        <div className="flex flex-1 flex-col items-start justify-end text-left">
+          <div className="w-fit max-w-full space-y-4 text-white">
           <h1 className="max-w-none animate-rise font-serif italic text-[clamp(21px,6.4vw,30px)] leading-[0.98] font-normal tracking-[-0.025em] text-white [animation-delay:0.5s] md:max-w-[12em] md:text-[clamp(32px,3.6vw,46px)] md:tracking-[-0.02em]">
             <span className="block whitespace-nowrap font-normal">2027 Year Planners,</span>
-            <span className="block whitespace-nowrap text-[#ded8ce] lowercase italic">made for your kind of year.</span>
+            <span className="block whitespace-nowrap text-white lowercase italic">made for your kind of year.</span>
           </h1>
           <p className="max-w-[430px] animate-rise font-montreal text-[15px] leading-[1.45] font-medium tracking-normal text-balance text-white md:text-[17px] md:leading-[1.5] [animation-delay:0.56s]">
             Pick a design you love, choose how you plan, and make it personal
@@ -150,18 +36,19 @@ export default function Hero() {
           <div className="flex animate-rise flex-nowrap justify-start gap-2 [animation-delay:0.62s]">
             <Link
               href="/shop"
-              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-cream px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-ink uppercase transition-colors hover:bg-white sm:px-6"
+              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-white px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-black uppercase transition-colors hover:bg-neutral-100 sm:px-6"
             >
-              <span className="sm:hidden">Shop collection</span>
-              <span className="hidden sm:inline">Shop the collection</span>
+              <span className="sm:hidden">Shop now</span>
+              <span className="hidden sm:inline">Shop now</span>
             </Link>
             <Link
               href="/corporate"
-              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors sm:px-6"
+              className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white px-4 font-montreal text-[12px] leading-none font-normal tracking-normal text-white uppercase transition-colors hover:bg-white/10 sm:px-6"
             >
               <span className="sm:hidden">For Businesses</span>
               <span className="hidden sm:inline">Corporate orders</span>
             </Link>
+          </div>
           </div>
         </div>
 
