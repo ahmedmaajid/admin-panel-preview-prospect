@@ -19,12 +19,12 @@ export default function CollectionCard({ product, listing = false, home = false,
     return (
       <article className={`h-full min-w-0 text-[#111] ${compact ? "bg-[#f3f2ef]" : "bg-neutral-50"}`}>
         <Link href={href} className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <div className={`relative aspect-[3/4] overflow-hidden ${compact ? "bg-[#f3f2ef]" : "bg-neutral-50"}`}>
+          <div className={`relative overflow-hidden ${compact ? "aspect-square bg-[#f3f2ef]" : "aspect-[3/4] bg-neutral-50"}`}>
             <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className={`object-contain ${compact ? "p-2 sm:p-3" : "p-3 sm:p-4"}`} />
           </div>
-          <div className={`${compact ? "px-2 py-2.5 sm:px-3 sm:py-3" : "min-h-[92px] px-3 py-4 sm:min-h-[104px] sm:px-4 sm:py-5"} font-montreal`}>
+          <div className={`${compact ? "px-2 pt-2.5 pb-2.5 sm:px-3 sm:pt-3 sm:pb-3" : "min-h-[92px] px-3 py-4 sm:min-h-[104px] sm:px-4 sm:py-5"} font-montreal`}>
             <h3 className={`${compact ? "text-[14px] sm:text-[17px]" : "line-clamp-1 text-[15px] sm:text-[19px]"} leading-[1.2] font-normal`}>{name}</h3>
-            <div className={`mt-1 ${compact ? "space-y-2" : "flex items-end justify-between gap-3"}`}>
+            <div className={`${compact ? "mt-0.5 space-y-1.5" : "mt-1 flex items-end justify-between gap-3"}`}>
               <p className={`${compact ? "text-[11px] leading-[1.4] sm:text-[12px]" : "line-clamp-2 min-w-0 text-[11px] leading-[1.4] sm:text-[12px]"} text-[#68655f] uppercase`}>{shortDescription}</p>
               <span className={`${compact ? "block" : "shrink-0"} text-[13px] leading-none text-[#68655f] sm:text-[14px]`}>{product.quoteOnly ? "Quote" : `Rs ${from}`}</span>
             </div>
