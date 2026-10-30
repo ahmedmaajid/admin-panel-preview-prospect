@@ -20,22 +20,25 @@ import {
   productFor,
   readJson,
   suggestAddons,
-  whatsAppHref,
 } from "@/lib/checkout";
 import { site } from "@/lib/site";
 import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
 import CheckoutCustomisation from "./CheckoutCustomisation";
 import { openPayHere } from "@/lib/payhere-browser";
 import { formatDeliveryWindow } from "@/lib/delivery-dates";
+import { WHATSAPP_ONLY_CHECKOUT } from "@/config/ordering";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
+
+// Keep the existing PayHere flow available for the next launch stage.
+const whatsappCheckout = WHATSAPP_ONLY_CHECKOUT;
 
 function Field({ id, label, value, onChange, error, autoComplete, type = "text" }) {
   return (
     <div>
       <label htmlFor={id} className={`${fieldClass} block ${error ? "border-[#CFCFCF]" : ""}`}>
-        <span className="block text-[11px] font-normal text-[#111]">{label}</span>
+        <span className="block text-[13px] font-normal text-[#111]">{label}</span>
         <input
           {...CHECKOUT_FIELD_RULES[id]}
           id={id}
@@ -50,7 +53,7 @@ function Field({ id, label, value, onChange, error, autoComplete, type = "text" 
           className="mt-0.5 w-full bg-transparent text-[15px] font-normal text-[#111] outline-none"
         />
       </label>
-      {error && <p id={`${id}-error`} className="mt-1 text-[12px] font-normal text-[#111]">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 text-[13px] font-normal text-[#111]">{error}</p>}
     </div>
   );
 }
@@ -59,8 +62,8 @@ function RadioRow({ name, checked, onChange, title, detail }) {
   return (
     <label className={`flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border px-3 py-3 ${checked ? "border-[#CFCFCF]" : "border-[#E5E5E5]"}`}>
       <span>
-        <span className="block text-[14px] font-medium text-[#111]">{title}</span>
-        {detail && <span className="mt-0.5 block text-[13px] font-normal text-[#111]">{detail}</span>}
+        <span className="block text-[15px] font-medium text-[#111]">{title}</span>
+        {detail && <span className="mt-0.5 block text-[14px] font-normal text-[#111]">{detail}</span>}
       </span>
       <input type="radio" name={name} checked={checked} onChange={onChange} className="size-4 accent-[#111]" />
     </label>
@@ -80,8 +83,8 @@ function PaymentMarks() {
 }
 
 function PaymentButton({ children, onClick, disabled, className = "" }) {
-  return <button type="button" onClick={onClick} disabled={disabled} aria-busy={disabled} className={`flex items-center justify-center gap-3 rounded-full bg-[#111] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-wait disabled:opacity-65 ${className}`}>
-    <span>{children}</span><PaymentMarks />
+  return <button type="button" onClick={onClick} disabled={disabled} aria-busy={disabled} className={`flex items-center justify-center gap-3 rounded-full bg-[#111] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-wait disabled:opacity-65 ${className}`}>
+    <span>{children}</span>{!whatsappCheckout && <PaymentMarks />}
   </button>;
 }
 
@@ -89,8 +92,8 @@ function DeliveryNotice({ items, areaId, deliveryEstimate, className = "" }) {
   return <div className={`flex items-center gap-3 rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4 text-[#111] ${className}`}>
     <div className="min-w-0 flex-1">
       <p className="text-[14px] font-medium">{areaId === "pickup" ? "Collection timeframe" : "Estimated delivery"}</p>
-      <p className="mt-0.5 text-[14px] font-semibold leading-snug">{areaId === "pickup" ? estimateText(items, areaId) : deliveryEstimate ? formatDeliveryWindow(deliveryEstimate) : estimateText(items, areaId)}</p>
-      {areaId !== "pickup" && deliveryEstimate && <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Expected within this window. Weekends and Colour Press non-working dates are excluded.</p>}
+      <p className="mt-0.5 text-[14px] font-semibold leading-snug">{deliveryEstimate?.preorder ? formatDeliveryWindow(deliveryEstimate) : areaId === "pickup" ? estimateText(items, areaId) : deliveryEstimate ? formatDeliveryWindow(deliveryEstimate) : "Loading delivery estimate…"}</p>
+      {deliveryEstimate && <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">{deliveryEstimate.preorder ? "This is a pre-order. Deliveries begin from the date shown; it is not a guaranteed arrival date." : "Expected within this window. Weekends and Colour Press non-working dates are excluded."}</p>}
     </div>
     <Image src="/images/animations/delivery-animation.gif" alt="" width={640} height={640} unoptimized className="size-16 shrink-0 object-contain sm:size-[72px]" />
   </div>;
@@ -321,7 +324,6 @@ function CheckoutForm({ buy, initial, router }) {
   };
   const pickup = form.area === "pickup";
   const totals = orderTotals(items, orderAddons, form.area);
-  const customer = { name: `${form.firstName} ${form.lastName}`.trim(), phone: form.phone };
 
   const goErrors = (next) => {
     setErrors(next);
@@ -335,11 +337,12 @@ function CheckoutForm({ buy, initial, router }) {
   const pay = async (afterOrderId = "") => {
     if (submissionLock.current) return;
     if (typeof afterOrderId !== "string") afterOrderId = "";
-    if (!payHereReady || !window.payhere?.startPayment) {
+    if (!whatsappCheckout && (!payHereReady || !window.payhere?.startPayment)) {
       setSubmissionMessage("Secure payment is still loading. Please try again in a moment.");
       return;
     }
     const { payload, errors: next } = buildCheckoutPayload({ items, orderAddons, form });
+    if (whatsappCheckout && payload) { payload.paymentMethod = "whatsapp"; payload.acceptedTotalMinor = Math.round(totals.total * 100); }
     if (Object.keys(next).length) {
       goErrors(next);
       return;
@@ -373,6 +376,12 @@ function CheckoutForm({ buy, initial, router }) {
         body,
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 409 && data?.code === "PRICE_CHANGED" && data.quote?.items?.length === items.length) {
+        persist(items.map((item, index) => ({ ...item, unitPrice: data.quote.items[index].unitMinor / 100, lineAddons: [] })));
+        setOrderAddons(current => current.map(addon => ({ ...addon, price: data.quote.orderAddOns.find(row => row.name === addon.name)?.price ?? addon.price })));
+        setSubmissionMessage(data.message);
+        return;
+      }
       if (response.status === 409 && data?.code === "PREVIOUS_PURCHASE") {
         setPreviousOrder(data.previousOrder);
         return;
@@ -385,6 +394,11 @@ function CheckoutForm({ buy, initial, router }) {
         throw new Error("We could not read the order confirmation. Please contact us before trying again.");
       }
       orderIdForRecovery = data.orderId;
+      if (data.channel === "whatsapp") {
+        sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
+        router.replace(`/checkout/confirmed?order=${encodeURIComponent(data.orderId)}&send=whatsapp`);
+        return;
+      }
       if (data.paymentStartedAt && data.paymentStatus !== "paid") {
         setPreviousOrder(data);
         return;
@@ -459,12 +473,12 @@ function CheckoutForm({ buy, initial, router }) {
     );
   }
 
-  const payLabel = submitting ? "Preparing secure payment…" : !payHereReady ? "Loading secure payment…" : `Pay ${lkr(totals.total)}`;
+  const payLabel = whatsappCheckout ? submitting ? "Confirming your order…" : "Confirm Order & Send to WhatsApp" : submitting ? "Preparing secure payment…" : !payHereReady ? "Loading secure payment…" : `Pay ${lkr(totals.total)}`;
   const checkoutError = submissionMessage || errors.items || errors.orderAddons;
 
   return (
     <main className="min-h-screen bg-white font-montreal text-[#111]">
-      <Script src="https://www.payhere.lk/lib/payhere-2.0.js" strategy="afterInteractive" onReady={() => setPayHereReady(true)} onError={() => setSubmissionMessage("Secure payment could not load. Please refresh and try again.")} />
+      {!whatsappCheckout && <Script src="https://www.payhere.lk/lib/payhere-2.0.js" strategy="afterInteractive" onReady={() => setPayHereReady(true)} onError={() => setSubmissionMessage("Secure payment could not load. Please refresh and try again.")} />}
       <MobileOrderBar items={items} summaryRef={mobileSummary} onOpen={() => {
         setSummaryOpen(true);
         requestAnimationFrame(() => mobileSummary.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
@@ -473,7 +487,7 @@ function CheckoutForm({ buy, initial, router }) {
         <Link href="/" className="text-[18px] font-medium">
           {site.shortName}
         </Link>
-        <p className="text-[11px] font-medium uppercase">Secure checkout</p>
+        <p className="text-[13px] font-medium uppercase">Secure checkout</p>
       </header>
 
       {(paymentNotice || previousOrder) && <section ref={recoveryNotice} tabIndex={-1} aria-label="Saved checkout" className="mx-auto my-5 max-w-[680px] rounded-lg border border-[#e5e5e5] bg-[#fafafa] p-5 text-sm outline-none">
@@ -518,9 +532,9 @@ function CheckoutForm({ buy, initial, router }) {
         <section>
           {editNotice && <p role="status" className="mb-4 rounded-sm bg-brand-teal/10 px-3 py-2 text-sm text-brand-teal-dark">{editNotice}</p>}
           <div className="border-b border-[#e9e9e9] pb-4">
-            <p className="text-[12px] text-[#707070]">Secure checkout</p>
+            <p className="text-[14px] text-[#707070]">Secure checkout</p>
             <h1 className="mt-1 text-[25px] font-medium tracking-tight">Your details</h1>
-            <p className="mt-1 text-[14px] text-[#666]">Enter your details, then pay in PayHere’s secure window.</p>
+            <p className="mt-1 text-[16px] leading-relaxed text-mid">{whatsappCheckout ? "Enter your details and review your choices. Confirming places your order; our team will send payment details on WhatsApp." : "Enter your details, then pay in PayHere’s secure window."}</p>
           </div>
 
             <form
@@ -560,7 +574,7 @@ function CheckoutForm({ buy, initial, router }) {
 
               <fieldset className="pt-4">
                 <legend className="text-[18px] font-medium">Delivery</legend>
-                <p className="mt-1 mb-3 text-[14px] font-normal">Fee and time are shown before you pay.</p>
+                <p className="mt-1 mb-3 text-[14px] font-normal">Review the delivery fee and estimated timing before confirming.</p>
                 <div className="grid grid-cols-2 gap-3">
                   {DELIVERY_AREAS.map((area) => (
                     <RadioRow
@@ -569,7 +583,7 @@ function CheckoutForm({ buy, initial, router }) {
                       checked={form.area === area.id}
                       onChange={() => set("area")(area.id)}
                       title={area.label}
-                      detail={`${lkr(area.fee)}, ${area.time}`}
+                      detail={deliveryEstimate?.preorder ? `${lkr(area.fee)} · Pre-order` : `${lkr(area.fee)}`}
                     />
                   ))}
                   <RadioRow
@@ -593,7 +607,7 @@ function CheckoutForm({ buy, initial, router }) {
               </label>
               {form.gift && (
                 <label className={`${fieldClass} block`}>
-                  <span className="block text-[11px]">Gift message</span>
+                  <span className="block text-[13px]">Gift message</span>
                   <textarea
                     id="giftMessage"
                     value={form.giftMessage}
@@ -611,7 +625,7 @@ function CheckoutForm({ buy, initial, router }) {
               )}
               {form.showNotes ? (
                 <label className={`${fieldClass} block`}>
-                  <span className="block text-[11px]">Delivery note</span>
+                  <span className="block text-[13px]">Delivery note</span>
                   <textarea id="notes" value={form.notes} maxLength={CHECKOUT_FIELD_RULES.notes.maxLength} aria-invalid={errors.notes ? true : undefined} aria-describedby={errors.notes ? "notes-error" : undefined} onChange={(event) => set("notes")(event.target.value)} className="mt-1 min-h-16 w-full bg-transparent outline-none" />
                   {errors.notes && <span id="notes-error" className="block text-[12px]">{errors.notes}</span>}
                 </label>
@@ -637,18 +651,15 @@ function CheckoutForm({ buy, initial, router }) {
 
               <div className="pt-5">
                 <div className="rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4">
-                  <div className="flex items-center justify-between gap-3"><span className="text-[14px] font-medium">Card payment</span><PaymentMarks /></div>
-                  <p className="mt-2 text-[13px] leading-relaxed text-[#666]">Card number, expiry and security code are entered in PayHere’s secure window. We never receive or store them.</p>
+                  <div className="flex items-center justify-between gap-3"><span className="text-[14px] font-medium">{whatsappCheckout ? "Order via WhatsApp" : "Card payment"}</span>{!whatsappCheckout && <PaymentMarks />}</div>
+                  <p className="mt-2 text-[15px] leading-relaxed text-mid">{whatsappCheckout ? "By confirming, you are placing an order with Colour Press. Your details and choices are saved exactly as submitted. Payment is pending; our team will send payment details via WhatsApp." : "Card number, expiry and security code are entered in PayHere’s secure window. We never receive or store them."}</p>
                 </div>
                 <DeliveryNotice items={items} areaId={form.area} deliveryEstimate={deliveryEstimate} className="mt-3 md:hidden" />
                 <div className="hidden md:block">
                   {checkoutError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</p>}
-                  <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || !payHereReady} className="mt-4 h-12 w-full">{payLabel}</PaymentButton>
+                  <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || (!whatsappCheckout && !payHereReady)} className="mt-4 h-12 w-full">{payLabel}</PaymentButton>
                 </div>
               </div>
-              <a href={whatsAppHref(items, orderAddons, form.area, customer)} className="block text-center text-[14px] underline">
-                Order on WhatsApp instead
-              </a>
             </form>
         </section>
 
@@ -675,7 +686,7 @@ function CheckoutForm({ buy, initial, router }) {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-[#EFEFEF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         {checkoutError && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</div>}
-        <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || !payHereReady} className="h-12 w-full">{payLabel}</PaymentButton>
+        <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || (!whatsappCheckout && !payHereReady)} className="h-12 w-full">{payLabel}</PaymentButton>
       </div>
       {editingIndex !== null && items[editingIndex] && productFor(items[editingIndex]) && <CheckoutCustomisation
         key={items[editingIndex].key}

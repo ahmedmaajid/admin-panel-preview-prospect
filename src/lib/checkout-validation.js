@@ -19,8 +19,9 @@ function address(value) {
   if (value.country !== "LK" || !/^\d{5}$/.test(value.postalCode)) throw new CheckoutError("Check your Sri Lankan address and postal code.");
 }
 export function validateOrderInput(body) {
-  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs"]);
-  if (body.currency !== "LKR" || body.paymentMethod !== "payhere") throw new CheckoutError("Unsupported payment method or currency.");
+  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs", "acceptedTotalMinor"]);
+  if (body.currency !== "LKR" || !["payhere", "whatsapp"].includes(body.paymentMethod)) throw new CheckoutError("Unsupported payment method or currency.");
+  if (body.paymentMethod === "whatsapp" && (!Number.isSafeInteger(body.acceptedTotalMinor) || body.acceptedTotalMinor <= 0)) throw new CheckoutError("Review your order total before confirming.");
   object(body.customer, ["firstName", "lastName", "email", "phone", "company"]);
   for (const key of ["firstName", "lastName", "email", "phone", "company"]) text(body.customer[key], key === "email" ? 254 : 120, key !== "company");
   object(body.fulfilment, ["method", "areaId", "address"]);

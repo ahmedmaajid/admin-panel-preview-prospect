@@ -91,11 +91,11 @@
   /* Colours used by the concept */
   --color-bg: #fdfcfa; /* page background */
   --color-tint: #f6f3ee; /* light panels, badges */
-  --color-ink: #1c1916; /* main text */
+  --color-ink: #51483f; /* warm grey-brown reading text */
   --color-head: #141210; /* headings, dark buttons */
   --color-cream: #fdfaf5; /* text on photos */
-  --color-mid: #3f3a35; /* secondary text */
-  --color-subtle: #4a4540; /* small labels (menu numbers) */
+  --color-mid: #62574d; /* secondary reading text */
+  --color-subtle: #6b6056; /* small labels (menu numbers) */
   --color-accent: #6b4f3a; /* restrained heading accent */
   --color-hair: #e9e3da; /* thin dividers */
   --color-taupe: #8c7564;

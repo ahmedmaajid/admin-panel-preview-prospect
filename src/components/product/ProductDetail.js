@@ -57,8 +57,8 @@ const LAYOUT_NOTE = {
 const foiling = ADD_ONS.find((a) => a.slug === "custom-foiling");
 
 const optionCard = (on) =>
-  `flex cursor-pointer items-start justify-between gap-4 rounded-sm border px-4 py-4 font-montreal transition-colors duration-300 has-[:focus-visible]:bg-neutral-100 ${
-    on ? "border-neutral-400 bg-neutral-50" : "border-neutral-100 bg-white hover:border-neutral-300"
+  `flex cursor-pointer items-start justify-between gap-4 rounded-sm px-4 py-4 font-montreal transition-colors duration-300 has-[:focus-visible]:bg-[#e7e1da] ${
+    on ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"
   }`;
 const choiceLabel =
   "mb-3 flex w-full items-baseline gap-1 font-montreal text-[14px] font-normal text-[#111]";
@@ -371,7 +371,6 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     window.dispatchEvent(new Event("customise:open"));
   };
   const purchaseNow = () => {
-    if (product.acceptingOrders === false || product.pricingReview) return;
     if (uploadingDesign) return;
     prepareBuyNow({ ...lineItem(), qty });
     router.push("/checkout?buy=1");
@@ -406,7 +405,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const coverPhoto = coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
-    render: () => <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-neutral-100 p-8 text-center font-montreal text-neutral-600"><span className="text-[22px]">Your cover, your way</span><span className="max-w-xs text-[14px]">{ownDesign ? `${ownDesign} is uploaded. Your artwork will be used for the printed cover.` : "Upload your print-ready PDF using the options alongside."}</span></div>,
+    render: () => <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-neutral-100 p-8 text-center font-montreal text-mid"><span className="text-[22px]">Your cover, your way</span><span className="max-w-xs text-[14px]">{ownDesign ? `${ownDesign} is uploaded. Your artwork will be used for the printed cover.` : "Upload your print-ready PDF using the options alongside."}</span></div>,
   } : coverMode === "solid" ? {
     key: `solid-${solid.name}-${binding}`,
     label: `${solid.name} solid cover`,
@@ -518,7 +517,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               </p>
             )}
           </div>
-          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white px-3 text-[13px] text-neutral-900 transition-colors hover:bg-neutral-50 sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
+          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center rounded-full bg-[#0e7f77] px-3 font-montreal text-[13px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e7f77] sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
           {product.acceptingOrders !== false && !product.pricingReview && <button
             type="button"
             onClick={purchaseNow}
@@ -530,10 +529,60 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         </div>
       </div>}
 
-      <div className="flex flex-col font-glacial">
-        {/* Title and options share one column so the choices sit under the price */}
-        <div className="order-2 grid min-w-0 items-start gap-8 py-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)] lg:gap-x-20 lg:py-14">
-          <div className={`min-w-0 ${variantsOpen ? "lg:sticky lg:top-24 lg:self-start" : ""}`}>
+      <div className="flex flex-col font-glacial lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.85fr)] lg:grid-rows-[max-content_1fr] lg:items-start lg:gap-x-12">
+        <section
+          aria-label={`${product.name} images`}
+          className="relative order-1 left-1/2 flex w-screen -translate-x-1/2 min-w-0 flex-col overflow-hidden bg-[#eeedeb] lg:left-auto lg:col-start-1 lg:row-start-1 lg:w-full lg:translate-x-0"
+        >
+          <div className="relative mx-auto h-[65svh] min-h-[360px] max-h-[850px] w-full lg:h-[78svh]">
+            <div className="absolute inset-0 grid place-items-center">
+              {current.zoom ? (
+                <ZoomFrame key={current.key}>{current.render("h-[80%] w-auto max-w-[85%]", true)}</ZoomFrame>
+              ) : (
+                current.render("h-[80%] w-auto max-w-[85%]", true)
+              )}
+            </div>
+          </div>
+          <div
+            className="absolute bottom-5 right-5 left-5 flex items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none] min-[480px]:justify-end lg:bottom-8 lg:right-8"
+            role="group"
+            aria-label="Choose an image"
+          >
+            {gallery.map((g, i) => (
+              <button
+                key={g.key}
+                type="button"
+                aria-label={`Show ${g.label.toLowerCase()}`}
+                aria-current={i === shown}
+                onClick={() => setShown(i)}
+                className={`relative grid size-11 shrink-0 place-items-center overflow-hidden bg-white/60 transition-[background-color,opacity] duration-300 sm:size-14 ${
+                  i === shown
+                    ? "bg-[#eae5df] opacity-100"
+                    : "opacity-70 hover:bg-[#f1eeea] hover:opacity-100"
+                }`}
+              >
+                {g.render("w-[70%]", false)}
+              </button>
+            ))}
+            <button type="button" aria-label="Previous image" onClick={() => setShown((shown + gallery.length - 1) % gallery.length)} className="ml-3 hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">←</button>
+            <button type="button" aria-label="Next image" onClick={() => setShown((shown + 1) % gallery.length)} className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">→</button>
+          </div>
+        </section>
+
+        <div className="order-5 min-w-0 py-10 lg:col-start-1 lg:row-start-2 lg:py-10">
+            {line && (
+              <div className="max-w-[42rem] space-y-3 text-[16px] leading-[1.8] font-normal text-neutral-700">
+                {line.split(/\n\n+/).map((paragraph) => (
+                  <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+                ))}
+              </div>
+            )}
+            <div className="mt-10"><div ref={detailsStartRef} aria-hidden="true" className="h-px" />{children}</div>
+        </div>
+
+        {/* The desktop right column can grow independently of the gallery and details. */}
+        <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:py-12">
+          <div className="order-2 min-w-0 px-0 pt-10 lg:pt-0">
             <h1
               id="product-title"
               className="font-montreal text-[22px] leading-tight font-normal lg:text-[26px]"
@@ -548,24 +597,18 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             >
               {product.quoteOnly ? "Price on request" : rs(price)}
             </p>
-            {product.pricingReview && <p className="mt-3 text-[13px] leading-relaxed text-neutral-600">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
-            {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-neutral-600">{chosenCover.note}</p>}
+            {product.pricingReview && <p className="mt-3 text-[14px] leading-relaxed text-mid">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
+            {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-mid">{chosenCover.note}</p>}
 
-            {line && (
-              <div className="mt-8 max-w-[42rem] space-y-3 text-[16px] leading-[1.8] font-normal text-neutral-700">
-                {line.split(/\n\n+/).map((paragraph) => (
-                  <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-                ))}
-              </div>
-            )}
-            <div className="mt-10"><div ref={detailsStartRef} aria-hidden="true" className="h-px" />{children}</div>
+            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Add your name, foil and finishing touches, then place your order.</p></>}
+
           </div>
 
           {/* Options and CTAs */}
           <section
             aria-label="Choose your options"
             hidden={product.quoteOnly}
-            className="min-w-0 lg:col-start-2 lg:self-start"
+            className="order-3 min-w-0 lg:self-start"
           >
             <div className="border-b border-neutral-200 font-glacial">
               <button
@@ -577,8 +620,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               >
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold text-neutral-900">{product.clientCatalogue ? "Choose your finish and binding" : "Choose your cover and finish"}</span>
-                  <span className="mt-2 block text-[13px] leading-relaxed text-neutral-600">{product.clientCatalogue ? "Choose your options, then add your personal touches in Customise this." : `Explore ${coverDesigns.length || "our"} cover designs, choose your binding and make it yours.`}</span>
-                  <span className="mt-1 block truncate text-[13px] font-normal text-mid">
+                  <span className="mt-2 block text-[15px] leading-relaxed text-mid">{product.clientCatalogue ? "Choose your options, then add your personal touches in Customise this." : `Explore ${coverDesigns.length || "our"} cover designs, choose your binding and make it yours.`}</span>
+                  <span className="mt-1 block truncate text-[14px] font-normal text-mid">
                     {[layouts.length > 1 ? layout.label : null, coverChoiceLabel, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
                   </span>
                 </span>
@@ -615,16 +658,16 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
 
             {(!product.clientCatalogue || entryMode !== "collection") && <div className={`grid ${product.clientCatalogue || product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="group" aria-label="Cover choice">
               {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload Design"]].filter(([mode]) => (!product.clientCatalogue || mode !== "collection") && (mode !== "upload" || product.allowOwnDesign !== false)).map(([mode, label]) => (
-                <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-white text-neutral-950" : "text-neutral-600 hover:bg-white/60"}`}>{label}</button>
+                <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-[#eae5df] text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{label}</button>
               ))}
             </div>}
             {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`/shop?layout=${encodeURIComponent(layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
             {coverMode === "solid" && (
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
-                <p className="mt-1 text-[13px] text-neutral-600">Add your own text in Customise this.</p>
+                <p className="mt-1 text-[13px] text-mid">Add your own text in Customise this.</p>
                 <div className="mt-4 grid grid-cols-5 gap-2">{SOLID_COVERS.map((item) => (
-                  <label key={item.name} className={`cursor-pointer rounded-sm border bg-white p-2 text-center ${solidColour === item.name ? "border-neutral-900" : "border-neutral-200"}`}>
+                  <label key={item.name} className={`cursor-pointer rounded-sm p-2 text-center transition-colors ${solidColour === item.name ? "bg-[#eae5df]" : "bg-white hover:bg-[#f1eeea]"}`}>
                     <input type="radio" name="solid-cover-colour" value={item.name} checked={solidColour === item.name} onChange={() => { setSolidColour(item.name); setShown(0); }} className="sr-only" />
                     <span className="block aspect-square rounded-sm" style={{ backgroundColor: item.hex }} />
                     <span className="mt-2 block text-[12px]">{item.name}</span>
@@ -635,7 +678,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             {coverMode === "upload" && product.allowOwnDesign !== false && (
               <div className="rounded-sm bg-neutral-50 p-5">
                 <p className="font-montreal text-[14px] font-medium text-neutral-900">Already have your own cover design?</p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-600">Upload your artwork as a print-ready PDF, up to 10 MB, and we’ll use it for your cover.</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-mid">Upload your artwork as a print-ready PDF, up to 10 MB, and we’ll use it for your cover.</p>
                 <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                   {designJourney ? (
                     <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 font-montreal transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
@@ -647,9 +690,9 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                     <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 font-montreal text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
                   )}
                 </div>
-                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 font-montreal text-[13px] text-neutral-600">{rs(product.ownDesignPrice)} per book.</p>}
+                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 font-montreal text-[13px] text-mid">{rs(product.ownDesignPrice)} per book.</p>}
                 {designJourney && designUploadError && <p role="alert" className="mt-3 text-[13px] text-red-700">{designUploadError}</p>}
-                {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-neutral-600"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
+                {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-mid"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
               </div>
             )}
             {!product.clientCatalogue && coverMode === "collection" && coverDesigns.length > 0 && (
@@ -661,7 +704,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                   </span>
                 </legend>
                 {coverCollections.length > 0 && <div className="mb-4 flex flex-wrap gap-1 rounded-sm bg-neutral-50 p-1" role="group" aria-label="Cover collections">
-                  {[["", "All"], ...coverCollections].map(([id, name]) => <button key={id} type="button" aria-pressed={collectionFilter === id} onClick={() => { setCollectionFilter(id); setVisibleCoverCount(8); }} className={`min-h-9 rounded-sm px-3 py-1.5 font-montreal text-[13px] transition-colors ${collectionFilter === id ? "bg-white font-medium text-black" : "text-neutral-600 hover:text-black"}`}>{name}</button>)}
+                  {[["", "All"], ...coverCollections].map(([id, name]) => <button key={id} type="button" aria-pressed={collectionFilter === id} onClick={() => { setCollectionFilter(id); setVisibleCoverCount(8); }} className={`min-h-9 rounded-sm px-3 py-1.5 font-montreal text-[13px] transition-colors ${collectionFilter === id ? "bg-[#eae5df] font-medium text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{name}</button>)}
                 </div>}
                 <div
                   className="grid grid-cols-4 gap-2"
@@ -673,7 +716,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                     return (
                       <label
                         key={c.id}
-                        className={`cursor-pointer rounded-sm border bg-white p-2 transition-colors duration-300 has-[:focus-visible]:bg-neutral-100 ${on ? "border-neutral-500" : "border-neutral-100 hover:border-neutral-300"}`}
+                        className={`cursor-pointer rounded-sm p-2 transition-colors duration-300 has-[:focus-visible]:bg-[#e7e1da] ${on ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}
                       >
                         <input
                           type="radio"
@@ -706,7 +749,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                   })}
                 </div>
                 {filteredCovers.length > visibleCoverCount && (
-                  <button type="button" onClick={() => setVisibleCoverCount((count) => count + 8)} className="mx-auto mt-4 flex min-h-10 items-center gap-2 px-4 text-[13px] text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
+                  <button type="button" onClick={() => setVisibleCoverCount((count) => count + 8)} className="mx-auto mt-4 flex min-h-10 items-center gap-2 px-4 text-[13px] text-mid transition-colors hover:bg-neutral-50 hover:text-neutral-900">
                     Load more <span aria-hidden="true">+</span>
                   </button>
                 )}
@@ -791,7 +834,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                         </span>
                       </span>
                     </label>
-                    <button type="button" onClick={() => setBindingPreview(b)} className="mx-3 my-3 text-left text-[12px] text-neutral-600 underline underline-offset-4 hover:text-neutral-900">
+                    <button type="button" onClick={() => setBindingPreview(b)} className="mx-3 my-3 text-left text-[12px] text-mid underline underline-offset-4 hover:text-neutral-900">
                       View {BIND_LABEL[b]?.toLowerCase() || b} image
                     </button>
                     </div>
@@ -806,7 +849,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                     return (
                       <label key={value} className="cursor-pointer">
                         <input type="radio" name="spiral-colour" value={value} checked={spiralColour === value} onChange={() => setSpiralColour(value)} className="peer sr-only" />
-                        <span className="block rounded-md border border-neutral-200 bg-white p-2 transition-colors peer-checked:border-neutral-800 peer-checked:bg-neutral-50 peer-focus-visible:bg-neutral-100">
+                        <span className="block rounded-md bg-neutral-50 p-2 transition-colors hover:bg-[#f1eeea] peer-checked:bg-[#eae5df] peer-focus-visible:bg-[#e7e1da]">
                           <span className="relative block aspect-square overflow-hidden rounded-sm bg-neutral-50">
                             <Image src={`/images/products/bindings/${value === "white" ? "white" : "black"}_spiral_closeup.png`} alt={`${label} spiral binding close-up`} fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />
                           </span>
@@ -918,8 +961,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             )}
 
             <div ref={actionsRef} className="mt-5 grid gap-2.5">
-              <div className={`grid gap-2.5 ${product.clientCatalogue ? "grid-cols-2" : "grid-cols-1"}`}>
-                {product.clientCatalogue && <button type="button" onClick={openCustomisation} className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-3 font-montreal text-[14px] font-medium text-white transition-colors hover:bg-neutral-700">Customise this</button>}
+              <div className="grid gap-2.5">
                 <button
                   type="button"
                   disabled={uploadingDesign} onClick={addToCart}
@@ -929,15 +971,14 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 </button>
               </div>
               <div className="grid gap-2">
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={purchaseNow}
                   className={`${sideCta} rounded-full px-2`}
                 >
                   <WhatsAppLogo />
                   <span>Order on WhatsApp</span>
-                </a>
+                </button>
                 <button
                   type="button"
                   onClick={openCustomisation}
@@ -950,7 +991,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
 
             {/* Info band, like Aesop's promotion strip */}
-            <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-neutral-600">
+            <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-mid">
               <p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. Processing: {PROCESSING_TIME}.</p>
               <button
                 type="button"
@@ -987,7 +1028,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
           </section>
           {product.quoteOnly && (
-            <section aria-label="Request a quote" className="min-w-0 border border-neutral-200 p-6 lg:col-start-2 lg:self-start">
+            <section aria-label="Request a quote" className="order-3 min-w-0 border border-neutral-200 p-6 lg:self-start">
               <h2 className="font-montreal text-[20px] text-[#111]">Request a quote</h2>
               <p className="mt-3 text-[15px] leading-relaxed text-neutral-700">Tell us what you have in mind, including your quantity and personalisation details. We’ll confirm pricing and production timing with you.</p>
               <a href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(`Hello Colour Press, I would like a quote for ${product.name}.`)}`} target="_blank" rel="noopener noreferrer" className="mt-6 flex min-h-12 items-center justify-center bg-neutral-900 px-4 font-montreal text-[14px] text-white hover:bg-neutral-700">Enquire on WhatsApp</a>
@@ -996,44 +1037,6 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
           )}
         </div>
 
-        <section
-          aria-label={`${product.name} images`}
-          className="relative order-1 left-1/2 flex w-screen -translate-x-1/2 min-w-0 flex-col overflow-hidden bg-[#eeedeb]"
-        >
-          <div className="relative mx-auto h-[65svh] min-h-[360px] max-h-[850px] w-full lg:h-[78svh]">
-            <div className="absolute inset-0 grid place-items-center">
-              {current.zoom ? (
-                <ZoomFrame key={current.key}>{current.render("h-[80%] w-auto max-w-[85%]", true)}</ZoomFrame>
-              ) : (
-                current.render("h-[80%] w-auto max-w-[85%]", true)
-              )}
-            </div>
-          </div>
-          <div
-            className="absolute bottom-5 right-5 left-5 flex items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none] min-[480px]:justify-end lg:bottom-8 lg:right-12"
-            role="group"
-            aria-label="Choose an image"
-          >
-            {gallery.map((g, i) => (
-              <button
-                key={g.key}
-                type="button"
-                aria-label={`Show ${g.label.toLowerCase()}`}
-                aria-current={i === shown}
-                onClick={() => setShown(i)}
-                className={`relative grid size-11 shrink-0 place-items-center overflow-hidden border bg-white/60 transition-colors duration-300 sm:size-14 ${
-                  i === shown
-                    ? "border-head bg-[#EBE6DC]"
-                    : "border-transparent hover:border-[#D6D2C4] hover:bg-[#E8E2D6]"
-                }`}
-              >
-                {g.render("w-[70%]", false)}
-              </button>
-            ))}
-            <button type="button" aria-label="Previous image" onClick={() => setShown((shown + gallery.length - 1) % gallery.length)} className="ml-3 hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">←</button>
-            <button type="button" aria-label="Next image" onClick={() => setShown((shown + 1) % gallery.length)} className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/80 hover:bg-white min-[480px]:grid">→</button>
-          </div>
-        </section>
       </div>
 
       {!product.quoteOnly && <CustomisePanel

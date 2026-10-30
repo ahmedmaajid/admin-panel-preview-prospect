@@ -15,6 +15,7 @@ export async function POST(request) {
     const body = await readCheckoutJson(request);
     if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["orderId", "acceptedTotalMinor", "quoteVersion", "retryOf", "acceptDuplicateRisk"].includes(key)) || !Number.isSafeInteger(body.acceptedTotalMinor) || !Number.isInteger(body.quoteVersion)) throw new CheckoutError("Confirm the current order price before paying.");
     const order = await privateOrder(request, body.orderId);
+    if (order.channel === "whatsapp") throw new CheckoutError("This order uses payment arranged through WhatsApp.", 409);
     await requirePaymentStorage(Order, true);
     if (order.paymentMode !== config.mode || order.paymentMerchant !== config.merchantId || order.totalMinor > config.maxMinor) throw new CheckoutError("This checkout is unavailable. Contact Colour Press.", 409);
     if (!quoteMatches(order, body)) return NextResponse.json({ message: "The order price changed. Please review it before paying.", code: "QUOTE_CHANGED" }, { status: 409, headers: { "Cache-Control": "no-store" } });

@@ -57,6 +57,12 @@ export function calculateDeliveryEstimate(settings, placedAt = new Date()) {
   const placedOn = localDateKey(placedAt);
   const range = effectiveDeliveryRange(settings, placedOn);
   const excludedDates = (settings.nonWorkingDays || []).filter((row) => row.excluded !== false).map((row) => row.date);
+  // Admin pre-orders take priority until their delivery start date.
+  const deliveriesFrom = settings.preorder?.deliveriesFrom;
+  if (settings.preorder?.enabled && deliveriesFrom && placedOn < deliveriesFrom) return {
+    ...range, placedOn, earliestDate: deliveriesFrom, latestDate: deliveriesFrom,
+    preorder: true, deliveriesFrom, preorderMessage: settings.preorder.message || "", calculatedAt: new Date(),
+  };
   return {
     ...range,
     placedOn,
@@ -72,6 +78,7 @@ export function formatDeliveryDate(dateKey, locale = "en-GB") {
 }
 
 export function formatDeliveryWindow(estimate, locale = "en-GB") {
+  if (estimate?.preorder && estimate.deliveriesFrom) return [`Pre-order: deliveries from ${formatDeliveryDate(estimate.deliveriesFrom, locale)} onwards`, estimate.preorderMessage].filter(Boolean).join(". ");
   if (!estimate?.earliestDate || !estimate?.latestDate) return "";
   return `${formatDeliveryDate(estimate.earliestDate, locale)} – ${formatDeliveryDate(estimate.latestDate, locale)}`;
 }

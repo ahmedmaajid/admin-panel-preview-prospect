@@ -24,10 +24,10 @@ function LayoutIntroduction({ layout }) {
       </div>
     </div>
     <div className="min-w-0 lg:sticky lg:top-24 lg:py-8">
-      <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 font-montreal text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-neutral-500">Prices shown for review; ordering opens after confirmation.</p>}
-      <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-neutral-600">{layout.description}</p>
-      <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-neutral-600">{spec.value}</dd></div>)}</dl></details>
-      <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-neutral-600">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
+      <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 font-montreal text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-mid">Current prices are provisional. Our team will confirm payment details via WhatsApp.</p>}
+      <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-mid">{layout.description}</p>
+      <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-mid">{spec.value}</dd></div>)}</dl></details>
+      <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-mid">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
       <a href="#choose-cover-route" className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose your cover</a>
     </div>
   </section>;
@@ -55,31 +55,31 @@ export default function PlannerShop({ catalogue }) {
       {selectedCollection && <><span aria-hidden="true">/</span><span className="text-black">{selectedCollection[1]}</span></>}
     </nav>
     {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? "Made for your kind of year" : selectedCollection[1]}</h1>
-    <p className="mt-4 max-w-xl font-montreal text-[15px] leading-relaxed text-neutral-600">{!layout ? "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
+    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
-      <h2 id="choose-layout" className="mb-4 font-montreal text-[15px] font-medium">Choose your inner layout</h2>
+      <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your inner layout</h2>
       <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
         {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
-    </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">Choose your cover</h2><CoverChoiceScroller>
+    </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>
       {collections.map(([id, name]) => {
         const sample = catalogue.covers.find(c => c.collectionId === id);
         return <Link key={id} href={href(layout.id, id)} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
           <div className="relative aspect-[4/3] overflow-hidden">{sample && <Image src={sample.image} loader={sample.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={name} fill sizes="(min-width: 1024px) 420px, (min-width: 640px) 43vw, 100vw" className="scale-[1.3] object-contain transition-transform duration-500 group-hover:scale-[1.35] motion-reduce:transition-none" />}</div>
-          <div className="px-4 pt-2 pb-5"><h2 className="text-[14px] leading-snug font-medium sm:text-[16px]">{name}</h2><p className="mt-1.5 text-[12px] leading-relaxed text-neutral-600">Explore the collection</p></div>
+          <div className="px-4 pt-2 pb-5"><h2 className="text-[16px] leading-snug font-medium sm:text-[17px]">{name}</h2><p className="mt-1.5 text-[14px] leading-relaxed text-mid">Choose a cover from this collection</p></div>
         </Link>;
       })}
       <Link href={plannerProductHref(layout, "", "solid")} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
         <div className="flex aspect-[4/3] items-center justify-center gap-2" aria-hidden="true">{["#000080", "#17b7ab", "#bbd53c", "#a150d1", "#e71880"].map(hex => <span key={hex} style={{ background: hex }} className="h-24 w-6 rounded-[2px] sm:h-28 sm:w-7" />)}</div>
-        <div className="px-4 pt-2 pb-5"><h2 className="text-[14px] leading-snug font-medium sm:text-[16px]">Create your own</h2><p className="mt-1.5 text-[12px] leading-relaxed text-neutral-600">Choose a solid colour and add your text, or upload your own artwork.</p></div>
+        <div className="px-4 pt-2 pb-5"><h2 className="text-[16px] leading-snug font-medium sm:text-[17px]">Create your own</h2><p className="mt-1.5 text-[14px] leading-relaxed text-mid">Choose a solid colour and add your text, or upload your own artwork.</p></div>
       </Link>
     </CoverChoiceScroller></> : <section aria-label={`${selectedCollection[1]} covers`} className="mt-10 font-montreal">
-      <div className="mb-5 flex flex-wrap justify-between gap-3 text-[13px] text-neutral-600"><p>{designs.length} covers · {layout.label}</p><Link href={href(layout.id)} className={`underline underline-offset-4 ${focus}`}>Change collection</Link></div>
+      <div className="mb-5 flex flex-wrap justify-between gap-3 font-montreal text-[15px] text-mid"><p>2. Choose from {designs.length} covers · {layout.label}</p><Link href={href(layout.id)} className={`underline underline-offset-4 ${focus}`}>Change collection</Link></div>
       <ul className="grid grid-cols-2 gap-[5px] sm:grid-cols-3 lg:grid-cols-4">
         {designs.slice(0, visible).map(c => <li key={c.id} className="min-w-0 bg-[#f6f5f2]"><Link href={plannerProductHref(layout, catalogueSlug(c.name))} className={`group flex h-full flex-col ${focus}`}>
-          <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={c.image} loader={c.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={`${c.name} cover`} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none sm:p-4" /></div>
-          <div className="mt-auto px-3 py-4 sm:px-4"><h2 className="text-[15px] leading-snug font-medium text-black sm:text-[16px]">{c.name}</h2><p className="mt-1 text-[12px] text-neutral-600">{layout.label}</p><p className="mt-3 font-montreal text-[15px] text-black sm:text-[16px]">From {price(layout.price + c.price)}</p></div>
+          <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={c.image} loader={c.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={`${c.name} cover`} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="scale-[1.4] object-contain transition-transform duration-300 group-hover:scale-[1.45] motion-reduce:transition-none motion-reduce:group-hover:scale-[1.4]" /></div>
+          <div className="mt-auto px-3 pt-2 pb-4 sm:px-4"><h2 className="text-[16px] leading-snug font-medium text-black sm:text-[17px]">{c.name}</h2><p className="mt-1 text-[14px] text-mid">{layout.label}</p><p className="mt-3 font-montreal text-[16px] text-black sm:text-[17px]">From {price(layout.price + c.price)}</p></div>
         </Link></li>)}
       </ul>
       {designs.length > visible && <button type="button" onClick={() => setVisible(n => n + 12)} className={`mx-auto mt-9 block rounded-full border border-neutral-300 px-6 py-2 font-montreal text-[13px] hover:bg-neutral-50 ${focus}`}>Load more</button>}

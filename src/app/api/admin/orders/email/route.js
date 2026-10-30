@@ -12,7 +12,7 @@ export async function POST(request) {
   if (!isSameOrigin(request) || !await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
   let body;
   try { body = await readCheckoutJson(request); } catch { return json({ message: "Invalid request." }, 400); }
-  if (!body || Object.keys(body).some((key) => !["orderId", "kind", "eventKey"].includes(key)) || typeof body.orderId !== "string" || !/^CP[A-Z0-9]{1,32}$/.test(body.orderId) || !["paid", "admin_paid", "admin_review", "processing", "shipped", "delivered", "cancelled"].includes(body.kind) || (body.eventKey !== undefined && (typeof body.eventKey !== "string" || body.eventKey.length > 150))) return json({ message: "Invalid notification." }, 400);
+  if (!body || Object.keys(body).some((key) => !["orderId", "kind", "eventKey"].includes(key)) || typeof body.orderId !== "string" || !/^CP[A-Z0-9]{1,32}$/.test(body.orderId) || !["placed", "admin_placed", "paid", "admin_paid", "admin_review", "processing", "shipped", "delivered", "cancelled"].includes(body.kind) || (body.eventKey !== undefined && (typeof body.eventKey !== "string" || body.eventKey.length > 150))) return json({ message: "Invalid notification." }, 400);
   try {
     await connectDB();
     const key = body.eventKey || `${body.orderId}/${body.kind}`;

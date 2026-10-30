@@ -10,6 +10,7 @@ import CoverDesignManager from "./CoverDesignManager";
 import { adminFetch } from "@/lib/admin-fetch";
 import OrderManager from "./OrderManager";
 import AdminSettings from "./AdminSettings";
+import DeliveryManager from "./DeliveryManager";
 import FontManager from "./FontManager";
 
 const statusClasses = { new: "bg-[#eaf4ff] text-[#0071e3]", inproduction: "bg-[#fff5d9] text-[#906300]", ready: "bg-[#e8f7ed] text-[#278242]", pending: "bg-[#fff5d9] text-[#906300]", processing: "bg-[#eaf4ff] text-[#0071e3]", confirmed: "bg-[#e8f7ed] text-[#278242]", shipped: "bg-[#edf5ee] text-[#4d5b4e]", delivered: "bg-[#edf5ee] text-[#4d5b4e]", cancelled: "bg-[#fff0ee] text-[#a0332b]" };
@@ -28,20 +29,18 @@ export default function AdminPortal() {
 
   useEffect(() => {
     if (active !== "Overview") return;
-    setDashboard(null);
-    setError("");
     let current = true;
     adminFetch("/api/admin/dashboard").then(async (response) => ({ response, data: await response.json() })).then(({ response, data }) => { if (!response.ok) throw new Error(data.message || "Unable to load dashboard."); if (current) setDashboard(data); }).catch(() => { if (current) setError("Unable to load dashboard. Please retry."); });
     return () => { current = false; };
   }, [active, retry]);
 
   return (
-    <main id="main" className="min-h-svh bg-neutral-100 font-montreal text-[#1d1d1f] md:grid md:grid-cols-[210px_minmax(0,1fr)] md:gap-1">
-      <AdminSidebar active={active} onSelect={setActive} />
+    <main id="main" className="min-h-svh bg-neutral-50 font-montreal text-[#1d1d1f] md:grid md:grid-cols-[210px_minmax(0,1fr)] md:gap-1">
+      <AdminSidebar active={active} onSelect={value => { setActive(value); if (value === "Overview") { setDashboard(null); setError(""); } }} />
 
       <section className="min-w-0 p-1 md:p-2">
         <header className="flex items-center justify-between rounded-sm bg-white px-4 py-3"><div><p className="mb-1 text-sm text-[#86868b]">Admin</p><h1 className="m-0 text-[22px] font-medium tracking-[-0.04em]">{active}</h1></div><span className="grid size-[26px] place-items-center rounded-full bg-[#1d1d1f] text-sm font-medium text-white md:hidden">CP</span></header>
-        {active === "Overview" ? <Overview dashboard={dashboard} error={error} onRetry={() => setRetry(value => value + 1)} onOrders={() => setActive("Orders")} /> : active === "Orders" ? <OrderManager /> : active === "Fonts" ? <FontManager /> : active === "Settings" ? <AdminSettings /> : active === "Add Product" ? <AddProduct /> : active === "Edit Product" ? <AddProduct key={editId} editId={editId} onDone={() => { setEditId(null); setActive("Product List"); }} /> : active === "Category" ? <CategoryManager /> : active === "Cover Designs" ? <CoverDesignManager /> : active === "Product List" ? <ProductList onEdit={(id) => { setEditId(id); setActive("Edit Product"); }} /> : active === "Add-ons" ? <AddOnManager /> : <ComingSoon section={active} />}
+        {active === "Overview" ? <Overview dashboard={dashboard} error={error} onRetry={() => { setDashboard(null); setError(""); setRetry(value => value + 1); }} onOrders={() => setActive("Orders")} /> : active === "Orders" ? <OrderManager /> : active === "Fonts" ? <FontManager /> : active === "Delivery & Pre-orders" ? <DeliveryManager /> : active === "Settings" ? <AdminSettings /> : active === "Add Product" ? <AddProduct /> : active === "Edit Product" ? <AddProduct key={editId} editId={editId} onDone={() => { setEditId(null); setActive("Product List"); }} /> : active === "Category" ? <CategoryManager /> : active === "Cover Designs" ? <CoverDesignManager /> : active === "Product List" ? <ProductList onEdit={(id) => { setEditId(id); setActive("Edit Product"); }} /> : active === "Add-ons" ? <AddOnManager /> : <ComingSoon section={active} />}
       </section>
     </main>
   );

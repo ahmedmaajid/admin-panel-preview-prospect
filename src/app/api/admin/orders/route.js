@@ -40,6 +40,25 @@ export async function PATCH(request) {
   if (!isSameOrigin(request) || !actor) return json({ message: "Please sign in again." }, 401);
   let body;
   try { body = await readCheckoutJson(request); } catch { return json({ message: "Invalid request." }, 400); }
+  if (body?.action === "mark-paid") {
+    if (Object.keys(body).some(key => !["action", "orderId", "updatedAt", "confirmation", "note"].includes(key)) || body.confirmation !== "paid" || typeof body.orderId !== "string" || typeof body.updatedAt !== "string" || Number.isNaN(Date.parse(body.updatedAt)) || typeof body.note !== "string" || !body.note.trim() || body.note.length > 500) return json({ message: "Confirm receipt of payment and add a payment reference or note." }, 400);
+    try {
+      await connectDB();
+      const current = await Order.findOne({ orderId: body.orderId }).lean();
+      if (!current || current.channel !== "whatsapp") return json({ message: "Manual payment confirmation is only available for WhatsApp orders. PayHere updates automatically." }, 409);
+      if (current.paymentStatus !== "unpaid" || current.status === "cancelled") return json({ message: "This order cannot be marked paid. Refresh its current status." }, 409);
+      const at = new Date();
+      const events = [emailEvent(current, "paid"), emailEvent(current, "admin_paid")];
+      const order = await Order.findOneAndUpdate({ _id: current._id, updatedAt: new Date(body.updatedAt), channel: "whatsapp", paymentStatus: "unpaid", status: current.status }, {
+        $set: { paymentStatus: "paid", paidAt: at },
+        $push: { manualPaymentEvents: { from: "unpaid", to: "paid", admin: String(actor.admin._id), at, note: body.note.trim() }, emailEvents: { $each: events } },
+        $inc: { paymentRevision: 1 },
+      }, { returnDocument: "after" }).lean();
+      if (!order) return json({ message: "The order changed. Refresh before updating." }, 409);
+      scheduleOrderEmails(order.orderId, events.map(e => e.key));
+      return json({ order });
+    } catch { return json({ message: "Could not confirm payment." }, 503); }
+  }
   if (!body || Object.keys(body).some((key) => !["orderId", "status", "confirmation", "updatedAt", "reason"].includes(key)) ||
     !STATUSES.includes(body.status) || body.confirmation !== body.status || typeof body.orderId !== "string" ||
     (body.status === "cancelled" && (typeof body.reason !== "string" || !body.reason.trim() || body.reason.length > 1000)) || typeof body.updatedAt !== "string" || Number.isNaN(Date.parse(body.updatedAt))) return json({ message: "Confirm the status and reload the order before updating." }, 400);
@@ -49,7 +68,7 @@ export async function PATCH(request) {
     if (!current) return json({ message: "Order not found." }, 404);
     if (!canTransitionOrder(current.status, body.status)) return json({ message: "Choose the next status in order: Pending → Confirmed → Processing → Shipped → Delivered." }, 409);
     if (body.status !== "cancelled" && (current.paymentStatus !== "paid" || current.paymentReview || (current.paymentMode === "sandbox" && !sandboxTesting()))) return json({ message: "Only verified, paid live orders can be confirmed or fulfilled here." }, 409);
-    if (body.status !== "cancelled" && current.checkoutVersion === 2 && current.captureVerified !== true) return json({ message: "Verify the captured payment in PayHere before confirming or fulfilling this order." }, 409);
+    if (body.status !== "cancelled" && current.channel !== "whatsapp" && current.checkoutVersion === 2 && current.captureVerified !== true) return json({ message: "Verify the captured payment in PayHere before confirming or fulfilling this order." }, 409);
     if (body.status === "cancelled" && current.paymentStartedAt && ["pending", "paid"].includes(current.paymentStatus)) return json({ message: "Reconcile the payment or refund in PayHere before cancelling this order." }, 409);
     const reason = body.status === "cancelled" ? body.reason.trim() : "";
     const shouldNotify = ["processing", "shipped", "delivered", "cancelled"].includes(body.status);

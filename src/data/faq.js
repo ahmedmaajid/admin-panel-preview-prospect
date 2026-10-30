@@ -29,7 +29,7 @@ export const faqGroups = [
     id: "ordering",
     title: "Ordering",
     items: [
-      { q: "How do I place an order?", a: "Choose a layout, pick a cover and binding, add your name and put it in your cart. You can check out on the site or send the order to us on WhatsApp." },
+      { q: "How do I place an order?", a: "Choose your inner layout, then a cover. Select the binding and any personal touches, and add your planner to the cart. At checkout, enter your own contact and delivery details, review your choices, then choose Confirm Order & Send to WhatsApp. This places a confirmed order; our team will send payment details on WhatsApp." },
       { q: "Can I order more than one product at once?", a: "Yes. Everything you add goes into one cart, so several planners, notebooks or gift sets can go out as a single order." },
       { q: "Which layouts do you make?", a: `${list(LAYOUTS.map((l, i) => { const s = l.label.replace(", ", " with "); return i ? lower(s) : s; }))}.` },
       { q: "Can I use my own cover design?", a: "Yes. Choose a layout, upload a high resolution PDF of your design, then personalise it as usual." },

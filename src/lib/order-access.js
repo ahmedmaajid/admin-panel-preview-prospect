@@ -3,6 +3,8 @@ import connectDB from "@/lib/mongodb";
 import { requireOwner } from "./checkout-security.js";
 import { CheckoutError } from "./payment-core.js";
 import { attemptsFor, hasVerifiedPayment } from "./payment-attempts.js";
+import { whatsappOrderHref } from "./whatsapp-order.js";
+import { site } from "./site.js";
 
 export async function privateOrder(request, orderId) {
   const ownerHash = requireOwner(request);
@@ -18,7 +20,9 @@ export function receiptFor(order) {
     totalMinor: order.totalMinor, quoteVersion: order.quoteVersion || 1,
     paymentAttempts: attemptsFor(order).map(({ reference, state }) => ({ reference, state })),
     paymentMode: order.paymentMode, paymentReview: order.paymentReview,
-    paymentReceived: hasVerifiedPayment(order),
+    channel: order.channel,
+    whatsappUrl: order.channel === "whatsapp" ? whatsappOrderHref(order, { phone: site.contact.whatsapp, base: site.url }) : null,
+    paymentReceived: order.channel === "whatsapp" ? order.paymentStatus === "paid" : hasVerifiedPayment(order),
     paymentExpiresAt: order.paymentExpiresAt, paymentStartedAt: order.paymentStartedAt, recoveryStartedAt: order.recoveryStartedAt,
     total: order.totalMinor / 100, subtotal: order.subtotalMinor / 100, fulfilmentFee: order.feeMinor / 100,
     items: order.items.map(({ ownDesignUrl: _privateAsset, ...item }) => item),

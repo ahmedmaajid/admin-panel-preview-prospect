@@ -21,7 +21,7 @@ const TestCounter = mongoose.model(`TestCounter_${prefix}`, OrderCounter.schema.
 let sequence = 0;
 const seed = (extra = {}) => ({
   orderId: `CP${randomUUID().replaceAll("-", "").toUpperCase()}`, orderReference: `CP-2099-${String(++sequence).padStart(6, "0")}`, checkoutVersion: 2,
-  paymentMode: "sandbox", paymentMerchant: "TEST_MERCHANT", currency: "LKR", paymentStatus: "unpaid", status: "pending", paymentExpiresAt: new Date(Date.now() + 1800000),
+  channel: "payhere", paymentMode: "sandbox", paymentMerchant: "TEST_MERCHANT", currency: "LKR", paymentStatus: "unpaid", status: "pending", paymentExpiresAt: new Date(Date.now() + 1800000),
   totalMinor: 300000, subtotalMinor: 250000, feeMinor: 50000, subtotal: 2500, total: 3000, fulfilment: { type: "delivery", fee: 500 },
   customer: { name: "Automated database test", phone: "+94771234567", email: "test@example.invalid" },
   items: [{ name: "Fixture planner", quantity: 1, unitPrice: 2500, lineTotal: 2500, unitMinor: 250000, lineMinor: 250000 }],

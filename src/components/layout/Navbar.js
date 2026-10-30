@@ -483,7 +483,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="relative justify-self-start py-2.5 text-[14px] font-medium lg:hidden"
+            className="relative justify-self-start py-2.5 text-[16px] font-medium lg:hidden"
           >
             <span
               className={`inline-block transition-[opacity,translate] duration-350 ease-smooth ${
@@ -646,7 +646,7 @@ export default function Navbar() {
           onMouseLeave={hideShop}
         >
           <div className="grid grid-cols-[minmax(160px,220px)_1fr] gap-6">
-            <nav aria-label="Categories" className={`flex flex-col text-[15px] font-normal text-ink font-glacial tracking-[-0.015em]`}>
+            <nav aria-label="Categories" className="flex flex-col gap-2 font-glacial text-[17px] font-normal tracking-[-0.015em] text-ink">
               {mainNav.map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setShopOpen(false)}>
                   {item.label}
@@ -661,13 +661,13 @@ export default function Navbar() {
                 <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
                   <Image src={editorialMedia.planner} alt="2027 printed on a floral Colour Press year planner" fill className="object-cover object-[center_35%]" sizes="40vw" />
                 </span>
-                <span className="mt-2 block text-[14px] font-normal">2027 Year Planners</span>
+                <span className="mt-2 block text-[16px] font-normal">2027 Year Planners</span>
               </Link>
               <Link href="/about" onClick={() => setShopOpen(false)} className="block">
                 <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
                   <Image src="/images/home/gift-banner.jpg" alt="" fill className="object-cover" sizes="40vw" />
                 </span>
-                <span className="mt-2 block text-[14px] font-normal">About</span>
+                <span className="mt-2 block text-[16px] font-normal">About</span>
               </Link>
             </div>
           </div>

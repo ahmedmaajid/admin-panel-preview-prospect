@@ -50,6 +50,14 @@ export default function PaymentStatus({ review = false }) {
   const [refresh, setRefresh] = useState(0);
   const [retryQuote, setRetryQuote] = useState(null);
   const lock = useRef(false);
+  const whatsappOpened = useRef(false);
+
+  useEffect(() => {
+    if (order?.channel !== "whatsapp" || whatsappOpened.current || new URLSearchParams(window.location.search).get("send") !== "whatsapp") return;
+    whatsappOpened.current = true;
+    window.history.replaceState(null, "", `/checkout/confirmed?order=${encodeURIComponent(orderId)}`);
+    clearPurchasedBag(orderId).finally(() => window.location.assign(order.whatsappUrl));
+  }, [order, orderId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,11 +72,11 @@ export default function PaymentStatus({ review = false }) {
           setNotice("");
           try { sessionStorage.removeItem(`cp-payment-note:${orderId}`); } catch { /* Optional browser notice. */ }
         }
-        if (data.order.paymentStatus === "paid" && (!data.order.paymentReview || data.order.paymentReceived)) {
+        if (data.order.channel === "whatsapp" || (data.order.paymentStatus === "paid" && (!data.order.paymentReview || data.order.paymentReceived))) {
           setNotice(""); setError("");
           await clearPurchasedBag(orderId);
         }
-        if (["unpaid", "pending", "authorized"].includes(data.order.paymentStatus) && checks++ < 12) timer = setTimeout(load, 5000);
+        if (data.order.channel !== "whatsapp" && ["unpaid", "pending", "authorized"].includes(data.order.paymentStatus) && checks++ < 12) timer = setTimeout(load, 5000);
       } catch (err) { if (err.name !== "AbortError") { setError(err.message); setReady(true); } }
     }
     try {
@@ -125,6 +133,21 @@ export default function PaymentStatus({ review = false }) {
       openPayHere(data.fields, { onComplete: () => finish(), onDismiss: () => finish("Payment window closed. Your order details are saved."), onError: () => finish("The payment window could not continue. Check the order status before trying again.") });
     } catch (err) { setError(err.message); lock.current = false; setBusy(false); setRefresh((value) => value + 1); }
   };
+
+  if (order?.channel === "whatsapp") return <>
+    <section className="bg-[#f4f3f0] px-4 pt-10 font-montreal text-center">
+      <h1 className="text-[28px] font-medium">{order.status === "cancelled" ? "Order cancelled" : "Your order is confirmed"}</h1>
+      <p className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-mid">Order {reference}. {order.paymentStatus === "paid" ? "Payment received. Thank you." : "Payment is pending. Our team will send payment details via WhatsApp."} Your submitted details and choices are saved below.</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        <a href={order.whatsappUrl} className={button}>Send order on WhatsApp</a>
+        <a href={`/track-order?id=${encodeURIComponent(order.trackingId)}`} className="rounded-full border border-neutral-300 px-6 py-2.5 text-[14px]">Track your order</a>
+      </div>
+      <p className="mt-3 text-[12px] text-mid">Your order is already recorded. Sending the message again will not create another order.</p>
+      <button type="button" disabled={busy} onClick={() => recover("new-purchase")} className="mt-4 text-[13px] text-mid underline underline-offset-4">Start another order</button>
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    </section>
+    <OrderReceipt order={order} orderId={orderId} ready={ready} showStatusHeading={false} />
+  </>;
 
   return <>
     <Script src="https://www.payhere.lk/lib/payhere-2.0.js" strategy="afterInteractive" onReady={() => setSdkReady(true)} onError={() => setError("Secure payment could not load. Refresh to try again.")} />

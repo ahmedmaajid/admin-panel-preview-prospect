@@ -392,7 +392,7 @@ export default function CartDrawer() {
                 <dd className="tabular-nums">{rs(total)}</dd>
               </div>
             </dl>
-            {!needsPriceConfirmation && <button
+            {<button
               type="button"
               onClick={() => {
                 if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines));
@@ -401,26 +401,25 @@ export default function CartDrawer() {
               }}
               className="mt-4 flex w-full items-center justify-center rounded-full bg-[#e71880] px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-[#e71890] active:scale-[0.98]"
             >
-              Checkout
+              Continue to checkout
             </button>}
-            {needsPriceConfirmation && <p className="mt-4 text-center text-[13px] leading-relaxed text-mid">Prices are for guidance. Confirm the final price on WhatsApp.</p>}
+            {needsPriceConfirmation && <p className="mt-4 text-center text-[13px] leading-relaxed text-mid">Current prices are provisional. Our team will confirm payment details on WhatsApp.</p>}
             <a
               className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[6px] text-[14px] font-medium text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
-              href={`https://wa.me/${(site.contact.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(message)}`}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={buyNow ? "/checkout?buy=1" : "/checkout"}
+              onClick={() => { if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines)); setOpen(false); }}
             >
               <svg viewBox="0 0 24 24" className={`mr-2 size-[18px] ${icon}`} aria-hidden="true">
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
               </svg>
-              {needsPriceConfirmation ? "Send cart on WhatsApp" : "Order on WhatsApp"}
+              Order via WhatsApp
             </a>
             {!needsPriceConfirmation && <p className="mt-3 flex items-center justify-center gap-1.5 text-[12.5px] text-subtle">
               <svg viewBox="0 0 24 24" className={`size-3.5 ${icon}`} aria-hidden="true">
                 <rect width="16" height="10" x="4" y="11" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
-              Secure card payments via PayHere
+              Review your details before confirming
             </p>}
           </div>
         )}

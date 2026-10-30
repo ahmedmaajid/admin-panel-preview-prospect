@@ -47,8 +47,9 @@ export async function priceCheckout(body, owner) {
   const fonts = body.items.some(item => item.personalisation.name || item.personalisation.initials) ? await getPersonalisationFonts() : [];
   const items = body.items.map((item) => {
     const product = bySlug.get(item.productSlug);
-    if (product?.tags?.includes("pricing-review")) fail("Prices are awaiting confirmation. Please contact Colour Press before ordering.");
-    if (!product || product.acceptingOrders === false || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
+    const reviewOrder = body.paymentMethod === "whatsapp" && product?.tags?.includes("pricing-review") && product?.tags?.includes("client-2027");
+    if (product?.tags?.includes("pricing-review") && !reviewOrder) fail("Prices are awaiting confirmation. Please contact Colour Press before ordering.");
+    if (!product || (product.acceptingOrders === false && !reviewOrder) || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
     const s = item.selection;
     const custom = product.customisation || {};
     for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {

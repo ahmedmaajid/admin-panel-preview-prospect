@@ -75,6 +75,7 @@ const OrderSchema = new Schema(
     paymentReview: { type: Boolean, default: false },
     captureVerified: { type: Boolean, default: false },
     paymentRevision: { type: Number, default: 0 },
+    manualPaymentEvents: [{ from: String, to: String, admin: String, at: Date, note: String }],
     paymentReviewReasons: [String],
     paymentAttempts: [{ reference: String, sequence: Number, state: String, amountMinor: Number, currency: String, startedAt: Date, quoteSnapshot: Schema.Types.Mixed }],
     paymentTransactions: [{ paymentId: String, attemptReference: String, state: String, amountMinor: Number, currency: String, source: String, verifiedAt: Date }],
@@ -118,6 +119,9 @@ const OrderSchema = new Schema(
       latestDate: String,
       source: { type: String, enum: ["normal", "temporary"] },
       calculatedAt: Date,
+      preorder: Boolean,
+      deliveriesFrom: String,
+      preorderMessage: String,
     },
 
     channel: { type: String, enum: ["whatsapp", "payhere"], default: "whatsapp" },

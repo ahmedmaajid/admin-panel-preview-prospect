@@ -77,7 +77,7 @@ export async function createReceiptPdf(order) {
   text(`${receiptReference(order)}  |  ${receiptDate(order.placedAt)} (Sri Lanka)`, { muted: true });
   text(receiptPayment(order), { bold: true });
   if (order.paymentStatus !== "paid" && order.paymentStatus !== "refunded") {
-    text("Payment is not confirmed. If your bank shows a charge, contact Colour Press before paying again.", { muted: true });
+    text(order.channel === "whatsapp" ? "Order confirmed. Payment pending. Colour Press will send payment details via WhatsApp." : "Payment is not confirmed. If your bank shows a charge, contact Colour Press before paying again.", { muted: true });
   }
   rule();
   text("CUSTOMER", { size: 8, bold: true, muted: true });

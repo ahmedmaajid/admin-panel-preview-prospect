@@ -28,7 +28,12 @@ export async function dispatchOrderEmail(orderId, key) {
   }
   let payload = job.payload;
   if (!payload) {
-    payload = { from: process.env.EMAIL_FROM, to: [recipient], ...orderEmail(order, job) };
+    try {
+      payload = { from: process.env.EMAIL_FROM, to: [recipient], ...await orderEmail(order, job) };
+    } catch {
+      await finish("failed", { "emailEvents.$.lastError": "The email template could not be prepared. Please retry or contact support." });
+      return;
+    }
     const prepared = await Order.updateOne(filter, { $set: { "emailEvents.$.payload": payload, "emailEvents.$.recipient": recipient, "emailEvents.$.firstAttemptAt": now } }, { timestamps: false });
     if (!prepared.modifiedCount) return;
   }

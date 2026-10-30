@@ -33,8 +33,8 @@ export default function MobileMenu({ open, onNavigate }) {
         open ? "visible translate-x-0 opacity-100" : "pointer-events-none invisible -translate-x-6 opacity-0"
       }`}
     >
-      <nav aria-label="Mobile" className="flex flex-col gap-1 text-[16px] font-medium text-ink">
-        <span {...row("mb-1 text-xs font-normal text-ink/40")}>Categories</span>
+      <nav aria-label="Mobile" className="flex flex-col gap-2 text-[18px] font-medium leading-relaxed text-ink">
+        <span {...row("mb-1 text-[14px] font-normal text-ink/70")}>Categories</span>
         {mainNav.map((item) => (
           <Link key={item.href} href={item.href} onClick={onNavigate} {...row()}>
             {item.label}
@@ -43,7 +43,7 @@ export default function MobileMenu({ open, onNavigate }) {
         <Link href="/shop" onClick={onNavigate} {...row()}>
           Shop all
         </Link>
-        <span {...row("mt-6 mb-1 text-xs font-normal text-ink/40")}>More</span>
+        <span {...row("mt-6 mb-1 text-[14px] font-normal text-ink/70")}>More</span>
         {pages.map((item) => (
           <Link key={item.label} href={item.href} onClick={onNavigate} {...row()}>
             {item.label}

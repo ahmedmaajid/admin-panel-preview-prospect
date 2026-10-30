@@ -1,19 +1,13 @@
 import connectDB from "@/lib/mongodb";
 import DeliverySettings from "@/models/DeliverySettings";
 import { calculateDeliveryEstimate } from "@/lib/delivery-dates";
-
-export const DEFAULT_DELIVERY_SETTINGS = Object.freeze({
-  key: "delivery",
-  normalMinWorkingDays: 7,
-  normalMaxWorkingDays: 10,
-  temporaryOverride: { enabled: false, minWorkingDays: 7, maxWorkingDays: 10, startsOn: "", endsOn: "" },
-  nonWorkingDays: [],
-});
+import { deliverySettingsFor } from "./delivery-settings.js";
+export { DEFAULT_DELIVERY_SETTINGS } from "./delivery-settings.js";
 
 export async function getDeliverySettings() {
   await connectDB();
   const saved = await DeliverySettings.findOne({ key: "delivery" }).lean();
-  return saved || DEFAULT_DELIVERY_SETTINGS;
+  return deliverySettingsFor(saved);
 }
 
 export async function currentDeliveryEstimate(at = new Date()) {

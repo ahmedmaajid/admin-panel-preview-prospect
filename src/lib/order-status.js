@@ -16,6 +16,6 @@ export function canTransitionOrder(from, to) {
 export function allowedOrderStatuses(order, sandboxTesting = false) {
   return (transitions[order.status] || []).filter((status) => {
     if (status === "cancelled") return !(order.paymentStartedAt && ["pending", "paid"].includes(order.paymentStatus));
-    return order.paymentStatus === "paid" && !order.paymentReview && (order.checkoutVersion !== 2 || order.captureVerified === true) && (order.paymentMode !== "sandbox" || sandboxTesting);
+    return order.paymentStatus === "paid" && !order.paymentReview && (order.channel === "whatsapp" || order.checkoutVersion !== 2 || order.captureVerified === true) && (order.paymentMode !== "sandbox" || sandboxTesting);
   });
 }

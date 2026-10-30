@@ -17,7 +17,8 @@
     "mongoose": "^9.11.2",
     "next": "16.4.2",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-email": "6.11.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type, Truck } from "lucide-react";
 
 const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
+  { label: "Delivery & Pre-orders", value: "Delivery & Pre-orders", icon: Truck },
   { label: "Fonts", value: "Fonts", icon: Type },
 ];
 const products = ["Product List", "Category", "Cover Designs", "Add Product", "Add-ons"];

@@ -582,7 +582,8 @@ export default function TrackOrder() {
                           : "Your order is on its way."
                         : "We’ll update these steps as your order moves forward."}
                 </p>
-                {order.deliveryEstimate && order.status !== "delivered" && <p className="mt-4 text-[13px] text-[#3d3d3b]">Estimated arrival: <span className="font-medium">{formatDeliveryWindow(order.deliveryEstimate)}</span></p>}
+                {order.paymentStatus && <p className="mt-3 text-[13px] text-mid">Payment: {order.paymentStatus === "paid" ? "Received" : order.paymentStatus === "unpaid" ? "Pending payment" : order.paymentStatus}</p>}
+                {order.deliveryEstimate && order.status !== "delivered" && <p className="mt-4 text-[13px] text-[#3d3d3b]">{order.deliveryEstimate.preorder ? "" : "Estimated arrival: "}<span className="font-medium">{formatDeliveryWindow(order.deliveryEstimate)}</span></p>}
                 {order.status === "cancelled" ? (
                   <p className="mt-8 border-t border-hair pt-5 text-[14px]">
                     <Link

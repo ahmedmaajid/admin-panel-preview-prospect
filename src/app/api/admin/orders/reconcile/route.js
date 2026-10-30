@@ -29,6 +29,7 @@ export async function POST(request) {
     }
     await requirePaymentStorage(Order, true);
     const order = await Order.findOne({ orderId: body.orderId, checkoutVersion: 2 }).select("+paymentMerchant").lean();
+    if (order?.channel === "whatsapp") throw new CheckoutError("Use the WhatsApp payment confirmation action for this order.", 409);
     if (!order) throw new CheckoutError("Order not found.", 404);
     const { observation, audit } = reconciliationInput(body, order, { id: String(admin._id), name: admin.displayName || admin.username });
     const result = await recordPaymentObservation(Order, order.orderId, observation, audit);

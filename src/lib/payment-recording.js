@@ -13,6 +13,7 @@ export async function recordPaymentObservation(Model, orderId, observation, audi
   for (let retry = 0; retry < 6; retry++) {
     const order = await Model.findOne({ orderId, checkoutVersion: 2 }).select("+paymentMerchant").lean();
     if (!order) throw new CheckoutError("Order not found.", 404);
+    if (order.channel === "whatsapp") throw new CheckoutError("WhatsApp orders cannot be updated by PayHere.", 409);
     if (order.paymentEvents?.some((event) => event.key === key)) return { order, emailKeys: [], duplicate: true };
     if (audit && new Date(order.updatedAt).getTime() !== new Date(audit.updatedAt).getTime()) throw new CheckoutError("The order changed. Refresh before reconciling it.", 409);
     let transition;

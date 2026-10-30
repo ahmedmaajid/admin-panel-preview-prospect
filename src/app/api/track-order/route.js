@@ -17,16 +17,17 @@ export async function GET(request) {
       // Production lookups still fail closed.
     }
     await connectDB();
-    // The ID is issued only after a verified capture. Keep it usable if the
-    // order is later cancelled or refunded, so customers can still see updates.
+    // WhatsApp orders receive their ID at submission; PayHere orders after
+    // verified capture. Both remain trackable after cancellation or refund.
     const order = await Order.findOne({ trackingId: token })
-      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.spiralColour items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor currency paymentMode")
+      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.spiralColour items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor currency paymentMode paymentStatus")
       .lean();
     if (!order) return response({ message: "We couldn't find an order for that tracking ID." }, 404);
     return response({ order: {
       reference: order.orderReference || order.orderId,
       trackingId: order.trackingId,
       status: order.status,
+      paymentStatus: order.paymentStatus,
       placedAt: order.createdAt,
       confirmedAt: order.trackingActivatedAt,
       fulfilment: order.fulfilment?.type,

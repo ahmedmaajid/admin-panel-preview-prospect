@@ -1,4 +1,5 @@
 .page { background: #fff; color: #101010; font-family: var(--font-glacial), sans-serif; }
+.page p { color: var(--color-ink); }
 .canvas { width: 100%; overflow: hidden; }
 .page a:focus-visible, .page button:focus-visible { outline: 2px solid #101010; outline-offset: 5px; }
 .editorial { position: relative; min-height: 1230px; padding: 116px clamp(28px, 5vw, 78px) 110px; }
@@ -9,12 +10,12 @@
 .leftColumn { position: relative; z-index: 2; width: min(56%, 720px); }
 .introRow { display: grid; grid-template-columns: 1fr 1.08fr; gap: clamp(28px, 4vw, 74px); margin-bottom: 74px; }
 .lead { max-width: 240px; font-size: 17px; line-height: 1.45; }
-.intro { max-width: 310px; color: #333; font-size: 14px; line-height: 1.65; }
+.intro { max-width: 310px; color: var(--color-mid); font-size: 14px; line-height: 1.65; }
 .contactGrid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 4vw, 70px); }
 .methods, .details { display: grid; align-content: start; gap: 30px; }
 .contactGroup h2 { margin-bottom: 8px; font-family: var(--font-pp-montreal), sans-serif; font-size: 22px; font-weight: 400; line-height: 1.1; }
 .contactGroup p, .contactGroup a { display: block; max-width: 250px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
-.contactGroup p { color: #393939; }
+.contactGroup p { color: var(--color-mid); }
 .contactGroup a { width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
 .contactGroup a svg { display: inline-block; margin-left: 3px; vertical-align: -3px; transition: transform .25s ease; }
 .contactGroup a:hover svg, .moreLink:hover svg { transform: translate(2px, -2px); }
@@ -28,7 +29,7 @@
 .faqAnswer { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .36s ease, opacity .3s ease, visibility .36s; }
 .faqItem[data-open="true"] .faqAnswer { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
 .faqAnswer > div { min-height: 0; overflow: hidden; }
-.faqAnswer p { max-width: 550px; padding: 0 38px 20px 4px; color: #333; font-size: 14px; line-height: 1.6; }
+.faqAnswer p { max-width: 550px; padding: 0 38px 20px 4px; color: var(--color-mid); font-size: 14px; line-height: 1.6; }
 .moreLink { display: inline-flex; min-height: 46px; align-items: center; gap: 8px; margin-top: 22px; font-family: var(--font-pp-montreal), sans-serif; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .moreLink svg { transition: transform .25s ease; }
 .closing { display: flex; min-height: 250px; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center; }

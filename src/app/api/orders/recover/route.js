@@ -16,6 +16,11 @@ export async function POST(request) {
     const body = await readCheckoutJson(request);
     if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["orderId", "action", "retryOf", "acceptDuplicateRisk"].includes(key)) || !["prepare", "new-purchase"].includes(body.action)) throw new CheckoutError("Invalid recovery request.");
     const owned = await privateOrder(request, body.orderId);
+    if (owned.channel === "whatsapp") {
+      if (body.action !== "new-purchase") throw new CheckoutError("This order is already confirmed. Contact Colour Press about payment or changes.", 409);
+      await Order.updateOne({ _id: owned._id, channel: "whatsapp" }, { $unset: { activeCheckoutKey: 1 } });
+      return reply({ ready: true });
+    }
     await requirePaymentStorage(Order, true);
     const order = await Order.findById(owned._id).select("+checkoutInput").lean();
     const finalPaid = ["paid", "refunded"].includes(order.paymentStatus) && !order.paymentReview;
