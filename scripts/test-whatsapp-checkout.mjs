@@ -52,10 +52,11 @@ try {
     currency: "LKR", paymentMethod: "whatsapp", customer: { firstName: "Automated", lastName: "Test", email: "test@example.invalid", phone: "+94771234567", company: "" },
     fulfilment: { method: "delivery", areaId: "delivery", address: { line1: "Test only - not a real order", city: "Colombo", district: "Colombo", postalCode: "00100", country: "LK" } },
     billingAddress: null, gift: { isGift: false, message: "" }, note: "Integration fixture", orderAddOnSlugs: [],
-    items: [{ productSlug: product.slug, quantity: 1, selection: { layout: layout?.value || "", coverType, binding, spiralColour: binding === "spiral" ? product.spiralColours[0] : "", cover: SOLID_COVER_ID, colour: SOLID_COVERS[0].name, pages: product.innerPages[0]?.value || "", paper: product.paperOptions[0] || "", finish: product.finishOptions[0] || "" }, personalisation: { name: "", initials: "", font: "", fontId: "", placement: "", foil: "" }, addOnSlugs: [], designFileName: "", designFileUrl: "", note: "" }],
+    items: [{ productSlug: product.slug, quantity: 1, selection: { layout: layout?.value || "", coverType, binding, spiralColour: binding === "spiral" ? product.spiralColours[0] : "", cover: SOLID_COVER_ID, colour: SOLID_COVERS[0].name, pages: product.innerPages[0]?.value || "", paper: product.paperOptions[0] || "", finish: product.finishOptions[0] || "", optionsConfirmed: true }, personalisation: { name: "", initials: "", font: "", fontId: "", placement: "", foil: "" }, addOnSlugs: [], designFileName: "", designFileUrl: "", note: "" }],
   };
   const { NextRequest } = await import("next/server");
   const { priceCheckout } = await import("../src/lib/checkout-pricing.js");
+  await assert.rejects(priceCheckout({ ...payload, items: [{ ...payload.items[0], selection: { ...payload.items[0].selection, optionsConfirmed: false } }] }, owner), /confirm its cover, binding and finish/);
   payload.acceptedTotalMinor = (await priceCheckout(payload, owner)).totalMinor;
   const request = (url, method, body, key = randomUUID()) => new NextRequest(`http://localhost:3000${url}`, { method, headers: { origin: "http://localhost:3000", "content-type": "application/json", cookie: `cp_checkout=${owner}`, "idempotency-key": key }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const create = await import("../src/app/api/orders/create/route.js");

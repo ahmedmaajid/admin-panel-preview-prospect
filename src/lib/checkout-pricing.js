@@ -51,6 +51,7 @@ export async function priceCheckout(body, owner) {
     if (product?.tags?.includes("pricing-review") && !reviewOrder) fail("Prices are awaiting confirmation. Please contact Colour Press before ordering.");
     if (!product || (product.acceptingOrders === false && !reviewOrder) || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
     const s = item.selection;
+    if (product.tags?.includes("client-2027") && !s.optionsConfirmed) fail("Please customise this product and confirm its cover, binding and finish before checkout.");
     const custom = product.customisation || {};
     for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
       if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
@@ -79,8 +80,8 @@ export async function priceCheckout(body, owner) {
       if (!selectedFont || !["Top", "Bottom", "Right"].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right" }[p.placement];
       if (custom.placements?.length && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
-      if (foil && !["Gold", "Silver", "Rose", "Rose gold"].includes(foil)) fail("Choose an available foil colour.");
-      if (foil) chosen.add("custom-foiling");
+      if (foil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)", ...SOLID_COVERS.map(({ name }) => name)].includes(foil)) fail("Choose an available lettering finish.");
+      if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
     for (const slug of chosen) {
       const addon = allowed.get(slug);

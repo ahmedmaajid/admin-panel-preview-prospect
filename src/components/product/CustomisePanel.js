@@ -8,7 +8,7 @@ import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { BUILTIN_FONTS } from "@/config/fonts";
 import { usePersonalisationFonts } from "@/lib/use-personalisation-fonts";
-import { SOLID_COVER_ID } from "@/config/solid-covers";
+import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 
 import CustomPreview from "@/components/product/CustomPreview";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
@@ -23,26 +23,45 @@ const FOIL_PRICE = ADD_ONS.find((item) => item.slug === "custom-foiling")?.price
 const FOILS = [
   { id: "gold", name: "Gold", hex: "#b08d57", stops: ["#B08A3E", "#F2E2AA"] },
   { id: "silver", name: "Silver", hex: "#b9b9b9", stops: ["#9A9FA4", "#F6F7F8"] },
-  { id: "rose", name: "Rose", hex: "#c48b86", stops: ["#B06E5E", "#F6D8CC"] },
-  { id: "none", name: "None", hex: "#2a2a2a", stops: ["#2a2a2a", "#2a2a2a"] },
+  { id: "rose", name: "Rose Gold", hex: "#c48b86", stops: ["#B06E5E", "#F6D8CC"] },
+  ...SOLID_COVERS.map(({ name, hex }) => ({ id: name.toLowerCase(), name, hex, stops: [hex, hex] })),
+  { id: "black", name: "Black", hex: "#242424", stops: ["#242424", "#242424"] },
+  { id: "white", name: "White", hex: "#f5f3ee", stops: ["#f5f3ee", "#f5f3ee"] },
+  { id: "designer", name: "Designer’s Choice (Best Match)", hex: "#8b8176", stops: ["#8b8176", "#8b8176"] },
+];
+const METALLIC_FOILS = new Set(["gold", "silver", "rose"]);
+const BAND_COLOURS = [
+  ["Velvet Plum", "#48152F"], ["Scarlet", "#E3183B"], ["Dusty Rose", "#B77F8C"],
+  ["Nude", "#D8B8A9"], ["Grape", "#5633A1"], ["Mint", "#78CFC0"],
+  ["White", "#F2F1EC"], ["Powder Purple", "#A18BD5"], ["Sand", "#C9A77F"],
+  ["Silver", "#BFC2C6"], ["Plum Purple", "#39218B"], ["Watermelon Candy", "#F34E83"],
+  ["Sky", "#238DC6"], ["Green Balsam", "#8A9E91"], ["Black", "#171923"],
+];
+const RIBBON_COLOURS = [
+  ["White", "#F5F3EE"], ["Black", "#171717"], ["Navy", "#182B49"], ["Light Pink", "#F2C6D2"],
+  ["Hot Pink", "#E91E73"], ["Red", "#C92335"], ["Burgundy", "#641D35"], ["Cream", "#E9DCC2"],
 ];
 const PLACES = [
   { id: "top", name: "Top", align: "items-start justify-center pt-3" },
   { id: "bottom", name: "Bottom", align: "items-end justify-center pb-3" },
   { id: "right", name: "Right", align: "items-end justify-end pr-2 pb-3" },
 ];
+const BINDING_DETAILS = {
+  hardbound: { label: "Hardbound", description: "A traditional book finish with a firm spine.", image: "/images/products/bindings/blank-hardbound-cover.jpeg" },
+  spiral: { label: "Spiral bound", description: "Opens flat, and the pages turn on a wire.", image: "/images/products/bindings/blank-black-spiral-cover.jpeg" },
+  perfectbound: { label: "Perfect bound", description: "A smooth, glued spine with a clean edge." },
+};
 
 const readParams = () => new URLSearchParams(window.location.search);
 
-// Cover, binding and cover colour are chosen on the product page ("Choose variants").
-// The panel reads them from `selection` and only adds personalisation, pages and add-ons.
-export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange, editItem, onSave, onCancel }) {
+// The catalogue flow collects product options here before personalisation and checkout.
+export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange, checkoutOnComplete = false, onCheckout, editItem, onSave, onCancel }) {
   const editing = Boolean(editItem);
   const saved = editItem?.config || {};
   const covers = product.covers ?? [];
   const bindings = (product.bindings ?? []).filter((item) => item && typeof item === "object");
   const pages = product.pages ?? [];
-  const addons = (product.addons ?? []).filter((item) => (!editing || item.slug !== "custom-foiling") && !(product.paperOptions?.length && item.slug === "off-white-pages"));
+  const addons = (product.addons ?? []).filter((item) => item.slug !== "custom-foiling" && !(product.paperOptions?.length && item.slug === "off-white-pages"));
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
   const [open, setOpen] = useState(editing);
@@ -72,9 +91,18 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
   const [selectedFontId, setFontId] = useState(saved.fontId || BUILTIN_FONTS.find((item) => item.name === saved.font)?.id || "");
   const fontId = selectedFontId || fonts[0]?.id || "";
-  const [foilId, setFoilId] = useState(FOILS.find((item) => item.name === saved.foil)?.id || FOILS[0].id);
+  const [foilId, setFoilId] = useState(FOILS.find((item) => item.name === saved.foil)?.id || (saved.foil === "Rose" ? "rose" : "designer"));
   const [picked, setPicked] = useState(() => addons.filter((item) => saved.addons?.includes(item.name)).map((item) => item.id));
   const [cardNote, setCardNote] = useState(saved.note || "");
+  const [bandColour, setBandColour] = useState(saved.bandColour || "");
+  const [ribbonColour, setRibbonColour] = useState(saved.ribbonColour || "");
+  const bandColoursRef = useRef(null);
+  const ribbonColoursRef = useRef(null);
+  const pendingColourScroll = useRef("");
+  const [optionTouched, setOptionTouched] = useState(() => editing && saved.optionsConfirmed ? { cover: true, binding: true, paper: true, finish: true, colour: true } : {});
+  const [showOptionErrors, setShowOptionErrors] = useState(false);
+  const optionsRef = useRef(null);
+  const [foilNotice, setFoilNotice] = useState(0);
   const [step, setStep] = useState(0);
   const [previewLarge, setPreviewLarge] = useState(false);
   const [view, setView] = useState("cover");
@@ -110,11 +138,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const foil = FOILS.find((item) => item.id === foilId) ?? FOILS[0];
   const spot = PLACES.find((item) => item.id === place) ?? PLACES[0];
   const showColour = Boolean(selection.coverMode === "solid" || cover?.allowsColour && colours.length && !ownFile);
-  const foilOn = Boolean((name.trim() || initials.trim()) && foilId !== "none");
+  const foilOn = METALLIC_FOILS.has(foilId);
   const isGift = product.type === "gift-set";
   const previewSrc = selection.coverMode === "solid" ? product.images?.[0]?.url || "" : (!ownFile && cover?.image) || product.images?.[0]?.url || "";
 
-  const bindingPrice = selection.price ?? (binding
+  const bindingPrice = (editing ? product.prices?.[selection.cover] : selection.price) ?? (binding
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
@@ -128,6 +156,23 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       return [item.slug || item.id];
     });
   const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
+  const bandSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-band");
+  const ribbonSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-ribbon");
+  useEffect(() => {
+    const target = pendingColourScroll.current;
+    if (!target || (target === "band" && !bandSelected) || (target === "ribbon" && !ribbonSelected)) return;
+    pendingColourScroll.current = "";
+    const frame = requestAnimationFrame(() => {
+      (target === "band" ? bandColoursRef : ribbonColoursRef).current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [picked, bandSelected, ribbonSelected]);
+  const optionsComplete = !product.clientCatalogue || Boolean(
+    optionTouched.cover && optionTouched.binding &&
+    (!product.paperOptions?.length || optionTouched.paper) &&
+    (!product.finishOptions?.length || optionTouched.finish) &&
+    (!showColour || optionTouched.colour)
+  );
 
 
   const write = (patch, mode) => {
@@ -240,6 +285,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       return;
     }
     closing.current = true;
+    setShowOptionErrors(false);
     setOpen(false);
     const url = new URL(window.location.href);
     ["customise", "cover", "colour", "binding", "pages", "name", "initials", "place", "font", "foil", "addons", "note", "file"].forEach((key) => url.searchParams.delete(key));
@@ -252,7 +298,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const mark = (value) => (value || "").trim();
 
   const add = () => {
-    if (uploadingFile || (ownFile && !ownFileUrl) || ((name.trim() || initials.trim()) && !fontValid)) return;
+    if (uploadingFile || (ownFile && !ownFileUrl) || !optionsComplete || (foilOn && !(name.trim() || initials.trim())) || (bandSelected && !bandColour) || (ribbonSelected && !ribbonColour) || ((name.trim() || initials.trim()) && !fontValid)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
       ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name,
@@ -265,6 +311,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       foilOn ? `${foil.name} foil, ${spot.name}, ${font.name}` : null,
       initials.trim() ? `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}` : null,
       chosenAddons.length ? chosenAddons.map((item) => item.name).join(", ") : null,
+      bandSelected ? `Book band: ${bandColour}` : null,
+      ribbonSelected ? `Book ribbon: ${ribbonColour}` : null,
     ]
       .filter(Boolean)
       .join(", ");
@@ -283,6 +331,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       fontId,
       foilId,
       picked.slice().sort().join("+"),
+      bandColour, ribbonColour,
       cardNote,
     ].join("|");
     const nextItem = {
@@ -302,6 +351,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         layoutLabel: selection.layoutLabel || saved.layoutLabel,
         coverId: selection.coverMode === "solid" ? SOLID_COVER_ID : coverId,
         coverType: selection.cover || binding?.cover,
+        optionsConfirmed: optionsComplete,
         bindingId,
         pageId,
         cover: selection.coverMode === "solid" ? SOLID_COVER_ID : ownFile || cover?.name,
@@ -316,8 +366,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         font: font.name,
         fontId: font.id,
         fontUrl: font.fileUrl || "",
-        foil: foilOn ? foil.name : "None",
+        foil: name.trim() || initials.trim() ? foil.name : "None",
         addons: chosenAddons.map((item) => item.name),
+        bandColour: bandSelected ? bandColour : "",
+        ribbonColour: ribbonSelected ? ribbonColour : "",
         note: cardNote,
         file: ownFile,
         ownDesignUrl: ownFileUrl,
@@ -328,13 +380,18 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       onSave?.(nextItem);
       return;
     }
+    if (checkoutOnComplete && onCheckout) {
+      close();
+      onCheckout(nextItem);
+      return;
+    }
     addToBag(nextItem);
     close();
     openBag();
   };
 
-  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}`, foilOn && `${spot.name}, ${font.name}, ${foil.name} foil`].filter(Boolean).join(", ");
-  const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${cardNote ? `. Card message: ${cardNote}` : ""}`;
+  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}`, (name.trim() || initials.trim()) && `${spot.name}, ${font.name}, ${foil.name}${foilOn ? " foil" : " lettering"}`].filter(Boolean).join(", ");
+  const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${bandSelected ? ` · Book band: ${bandColour}` : ""}${ribbonSelected ? ` · Book ribbon: ${ribbonColour}` : ""}${cardNote ? `. Card message: ${cardNote}` : ""}`;
   const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
   // Share the choices with the product page so its WhatsApp link carries them too
@@ -348,9 +405,16 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   }, [editing, personalisationText, addonsText, extras]);
 
   const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
-  const choice = (on) => `inline-flex min-h-9 items-center justify-center rounded-sm border px-3 text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`;
+  const choice = (on) => `inline-flex min-h-11 items-center justify-center rounded-sm px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
+  const optionBlock = (missing) => `rounded-sm bg-neutral-50 p-4 ring-inset ${showOptionErrors && missing ? "ring-1 ring-[#bd716b]" : ""}`;
+  const optionCard = (on) => `flex min-h-32 flex-col items-start rounded-sm px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
+  const letteringButtons = (items) => items.map((item) => (
+    <button key={item.id} type="button" aria-label={`${item.name}${METALLIC_FOILS.has(item.id) ? `, adds ${rs(foilPrice)}` : ""}`} title={item.name} aria-pressed={foilId === item.id} onClick={() => { if (!foilOn && METALLIC_FOILS.has(item.id)) setFoilNotice(Date.now()); setFoilId(item.id); }} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm px-3 text-[14px] transition-colors ${foilId === item.id ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}>
+      <span aria-hidden="true" className="size-6 rounded-full border border-black/10" style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }} /><span>{item.name}</span>{METALLIC_FOILS.has(item.id) && <span className="font-montreal text-[12px] text-[#0e7f77]">+ {rs(foilPrice)}</span>}
+    </button>
+  ));
   const steps = [
-    editing ? { id: "options", label: "Product options" } : null,
+    editing || product.clientCatalogue ? { id: "options", label: "Product options" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
     { id: "name", label: "Your text" },
     { id: "lettering", label: "Lettering" },
@@ -395,6 +459,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             name={fontValid ? [name.trim(), !cover?.monogram && initials.trim()].filter(Boolean).join(" ") : ""}
             monogram={cover?.monogram && selection.coverMode === "collection" && !ownFile && fontValid ? initials.trim().slice(0, 1) : ""}
             foil={foil.id}
+            bandColour={BAND_COLOURS.find(([label]) => label === bandColour)?.[1]}
+            ribbonColour={RIBBON_COLOURS.find(([label]) => label === ribbonColour)?.[1]}
             fontFamily={font.css}
             place={spot.id}
             pageStyle={page?.value || page?.id || product.preview?.pageStyle || "ruled"}
@@ -445,22 +511,69 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             {[ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name, showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : null, isGift ? null : binding?.name].filter(Boolean).join(", ")}
           </p>
 
-          <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} onClick={() => setStep(index)} className={`h-1.5 flex-1 transition-colors ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
+          <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} disabled={!optionsComplete && index > 0} onClick={() => setStep(index)} className={`h-1.5 flex-1 transition-colors disabled:cursor-not-allowed ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
           <div className="mb-5 flex items-baseline justify-between gap-3"><h2 className="text-[20px] font-normal text-neutral-900">{currentStep?.label}</h2><span className="text-[12px] text-neutral-500">{step + 1} / {steps.length}</span></div>
 
           {currentStep?.id === "options" && (
-            <div className="space-y-5 pb-5 text-sm">
-              {selection.coverMode === "collection" && !ownFile && covers.length > 0 && <label className="block">Cover design
-                <select value={coverId} onChange={(event) => onSelect?.({ coverId: event.target.value })} className="mt-2 h-10 w-full rounded-sm border border-ink/15 bg-white px-3">
-                  {covers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-              </label>}
-              <fieldset><legend className="mb-2">Cover and binding</legend><div className="flex flex-wrap gap-2">
-                {bindings.map((item) => <button key={item.id} type="button" aria-pressed={bindingId === item.id} onClick={() => onSelect?.({ cover: item.cover, binding: item.binding || item.id })} className={choice(bindingId === item.id)}>{item.name}</button>)}
-              </div></fieldset>
-              {showColour && selection.coverMode !== "solid" && <fieldset><legend className="mb-2">Cover colour</legend><div className="flex flex-wrap gap-2">
-                {colours.map((item) => <button key={item.id} type="button" aria-pressed={colourId === item.id} onClick={() => onSelect?.({ colourId: item.id })} className={choice(colourId === item.id)}><span aria-hidden="true" className="mr-2 size-3 rounded-full" style={{ backgroundColor: item.hex }} />{item.name}</button>)}
+            <div ref={optionsRef} className="flex flex-col gap-1 pb-5 font-montreal">
+              <p className="mb-3 text-[14px] leading-relaxed text-mid">Choose each option before continuing. Your selections will be saved with your order.</p>
+              <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
+                <legend className="sr-only">Cover type</legend>
+                <p className="mb-3 text-[14px] font-medium">Cover type <span className="font-normal text-mid">· {optionTouched.cover ? (selection.cover === "hardcover" ? "Hardcover" : "Softcover") : "Choose one"}</span></p>
+                <div className="grid grid-cols-2 gap-1">
+                  {[...new Set(bindings.map((item) => item.cover))].map((value) => <button key={value} type="button" aria-pressed={optionTouched.cover && selection.cover === value} onClick={() => {
+                    const first = bindings.find((item) => item.cover === value);
+                    onSelect?.({ cover: value, binding: first?.binding || first?.id });
+                    setOptionTouched((current) => ({ ...current, cover: true, binding: false }));
+                  }} className={optionCard(optionTouched.cover && selection.cover === value)}>
+                    <span className="text-[15px] font-medium">{value === "hardcover" ? "Hardcover" : "Softcover"}</span>
+                    <span className="mt-1 text-[13px] leading-snug text-mid">{value === "hardcover" ? "A firm board that holds its shape on a desk." : "A lighter cover, easier to carry in a bag."}</span>
+                    <span className="mt-auto pt-4 text-[13px] text-neutral-900">{rs(product.prices?.[value] ?? base)}</span>
+                  </button>)}
+                </div>
+              </fieldset>
+              <fieldset data-option-missing={!optionTouched.binding} className={optionBlock(!optionTouched.binding)}>
+                <legend className="sr-only">Binding</legend>
+                <p className="mb-3 text-[14px] font-medium">Binding <span className="font-normal text-mid">· {optionTouched.binding ? BINDING_DETAILS[selection.binding]?.label || "Selected" : "Choose one"}</span></p>
+                <div className="grid grid-cols-2 gap-1">
+                  {bindings.filter((item) => item.cover === selection.cover).map((item) => {
+                    const detail = BINDING_DETAILS[item.binding] || { label: item.name, description: item.note };
+                    return <button key={item.id} type="button" aria-pressed={optionTouched.binding && bindingId === item.id} onClick={() => {
+                      onSelect?.({ binding: item.binding || item.id });
+                      setOptionTouched((current) => ({ ...current, binding: true }));
+                    }} className={optionCard(optionTouched.binding && bindingId === item.id)}>
+                      {detail.image && <span className="relative mb-2 block size-12"><Image src={detail.image} alt="" fill sizes="48px" className="object-contain" /></span>}
+                      <span className="text-[15px] font-medium">{detail.label}</span>
+                      <span className="mt-1 text-[13px] leading-snug text-mid">{detail.description}</span>
+                    </button>;
+                  })}
+                </div>
+              </fieldset>
+              {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className="grid grid-cols-2 gap-1">
+                {product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value === "white" ? "White" : "Black"}</button>)}
               </div></fieldset>}
+              {product.paperOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.paper} className={optionBlock(!optionTouched.paper)}><legend className="mb-3 text-[14px] font-medium">Paper</legend><div className="grid grid-cols-2 gap-1">
+                {product.paperOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.paper && selection.paper === value} onClick={() => {
+                  onSelect?.({ paper: value });
+                  setOptionTouched((current) => ({ ...current, paper: true }));
+                }} className={choice(optionTouched.paper && selection.paper === value)}>{value}</button>)}
+              </div></fieldset>}
+              {product.finishOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.finish} className={optionBlock(!optionTouched.finish)}><legend className="mb-3 text-[14px] font-medium">Cover finish</legend><div className="grid grid-cols-2 gap-1">
+                {product.finishOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.finish && selection.finish === value} onClick={() => {
+                  onSelect?.({ finish: value });
+                  setOptionTouched((current) => ({ ...current, finish: true }));
+                }} className={choice(optionTouched.finish && selection.finish === value)}>{value}</button>)}
+              </div></fieldset>}
+              {showColour && <fieldset data-option-missing={!optionTouched.colour} className={optionBlock(!optionTouched.colour)}><legend className="mb-3 text-[14px] font-medium">Cover colour</legend><div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+                {(selection.coverMode === "solid" ? SOLID_COVERS.map((item) => ({ id: item.name, name: item.name, hex: item.hex })) : colours).map((item) => {
+                  const active = selection.coverMode === "solid" ? selection.solidColour === item.name : colourId === item.id;
+                  return <button key={item.id} type="button" aria-pressed={optionTouched.colour && active} onClick={() => {
+                    onSelect?.(selection.coverMode === "solid" ? { solidColour: item.name } : { colourId: item.id });
+                    setOptionTouched((current) => ({ ...current, colour: true }));
+                  }} className={choice(optionTouched.colour && active)}><span aria-hidden="true" className="mr-2 size-3 rounded-full border border-black/10" style={{ backgroundColor: item.hex }} />{item.name}</button>;
+                })}
+              </div></fieldset>}
+              {showOptionErrors && !optionsComplete && <p role="status" className="mt-2 text-[13px] text-[#9d514b]">Please choose an option in each highlighted section.</p>}
             </div>
           )}
 
@@ -485,7 +598,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           )}
 
           {currentStep?.id === "pages" && (
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   {pages.map((item) => {
                     const id = item.id ?? item.value;
                     const on = pageId === id;
@@ -515,14 +628,14 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             {currentStep.id === "name" && <>
             <section className="bg-white">
             <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering.</p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <input
                 aria-label="Name to personalise"
                 value={typedName}
                 maxLength={18}
                 placeholder="Name"
                 onChange={(event) => setName(event.target.value.slice(0, 18))}
-                className="h-12 min-w-0 flex-1 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500"
+                className="h-12 min-h-12 w-full min-w-0 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:flex-1"
               />
               <input
                 aria-label="Initials to personalise"
@@ -530,14 +643,14 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 maxLength={cover?.monogram ? 1 : 3}
                 placeholder={cover?.monogram ? "Initial" : "Initials"}
                 onChange={(event) => setInitials(event.target.value.slice(0, cover?.monogram ? 1 : 3))}
-                className="h-12 w-24 rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500"
+                className="h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:w-24"
               />
               <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
             </div>
-            <p className="mt-2 text-[14px] leading-relaxed text-neutral-500">{cover?.monogram ? "Choose one initial to replace the centre letter on The Trump Card. A name can be added separately." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{cover?.monogram ? "Choose one initial to replace the centre letter on The Trump Card. A name can be added separately." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
             </section>
             </>}
-            {/* Foil is charged once text is entered. */}
+            {/* Metallic lettering is charged when its finish is selected. */}
               <div className="grid gap-[6px]">
                 {currentStep.id === "lettering" && <>
                 <section className="bg-white">
@@ -553,7 +666,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   <p className="mt-2 text-[12px] text-neutral-500">Your name will be printed exactly as shown in the preview.</p>
                 </fieldset>
                 <p className="text-[14px] font-medium">Font</p>
-                <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {fonts.map((item) => (
                     <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} disabled={fontReady[item.id] !== "ready"} className={`flex min-h-[74px] flex-col items-start justify-center gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors disabled:opacity-40 ${fontId === item.id ? "border-neutral-800 ring-1 ring-neutral-800" : "border-neutral-200 hover:bg-neutral-50"}`}>
                       <span aria-hidden="true" className="text-[20px] leading-none" style={{ fontFamily: item.css }}>{fontReady[item.id] === "error" ? "!" : "Aa"}</span><span className="font-montreal text-[12px] text-neutral-900">{item.name}</span>
@@ -574,14 +687,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-[13px] font-medium">Foil colour</p>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {FOILS.map((item) => (
-                    <button key={item.id} type="button" aria-label={`${item.name} foil`} title={item.name} aria-pressed={foilId === item.id} onClick={() => setFoilId(item.id)} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border px-3 text-[14px] transition-colors ${foilId === item.id ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`}>
-                      <span aria-hidden="true" className="size-6 rounded-full border border-black/10" style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }} /><span>{item.name}</span>
-                    </button>
-                  ))}
-                </div>
+                <p className="mt-4 text-[13px] font-medium">Printed lettering colours</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{letteringButtons(FOILS.filter((item) => !METALLIC_FOILS.has(item.id)))}</div>
+                <p className="mt-5 text-[13px] font-medium">Metallic foil <span className="font-normal text-mid">· adds {rs(foilPrice)}</span></p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{letteringButtons(FOILS.filter((item) => METALLIC_FOILS.has(item.id)))}</div>
+                {foilNotice > 0 && foilOn && <p key={foilNotice} aria-live="polite" className="mt-2 font-montreal text-[13px] font-medium text-[#0e7f77]" style={{ animation: "coin-up 1.15s ease-out forwards" }}>+ {rs(foilPrice)} added</p>}
+                {foilOn && !(name.trim() || initials.trim()) && <p className="mt-2 text-[13px] text-[#77614f]">Add your name or initials to use metallic foil.</p>}
                 </section>
                 </>}
               </div>
@@ -600,7 +711,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                       type="button"
                       role="checkbox"
                       aria-checked={on}
-                      onClick={() => setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
+                      onClick={() => {
+                        if (!on && item.slug === "book-band") pendingColourScroll.current = "band";
+                        if (!on && item.slug === "book-ribbon") pendingColourScroll.current = "ribbon";
+                        setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]));
+                      }}
                       className={`relative flex min-h-28 flex-col items-start gap-2 rounded-sm border p-3 text-left transition-colors ${on ? "border-neutral-500 bg-neutral-50" : "border-neutral-200 bg-white hover:bg-neutral-50"}`}
                     >
                       {item.image ? <Image src={typeof item.image === "string" ? item.image : item.image.url} alt="" width={56} height={56} className="size-14 rounded-md object-cover" /> : <svg aria-hidden="true" viewBox="0 0 48 48" className="size-12 rounded-md bg-neutral-100 p-2 text-neutral-500"><path d="M10 8h24v32H10zM15 8v32M20 17h9M20 23h9M20 29h6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>}
@@ -615,6 +730,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   );
                 })}
               </div>
+              {bandSelected && <fieldset ref={bandColoursRef} className="mt-5"><legend className="mb-2 text-[14px] font-medium">Book band colour</legend><div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{BAND_COLOURS.map(([label, hex]) => <button key={label} type="button" aria-pressed={bandColour === label} onClick={() => setBandColour(label)} className={`rounded-sm p-2 text-left transition-colors ${bandColour === label ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}><span className="block h-9 rounded-sm" style={{ backgroundColor: hex }} /><span className="mt-1 block text-[11px] leading-tight">{label}</span></button>)}</div></fieldset>}
+              {ribbonSelected && <fieldset ref={ribbonColoursRef} className="mt-5"><legend className="mb-2 text-[14px] font-medium">Book ribbon colour</legend><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{RIBBON_COLOURS.map(([label, hex]) => <button key={label} type="button" aria-pressed={ribbonColour === label} onClick={() => setRibbonColour(label)} className={`rounded-sm p-2 text-left transition-colors ${ribbonColour === label ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}><span className="block h-9 rounded-sm" style={{ backgroundColor: hex }} /><span className="mt-1 block text-[11px] leading-tight">{label}</span></button>)}</div></fieldset>}
               <div>
                 {picked.includes("card") && (
                   <input
@@ -634,13 +751,20 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="text-[13px] font-normal text-[#111] underline disabled:opacity-30">
               Back
             </button>
-            <p className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
+            <p aria-live="polite" className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || Boolean((name.trim() || initials.trim()) && !fontValid)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
-                {editing ? "Save changes" : "Add to cart"}
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || !optionsComplete || Boolean(foilOn && !(name.trim() || initials.trim())) || Boolean(bandSelected && !bandColour) || Boolean(ribbonSelected && !ribbonColour) || Boolean((name.trim() || initials.trim()) && !fontValid)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+                {editing ? "Save changes" : checkoutOnComplete ? "Continue to checkout" : "Add to cart"}
               </button>
             ) : (
-              <button type="button" disabled={uploadingFile} onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+              <button type="button" disabled={uploadingFile} onClick={() => {
+                if (currentStep?.id === "options" && !optionsComplete) {
+                  setShowOptionErrors(true);
+                  optionsRef.current?.querySelector('[data-option-missing="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  return;
+                }
+                setStep((current) => Math.min(steps.length - 1, current + 1));
+              }} className="min-h-9 rounded-full bg-neutral-900 px-5 font-montreal text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
                 Continue
               </button>
             )}

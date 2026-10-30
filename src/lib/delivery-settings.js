@@ -4,7 +4,7 @@ export const DEFAULT_DELIVERY_SETTINGS = Object.freeze({
   normalMaxWorkingDays: 10,
   temporaryOverride: { enabled: false, minWorkingDays: 7, maxWorkingDays: 10, startsOn: "", endsOn: "" },
   // Initial launch values also cover existing settings saved before pre-orders.
-  preorder: { enabled: true, deliveriesFrom: "2026-11-12", message: "" },
+  preorder: { enabled: true, deliveriesFrom: "2026-11-15", message: "" },
   nonWorkingDays: [],
 });
 

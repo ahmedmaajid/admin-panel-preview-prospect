@@ -40,7 +40,7 @@ export function fontFileError(bytes, filename) {
   const extension = filename.toLowerCase().split(".").pop();
   const signature = Array.from(bytes.slice(0, 4)).map(value => String.fromCharCode(value)).join("");
   const valid = (extension === "ttf" && bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0)
-    || (extension === "otf" && signature === "OTTO")
+    || ((extension === "otf" || extension === "ttf") && signature === "OTTO")
     || (extension === "woff" && signature === "wOFF")
     || (extension === "woff2" && signature === "wOF2");
   return valid ? "" : "Upload a valid OTF, TTF, WOFF or WOFF2 font file.";

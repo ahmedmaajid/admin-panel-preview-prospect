@@ -101,6 +101,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
       continue;
     }
     const config = item.config && typeof item.config === "object" ? item.config : {};
+    if (product.clientCatalogue && config.optionsConfirmed !== true) errors.items = "Please edit this planner in your bag and confirm its cover, binding and finish before checkout";
     const text = (value) => cleanCheckoutText(value);
     const names = Array.isArray(config.addons) ? config.addons : [];
     const extras = Array.isArray(item.lineAddons) ? item.lineAddons : [];
@@ -108,6 +109,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     if (addOns.some((slug) => !slug)) errors.items = "An item in your bag has an unrecognised add-on";
     const selection = {
       layout: text(config.layout), coverType: text(config.coverType),
+      optionsConfirmed: config.optionsConfirmed === true,
       ...(config.paper ? { paper: text(config.paper) } : {}),
       ...(config.finish ? { finish: text(config.finish) } : {}),
       cover: text(config.coverId || config.cover), colour: text(config.colour), binding: text(config.binding), spiralColour: text(config.spiralColour),
@@ -120,10 +122,12 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
       errors.items = "An item in your bag has details that are too long";
     }
+    const itemNote = [config.note, config.bandColour ? `Book band colour: ${config.bandColour}` : "", config.ribbonColour ? `Book ribbon colour: ${config.ribbonColour}` : ""].filter(Boolean).join(" · ");
+    if (itemNote.length > 500) errors.items = "An item note is too long";
     lines.push({
       productSlug: product.slug, quantity: item.qty, selection, personalisation,
       addOnSlugs: [...new Set(addOns.filter(Boolean))],
-      designFileName: text(config.file), designFileUrl: text(config.ownDesignUrl), note: text(config.note),
+      designFileName: text(config.file), designFileUrl: text(config.ownDesignUrl), note: text(itemNote),
     });
   }
   const orderSlugs = (Array.isArray(orderAddons) ? orderAddons : []).map(addOnSlug);

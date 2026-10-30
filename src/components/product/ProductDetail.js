@@ -12,7 +12,7 @@ import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
 import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
-import { ADD_ONS, BINDINGS, FOIL_COLOURS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
+import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 
@@ -54,8 +54,6 @@ const LAYOUT_NOTE = {
   daily: "A full page for each day.",
   weekly: "A week across two pages, with room for notes.",
 };
-const foiling = ADD_ONS.find((a) => a.slug === "custom-foiling");
-
 const optionCard = (on) =>
   `flex cursor-pointer items-start justify-between gap-4 rounded-sm px-4 py-4 font-montreal transition-colors duration-300 has-[:focus-visible]:bg-[#e7e1da] ${
     on ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"
@@ -179,6 +177,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const colourList = product.colours?.length ? product.colours : [];
   const [colour, setColour] = useState(colourList[0]?.id ?? "");
   const [qty, setQty] = useState(1);
+  const [customiseIntent, setCustomiseIntent] = useState("cart");
   const [shown, setShown] = useState(0);
   const [visibleCoverCount, setVisibleCoverCount] = useState(8);
   const [collectionFilter, setCollectionFilter] = useState("");
@@ -331,6 +330,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       preview: product.preview || null,
       paperOptions: product.paperOptions || [], finishOptions: product.finishOptions || [],
       acceptingOrders: product.acceptingOrders !== false, pricingReview: product.pricingReview,
+      clientCatalogue: product.clientCatalogue,
       prices: {
         hardcover: layout.hardcoverPrice,
         softcover: layout.softcoverPrice,
@@ -362,7 +362,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     for (let i = 0; i < qty; i++) addToBag(item);
     openBag();
   };
-  const openCustomisation = () => {
+  const openCustomisation = (intent = "cart") => {
+    setCustomiseIntent(intent === "whatsapp" ? "whatsapp" : "cart");
     const url = new URL(window.location.href);
     if (url.searchParams.get("customise") !== "1") {
       url.searchParams.set("customise", "1");
@@ -517,8 +518,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               </p>
             )}
           </div>
-          <button type="button" onClick={openCustomisation} className={`${product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center rounded-full bg-[#0e7f77] px-3 font-montreal text-[13px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e7f77] sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
-          {product.acceptingOrders !== false && !product.pricingReview && <button
+          <button type="button" onClick={openCustomisation} className={`${product.clientCatalogue || product.pricingReview || product.acceptingOrders === false ? "inline-flex" : "hidden min-[480px]:inline-flex"} h-10 shrink-0 items-center justify-center rounded-full bg-[#0e7f77] px-3 font-montreal text-[13px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e7f77] sm:h-11 sm:px-5 sm:text-[14px]`}>Customise this</button>
+          {product.acceptingOrders !== false && !product.pricingReview && !product.clientCatalogue && <button
             type="button"
             onClick={purchaseNow}
             className="inline-flex h-10 shrink-0 items-center gap-2 bg-neutral-900 px-3 text-[13px] font-medium whitespace-nowrap text-white tabular-nums transition-opacity duration-300 hover:opacity-90 sm:h-11 sm:px-4 sm:text-[14px]"
@@ -600,16 +601,17 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             {product.pricingReview && <p className="mt-3 text-[14px] leading-relaxed text-mid">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
             {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-mid">{chosenCover.note}</p>}
 
-            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Add your name, foil and finishing touches, then place your order.</p></>}
+            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Choose your cover type, binding and finish, then add personal touches.</p></>}
 
           </div>
 
           {/* Options and CTAs */}
           <section
-            aria-label="Choose your options"
+            aria-label={product.clientCatalogue ? "Order actions" : "Choose your options"}
             hidden={product.quoteOnly}
-            className="order-3 min-w-0 lg:self-start"
+            className="order-3 w-full min-w-0"
           >
+            {!product.clientCatalogue && (
             <div className="border-b border-neutral-200 font-glacial">
               <button
                 type="button"
@@ -929,6 +931,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 </div>
               </div>
             </div>
+            )}
 
             <div className="mt-6 flex items-center gap-4">
               <span className="font-montreal text-[12px] font-normal text-mid">Quantity</span>
@@ -961,10 +964,11 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             )}
 
             <div ref={actionsRef} className="mt-5 grid gap-2.5">
+              {product.clientCatalogue && <p className="font-montreal text-[13px] leading-relaxed text-mid">Choose your options in the next step before adding or ordering.</p>}
               <div className="grid gap-2.5">
                 <button
                   type="button"
-                  disabled={uploadingDesign} onClick={addToCart}
+                  disabled={uploadingDesign} onClick={product.clientCatalogue ? openCustomisation : addToCart}
                   className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-3 font-montreal text-[14px] font-normal text-white transition-colors duration-300 hover:bg-neutral-700 disabled:opacity-50"
                 >
                   Add to cart
@@ -973,7 +977,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               <div className="grid gap-2">
                 <button
                   type="button"
-                  onClick={purchaseNow}
+                  onClick={product.clientCatalogue ? () => openCustomisation("whatsapp") : purchaseNow}
                   className={`${sideCta} rounded-full px-2`}
                 >
                   <WhatsAppLogo />
@@ -992,7 +996,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
 
             {/* Info band, like Aesop's promotion strip */}
             <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-mid">
-              <p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. Processing: {PROCESSING_TIME}.</p>
+              <p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. {product.clientCatalogue ? "See your estimated delivery date at checkout." : `Processing: ${PROCESSING_TIME}.`}</p>
               <button
                 type="button"
                 onClick={() => setFeesOpen(true)}
@@ -1004,28 +1008,6 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
             <DeliveryFeesDialog open={feesOpen} onClose={() => setFeesOpen(false)} />
 
-            {/* Detail row with a small image, like Aesop's sample service row */}
-            <div className="mt-8 flex gap-4">
-              <span className="relative block size-14 shrink-0 bg-[#F4F1E8]">
-                <Image
-                  src="/images/categories/personalised.webp"
-                  alt=""
-                  fill
-                  sizes="56px"
-                  className="object-contain p-1.5"
-                />
-              </span>
-              <div>
-                <p className="text-[14px] font-medium text-head">
-                  Your name in foil
-                </p>
-                <p className="mt-1 text-[13px] leading-[1.55] font-normal text-mid">
-                  {FOIL_COLOURS.join(", ")} foil
-                  {foiling ? `, ${rs(foiling.price)}` : ""}. Add it when you
-                  customise.
-                </p>
-              </div>
-            </div>
           </section>
           {product.quoteOnly && (
             <section aria-label="Request a quote" className="order-3 min-w-0 border border-neutral-200 p-6 lg:self-start">
@@ -1042,6 +1024,11 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       {!product.quoteOnly && <CustomisePanel
         product={product}
         qty={qty}
+        checkoutOnComplete={customiseIntent === "whatsapp"}
+        onCheckout={(item) => {
+          prepareBuyNow(item);
+          router.push("/checkout?buy=1");
+        }}
         selection={{ paper, finish, coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
         onSelect={(next) => {
           if (Object.hasOwn(next, "file")) { setOwnDesign(next.file); setOwnDesignUrl(next.ownDesignUrl || ""); }
@@ -1051,6 +1038,10 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
           if (next.colourId) setColour(next.colourId);
           if (next.cover) setCover(next.cover);
           if (next.binding) setBinding(next.binding);
+          if (next.spiralColour) setSpiralColour(next.spiralColour);
+          if (next.paper) setPaper(next.paper);
+          if (next.finish) setFinish(next.finish);
+          if (next.solidColour) setSolidColour(next.solidColour);
         }}
         onPageChange={(value) => {
           setInnerPage(value);

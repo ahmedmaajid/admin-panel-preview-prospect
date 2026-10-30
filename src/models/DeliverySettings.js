@@ -8,7 +8,7 @@ const DeliverySettingsSchema = new Schema({
   normalMaxWorkingDays: { type: Number, required: true, default: 10, min: 1, max: 60 },
   preorder: {
     enabled: { type: Boolean, default: true },
-    deliveriesFrom: { type: String, default: "2026-11-12" },
+    deliveriesFrom: { type: String, default: "2026-11-15" },
     message: { type: String, default: "", maxlength: 240 },
   },
   temporaryOverride: {

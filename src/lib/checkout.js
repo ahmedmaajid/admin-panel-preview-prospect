@@ -64,7 +64,7 @@ export function personalLine(item) {
     config.name ? `Name ${String(config.name).trim()}` : "",
     config.initials ? `Initials ${config.initials}` : "",
     config.font || "",
-    config.foil && String(config.foil).toLowerCase() !== "none" ? `${config.foil} foil` : "",
+    config.foil && String(config.foil).toLowerCase() !== "none" ? `${config.foil}${["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(config.foil) ? " foil" : " lettering"}` : "",
     config.place || "",
     config.file ? config.file : "",
   ].filter(Boolean);

@@ -27,11 +27,15 @@ export async function POST(request) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const error = fontFileError(bytes, file.name);
     if (error) return json({ message: error }, 400);
+    const signature = String.fromCharCode(...bytes.subarray(0, 4));
+    const uploadFilename = signature === "OTTO" && file.name.toLowerCase().endsWith(".ttf")
+      ? `${file.name.slice(0, -4)}.otf`
+      : file.name;
     if ((await getPersonalisationFonts(false)).some(font => font.name.toLowerCase() === name.toLowerCase())) return json({ message: "Use a distinct font name, including its weight if needed." }, 409);
     const upload = createSignedUpload("colourpress/files/fonts", "otf,ttf,woff,woff2", "raw");
     if (!upload) return json({ message: "Font storage is not configured." }, 503);
     const payload = new FormData();
-    payload.set("file", new Blob([bytes]), file.name);
+    payload.set("file", new Blob([bytes]), uploadFilename);
     for (const [key, value] of Object.entries({ api_key: upload.apiKey, timestamp: upload.timestamp, folder: upload.folder, allowed_formats: upload.allowedFormats, signature: upload.signature })) payload.set(key, value);
     const response = await fetch(upload.url, { method: "POST", body: payload, signal: AbortSignal.timeout(30000) });
     const asset = await response.json();

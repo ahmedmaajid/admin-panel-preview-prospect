@@ -10,7 +10,7 @@ test("legacy settings retain ranges and the launch pre-order until admin changes
   const settings = deliverySettingsFor({ normalMinWorkingDays: 8, normalMaxWorkingDays: 12 });
   assert.equal(settings.normalMinWorkingDays, 8);
   assert.equal(settings.preorder.enabled, true);
-  assert.equal(calculateDeliveryEstimate(settings, at).deliveriesFrom, "2026-11-12");
+  assert.equal(calculateDeliveryEstimate(settings, at).deliveriesFrom, "2026-11-15");
   assert.equal(deliverySettingsFor({ preorder: { enabled: false } }).preorder.enabled, false);
 });
 
@@ -21,7 +21,7 @@ test("pre-order switch, date and message drive the estimate without changing ear
   const later = calculateDeliveryEstimate(changed, at);
   assert.equal(later.deliveriesFrom, "2026-12-01");
   assert.match(formatDeliveryWindow(later), /1 December 2026 onwards\. Holiday collection/);
-  assert.equal(original.deliveriesFrom, "2026-11-12");
+  assert.equal(original.deliveriesFrom, "2026-11-15");
   assert.equal(original.preorderMessage, "");
   const off = calculateDeliveryEstimate({ ...changed, preorder: { ...changed.preorder, enabled: false } }, at);
   assert.equal(off.preorder, undefined);
@@ -31,7 +31,7 @@ test("pre-order switch, date and message drive the estimate without changing ear
 test("pre-orders take priority, then temporary dates and closures govern arrivals", () => {
   const settings = { ...initial(), temporaryOverride: { enabled: true, minWorkingDays: 1, maxWorkingDays: 2, startsOn: "2026-10-01", endsOn: "2026-11-30" }, nonWorkingDays: [{ date: "2026-11-13", name: "Closure" }] };
   assert.equal(calculateDeliveryEstimate(settings, at).preorder, true);
-  const after = calculateDeliveryEstimate(settings, new Date("2026-11-12T06:00:00Z"));
+  const after = calculateDeliveryEstimate(settings, new Date("2026-11-15T06:00:00Z"));
   assert.equal(after.preorder, undefined);
   assert.equal(after.source, "temporary");
   assert.equal(after.earliestDate, "2026-11-16");

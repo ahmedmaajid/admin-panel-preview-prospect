@@ -16,6 +16,13 @@ const FOIL = {
   silver: ["#9A9FA4", "#F6F7F8", "#6E747A"],
   rose: ["#B06E5E", "#F6D8CC", "#8A5144"],
   "rose gold": ["#B06E5E", "#F6D8CC", "#8A5144"],
+  navy: ["#000080", "#000080", "#000080"],
+  teal: ["#17b7ab", "#17b7ab", "#17b7ab"],
+  lime: ["#bbd53c", "#bbd53c", "#bbd53c"],
+  purple: ["#a150d1", "#a150d1", "#a150d1"],
+  pink: ["#e71880", "#e71880", "#e71880"],
+  black: ["#242424", "#242424", "#242424"],
+  white: ["#f5f3ee", "#f5f3ee", "#f5f3ee"],
 };
 
 function shade(hex, amt) {
@@ -47,6 +54,8 @@ export default function CustomPreview({
   name = "",
   monogram = "",
   foil = "gold",
+  bandColour = "",
+  ribbonColour = "",
   fontFamily = "var(--font-sans), sans-serif",
   pageStyle = "ruled",
   addons = [],
@@ -64,7 +73,8 @@ export default function CustomPreview({
   const id = (name) => `${name}-${uid}`;
   const cloth = colour || preview.clothColour || "#243832";
   const stops = FOIL[String(foil).toLowerCase()] || null;
-  const ribbon = preview.ribbonColour || (stops ? stops[0] : "#B8954A");
+  const ribbon = ribbonColour || preview.ribbonColour || "#B8954A";
+  const band = bandColour || shade(cloth, -0.38);
   const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
   const letters = name.trim();
   const mono = letters.length > 0 && letters.length <= 3;
@@ -185,7 +195,7 @@ export default function CustomPreview({
             )}
             {usePhoto && monogram && <g aria-label={`Centre initial ${monogram}`}>
               <rect x="151" y="181" width="160" height="161" fill="#e7ddce" />
-              <text x="230" y="265" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#b99a62"} style={{ fontFamily, fontSize: 150, fontWeight: 400 }}>{monogram}</text>
+              <text x="230" y="265" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#2a2a2a"} style={{ fontFamily, fontSize: 150, fontWeight: 400 }}>{monogram}</text>
             </g>}
             <rect
               x="70"
@@ -249,7 +259,8 @@ export default function CustomPreview({
                 y="36"
                 width="14"
                 height="520"
-                fill={shade(cloth, -0.35)}
+                fill={band}
+                style={{ transition: "fill .4s" }}
               />
             </g>
           </g>
@@ -304,7 +315,7 @@ export default function CustomPreview({
           <InsideSpread
             id={id}
             cloth={cloth}
-            band={shade(cloth, -0.38)}
+            band={band}
             ribbon={ribbon}
             pageStyle={pageStyle}
             showRibbon={has("ribbon")}
@@ -328,7 +339,7 @@ export default function CustomPreview({
                 event.stopPropagation();
                 onView?.(item);
               }}
-              className={`h-8 rounded-none border px-3 text-[12px] font-normal uppercase ${view === item ? "border-[#111] bg-[#FAF7F0] text-[#111]" : "border-[#e7e4de] bg-white text-[#111]"}`}
+              className={`h-8 rounded-full border px-4 text-[12px] font-normal uppercase ${view === item ? "border-[#111] bg-[#FAF7F0] text-[#111]" : "border-[#e7e4de] bg-white text-[#111]"}`}
             >
               {item}
             </button>

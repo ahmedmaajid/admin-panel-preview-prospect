@@ -70,6 +70,19 @@ test("payload whitelists fields, gathers choices and excludes client pricing", (
   assert.equal(payload.paymentStatus, undefined);
 });
 
+test("confirmed choices and accessory colours reach the saved order note", () => {
+  const { payload, errors } = buildCheckoutPayload({ items: [{ ...item, config: { ...item.config, optionsConfirmed: true, bandColour: "Velvet Plum", ribbonColour: "Burgundy", note: "Please call first" } }], form });
+  assert.deepEqual(errors, {});
+  assert.equal(payload.items[0].selection.optionsConfirmed, true);
+  assert.equal(payload.items[0].note, "Please call first · Book band colour: Velvet Plum · Book ribbon colour: Burgundy");
+});
+
+test("catalogue lines added before product choices are confirmed must be edited", () => {
+  const result = buildCheckoutPayload({ items: [{ ...item, key: "2027-weekly-planner|legacy", checkoutProduct: { slug: "2027-weekly-planner", clientCatalogue: true } }], form });
+  assert.equal(result.payload, null);
+  assert.match(result.errors.items, /edit this planner/);
+});
+
 test("inactive optional fields and pickup addresses stay out of the payload", () => {
   const { payload } = buildCheckoutPayload({ items: [item], form: { ...form, area: "pickup", company: "Old value", giftMessage: "Old message", notes: "Old note" } });
   assert.equal(payload.fulfilment.address, null);
