@@ -93,6 +93,7 @@ async function ProductContent({ params }) {
           quoteOnly: product.quoteOnly ?? false,
           allowOwnDesign: product.allowOwnDesign ?? true,
           ownDesignPrice: product.ownDesignPrice || 0,
+          personalisationPrice: product.personalisationPrice || 0,
           prices: {
             hardcover: product.layouts[0]?.hardcoverPrice ?? product.basePrice,
             softcover: product.layouts[0]?.softcoverPrice ?? product.basePrice,

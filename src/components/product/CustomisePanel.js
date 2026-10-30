@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { addToBag, openBag } from "@/components/cart/bag";
 import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
-import { BUILTIN_FONTS } from "@/config/fonts";
+import { BUILTIN_FONTS, isSouthKoreaSerif } from "@/config/fonts";
 import { usePersonalisationFonts } from "@/lib/use-personalisation-fonts";
 import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 
@@ -127,6 +127,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const panelRef = useRef(null);
 
   const cover = covers.find((item) => item.id === coverId) ?? covers[0];
+  const isTriumphCard = Boolean(cover?.monogram && selection.coverMode !== "solid" && selection.coverMode !== "upload" && !ownFile);
+  const centreLetter = isTriumphCard ? typedInitials.trim().slice(0, 1).toUpperCase() : "";
+  const personalName = isTriumphCard ? "" : name;
+  const personalInitials = isTriumphCard ? centreLetter : initials;
+  const centreFont = fonts.find(isSouthKoreaSerif);
+  const centreFontReady = Boolean(centreFont && fontReady[centreFont.id] === "ready");
   const colours = cover?.allowsColour && cover.colours?.length
     ? cover.colours.map((item, index) => ({ ...item, id: item.id || `${cover.id}-${index}` }))
     : product.colours ?? [];
@@ -146,7 +152,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
-  const personalisationPrice = name.trim() || initials.trim() ? product.personalisationPrice || 0 : 0;
+  const personalisationPrice = personalName.trim() || personalInitials.trim() ? product.personalisationPrice || 0 : 0;
   const addonTotal = addons.filter((item) => picked.includes(item.id) && !(foilOn && item.slug === "custom-foiling")).reduce((sum, item) => sum + (item.price || 0), 0);
   const previewAddons = addons
     .filter((item) => picked.includes(item.id))
@@ -298,7 +304,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const mark = (value) => (value || "").trim();
 
   const add = () => {
-    if (uploadingFile || (ownFile && !ownFileUrl) || !optionsComplete || (foilOn && !(name.trim() || initials.trim())) || (bandSelected && !bandColour) || (ribbonSelected && !ribbonColour) || ((name.trim() || initials.trim()) && !fontValid)) return;
+    if (uploadingFile || (ownFile && !ownFileUrl) || !optionsComplete || (foilOn && !(personalName.trim() || personalInitials.trim())) || (bandSelected && !bandColour) || (ribbonSelected && !ribbonColour) || (personalName.trim() && !fontValid) || (!isTriumphCard && personalInitials.trim() && !fontValid) || (centreLetter && !centreFontReady)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
       ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name,
@@ -307,9 +313,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       selection.binding === "spiral" ? `${selection.spiralColour || "black"} spiral` : null,
       page?.name ?? page?.label,
       selection.paper, selection.finish,
-      name.trim() ? `Name ${mark(name)}` : null,
-      foilOn ? `${foil.name} foil, ${spot.name}, ${font.name}` : null,
-      initials.trim() ? `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}` : null,
+      personalName.trim() ? `Name ${mark(personalName)}` : null,
+      foilOn ? `${foil.name} foil${isTriumphCard ? ", Centre, South Korea Serif" : `, ${spot.name}, ${font.name}`}` : null,
+      personalInitials.trim() ? isTriumphCard ? `Centre letter ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}` : null,
       chosenAddons.length ? chosenAddons.map((item) => item.name).join(", ") : null,
       bandSelected ? `Book band: ${bandColour}` : null,
       ribbonSelected ? `Book ribbon: ${ribbonColour}` : null,
@@ -325,8 +331,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       selection.binding === "spiral" ? selection.spiralColour || "black" : "",
       pageId,
       selection.paper, selection.finish,
-      name.trim(),
-      initials.trim(),
+      personalName.trim(),
+      personalInitials.trim(),
       place,
       fontId,
       foilId,
@@ -360,13 +366,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         spiralColour: selection.binding === "spiral" ? selection.spiralColour || "black" : "",
         pages: page?.name ?? page?.label ?? "",
         paper: selection.paper || saved.paper || "", finish: selection.finish || saved.finish || "",
-        name,
-        initials: initials.trim(),
-        place: spot.name,
-        font: font.name,
-        fontId: font.id,
-        fontUrl: font.fileUrl || "",
-        foil: name.trim() || initials.trim() ? foil.name : "None",
+        name: personalName,
+        initials: personalInitials.trim(),
+        place: isTriumphCard ? "Centre" : spot.name,
+        font: isTriumphCard ? centreFont?.name || "South Korea Serif" : font.name,
+        fontId: isTriumphCard ? centreFont?.id || "" : font.id,
+        fontUrl: isTriumphCard ? centreFont?.fileUrl || "" : font.fileUrl || "",
+        foil: personalName.trim() || personalInitials.trim() ? foil.name : "None",
         addons: chosenAddons.map((item) => item.name),
         bandColour: bandSelected ? bandColour : "",
         ribbonColour: ribbonSelected ? ribbonColour : "",
@@ -390,7 +396,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     openBag();
   };
 
-  const personalisationText = [name.trim() && `Name ${mark(name)}`, initials.trim() && `Initials ${initials.trim()}${cover?.monogram && selection.coverMode === "collection" && !ownFile ? " (centre)" : ""}`, (name.trim() || initials.trim()) && `${spot.name}, ${font.name}, ${foil.name}${foilOn ? " foil" : " lettering"}`].filter(Boolean).join(", ");
+  const personalisationText = [personalName.trim() && `Name ${mark(personalName)}`, personalInitials.trim() && (isTriumphCard ? `Centre letter ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}`), (personalName.trim() || personalInitials.trim()) && `${isTriumphCard ? "Centre, South Korea Serif" : `${spot.name}, ${font.name}`}, ${foil.name}${foilOn ? " foil" : " lettering"}`].filter(Boolean).join(", ");
   const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${bandSelected ? ` · Book band: ${bandColour}` : ""}${ribbonSelected ? ` · Book ribbon: ${ribbonColour}` : ""}${cardNote ? `. Card message: ${cardNote}` : ""}`;
   const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
@@ -454,10 +460,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           </p>
           <CustomPreview
             colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
-            designImage={selection.coverMode === "solid" || ownFile ? "" : cover?.image || product.preview?.coverImage || ""}
+            designImage={selection.coverMode === "solid" || ownFile ? "" : isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || ""}
             preview={selection.coverMode === "solid" || ownFile ? { ...product.preview, coverImage: "" } : product.preview || {}}
-            name={fontValid ? [name.trim(), !cover?.monogram && initials.trim()].filter(Boolean).join(" ") : ""}
-            monogram={cover?.monogram && selection.coverMode === "collection" && !ownFile && fontValid ? initials.trim().slice(0, 1) : ""}
+            name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
+            monogram={centreFontReady ? centreLetter : ""}
+            monogramFontFamily={centreFont?.css}
             foil={foil.id}
             bandColour={BAND_COLOURS.find(([label]) => label === bandColour)?.[1]}
             ribbonColour={RIBBON_COLOURS.find(([label]) => label === ribbonColour)?.[1]}
@@ -627,34 +634,35 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </div>
             {currentStep.id === "name" && <>
             <section className="bg-white">
-            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering.</p>
+            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the letter you want printed at the centre of this cover. Any letter shown in the product image is just an example." : "A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering."}</p>
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              <input
+              {!isTriumphCard && <input
                 aria-label="Name to personalise"
                 value={typedName}
                 maxLength={18}
                 placeholder="Name"
                 onChange={(event) => setName(event.target.value.slice(0, 18))}
                 className="h-12 min-h-12 w-full min-w-0 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:flex-1"
-              />
+              />}
               <input
-                aria-label="Initials to personalise"
+                aria-label={isTriumphCard ? "Centre letter for cover" : "Initials to personalise"}
                 value={typedInitials}
-                maxLength={cover?.monogram ? 1 : 3}
-                placeholder={cover?.monogram ? "Initial" : "Initials"}
-                onChange={(event) => setInitials(event.target.value.slice(0, cover?.monogram ? 1 : 3))}
-                className="h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:w-24"
+                maxLength={isTriumphCard ? 1 : 3}
+                placeholder={isTriumphCard ? "Letter" : "Initials"}
+                onChange={(event) => setInitials(isTriumphCard ? event.target.value.replace(/[^a-z]/gi, "").slice(0, 1).toUpperCase() : event.target.value.slice(0, 3))}
+                className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
               <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{cover?.monogram ? "Choose one initial to replace the centre letter on The Trump Card. A name can be added separately." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One letter only. It appears in the centre in South Korea Serif. Leave it blank for a cover without a letter." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
+            {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this letter.</p>}
             </section>
             </>}
             {/* Metallic lettering is charged when its finish is selected. */}
               <div className="grid gap-[6px]">
                 {currentStep.id === "lettering" && <>
                 <section className="bg-white">
-                <fieldset className="mb-5">
+                {!isTriumphCard && <fieldset className="mb-5">
                   <legend className="mb-2 text-[13px] font-medium">Letter case</legend>
                   <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
                     {[["As typed", "typed"], ["UPPERCASE", "upper"], ["lowercase", "lower"]].map(([label, value]) => (
@@ -664,8 +672,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     ))}
                   </div>
                   <p className="mt-2 text-[12px] text-neutral-500">Your name will be printed exactly as shown in the preview.</p>
-                </fieldset>
-                <p className="text-[14px] font-medium">Font</p>
+                </fieldset>}
+                {isTriumphCard ? <p className="text-[14px]">Centre letter font: <span className="font-medium">South Korea Serif</span></p> : <><p className="text-[14px] font-medium">Font</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {fonts.map((item) => (
                     <button key={item.id} type="button" aria-label={item.name} aria-pressed={fontId === item.id} onClick={() => setFontId(item.id)} disabled={fontReady[item.id] !== "ready"} className={`flex min-h-[74px] flex-col items-start justify-center gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors disabled:opacity-40 ${fontId === item.id ? "border-neutral-800 ring-1 ring-neutral-800" : "border-neutral-200 hover:bg-neutral-50"}`}>
@@ -673,26 +681,26 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-[12px] leading-relaxed text-neutral-500" aria-live="polite">{fontError || (!fontsLoaded ? "Loading fonts…" : !fonts.length ? "No personalisation fonts are currently available." : !fontValid ? "Choose an available font. If a font failed to load, close and reopen the drawer to retry." : `Your text is previewed in ${font.name}.`)}</p>
+                <p className="mt-3 text-[12px] leading-relaxed text-neutral-500" aria-live="polite">{fontError || (!fontsLoaded ? "Loading fonts…" : !fonts.length ? "No personalisation fonts are currently available." : !fontValid ? "Choose an available font. If a font failed to load, close and reopen the drawer to retry." : `Your text is previewed in ${font.name}.`)}</p></>}
                 </section>
                 </>}
                 {currentStep.id === "finish" && <>
                 <section className="bg-white">
                 <p className="mt-3 text-[13px] font-medium">Position on cover</p>
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                {isTriumphCard ? <p className="mt-3 rounded-sm bg-neutral-50 px-4 py-3 text-[14px]">Centre · fixed for this cover</p> : <div className="mt-3 grid grid-cols-3 gap-2">
                   {PLACES.map((item) => (
                     <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => setPlace(item.id)} className={`${choice(place === item.id)} flex-col gap-3 py-4`}>
                       <svg viewBox="0 0 48 62" aria-hidden="true" className="h-12 w-10"><rect x="5" y="2" width="38" height="58" rx="1" fill="#fafafa" stroke="#b4b4b4" /><path d="M10 2v58" stroke="#ddd" /><rect x={item.id === "right" ? 33 : 17} y={item.id === "bottom" ? 49 : item.id === "right" ? 25 : 11} width={item.id === "right" ? 3 : 16} height={item.id === "right" ? 16 : 3} fill="#333" /></svg>
                       {item.name}
                     </button>
                   ))}
-                </div>
+                </div>}
                 <p className="mt-4 text-[13px] font-medium">Printed lettering colours</p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{letteringButtons(FOILS.filter((item) => !METALLIC_FOILS.has(item.id)))}</div>
                 <p className="mt-5 text-[13px] font-medium">Metallic foil <span className="font-normal text-mid">· adds {rs(foilPrice)}</span></p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{letteringButtons(FOILS.filter((item) => METALLIC_FOILS.has(item.id)))}</div>
                 {foilNotice > 0 && foilOn && <p key={foilNotice} aria-live="polite" className="mt-2 font-montreal text-[13px] font-medium text-[#0e7f77]" style={{ animation: "coin-up 1.15s ease-out forwards" }}>+ {rs(foilPrice)} added</p>}
-                {foilOn && !(name.trim() || initials.trim()) && <p className="mt-2 text-[13px] text-[#77614f]">Add your name or initials to use metallic foil.</p>}
+                {foilOn && !(personalName.trim() || personalInitials.trim()) && <p className="mt-2 text-[13px] text-[#77614f]">{isTriumphCard ? "Add a centre letter to use metallic foil." : "Add your name or initials to use metallic foil."}</p>}
                 </section>
                 </>}
               </div>
@@ -753,7 +761,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </button>
             <p aria-live="polite" className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || !optionsComplete || Boolean(foilOn && !(name.trim() || initials.trim())) || Boolean(bandSelected && !bandColour) || Boolean(ribbonSelected && !ribbonColour) || Boolean((name.trim() || initials.trim()) && !fontValid)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || !optionsComplete || Boolean(foilOn && !(personalName.trim() || personalInitials.trim())) || Boolean(bandSelected && !bandColour) || Boolean(ribbonSelected && !ribbonColour) || Boolean(!isTriumphCard && (personalName.trim() || personalInitials.trim()) && !fontValid) || Boolean(centreLetter && !centreFontReady)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
                 {editing ? "Save changes" : checkoutOnComplete ? "Continue to checkout" : "Add to cart"}
               </button>
             ) : (

@@ -53,6 +53,7 @@ export default function CustomPreview({
   designImage = "",
   name = "",
   monogram = "",
+  monogramFontFamily = "Georgia, serif",
   foil = "gold",
   bandColour = "",
   ribbonColour = "",
@@ -193,9 +194,8 @@ export default function CustomPreview({
                 preserveAspectRatio="xMidYMid slice"
               />
             )}
-            {usePhoto && monogram && <g aria-label={`Centre initial ${monogram}`}>
-              <rect x="151" y="181" width="160" height="161" fill="#e7ddce" />
-              <text x="230" y="265" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#2a2a2a"} style={{ fontFamily, fontSize: 150, fontWeight: 400 }}>{monogram}</text>
+            {usePhoto && monogram && <g aria-label={`Centre letter ${monogram}`}>
+              <text x="230" y="296" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#b89b68"} style={{ fontFamily: monogramFontFamily, fontSize: 176, fontWeight: 400 }}>{monogram}</text>
             </g>}
             <rect
               x="70"

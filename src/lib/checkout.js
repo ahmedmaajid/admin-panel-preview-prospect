@@ -113,7 +113,7 @@ export function estimateText(items, areaId) {
 
 export function orderTotals(items, orderAddons, areaId) {
   const subtotal = items.reduce((sum, item) => sum + calcLineTotal(item), 0);
-  const extras = orderAddons.reduce((sum, row) => sum + (ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0), 0);
+  const extras = orderAddons.reduce((sum, row) => sum + (Number.isFinite(Number(row.price)) ? Number(row.price) : ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0), 0);
   const area = deliveryChoice(areaId);
   const delivery = area ? area.fee : null;
   return { subtotal, extras, delivery, total: subtotal + extras + (delivery || 0) };

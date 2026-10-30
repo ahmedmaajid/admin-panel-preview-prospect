@@ -19,6 +19,11 @@ const CoverDesignSchema = new mongoose.Schema(
     // Kept so older cover records can still be read while they are migrated.
     thumbnail: { type: String, default: "" },
     allowsColour: { type: Boolean, default: false },
+    centreLetterEnabled: { type: Boolean },
+    centreLetterPreview: {
+      url: { type: String, default: "" },
+      publicId: { type: String, default: "" },
+    },
     colours: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
     priceAdd: { type: Number, default: 0, min: 0 },
     order: { type: Number, default: 0, min: 0 },
@@ -33,4 +38,5 @@ if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("col
   mongoose.models.CoverDesign.schema.add({ collection: { type: mongoose.Schema.Types.ObjectId, ref: "CoverCollection", default: null } });
 }
 if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("mockup")) mongoose.models.CoverDesign.schema.add({ mockup: { url: String, publicId: String } });
+if (mongoose.models.CoverDesign && !mongoose.models.CoverDesign.schema.path("centreLetterEnabled")) mongoose.models.CoverDesign.schema.add({ centreLetterEnabled: Boolean, centreLetterPreview: { url: String, publicId: String } });
 export default mongoose.models.CoverDesign || mongoose.model("CoverDesign", CoverDesignSchema);

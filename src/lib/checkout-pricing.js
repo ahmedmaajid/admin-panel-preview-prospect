@@ -1,5 +1,5 @@
 import { getPersonalisationFonts } from "@/lib/font-catalogue";
-import { resolvePersonalisationFont } from "@/config/fonts";
+import { isSouthKoreaSerif, resolvePersonalisationFont } from "@/config/fonts";
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
 import "@/models/Category";
@@ -9,6 +9,7 @@ import { FULFILMENT } from "@/config/pricing";
 import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
+import { hasCentreLetter } from "./triumph-card.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -72,14 +73,15 @@ export async function priceCheckout(body, owner) {
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
     const p = item.personalisation;
+    const requestedCentreLetter = custom.coverDesigns?.some(design => (design.name === s.cover || String(design._id) === s.cover) && hasCentreLetter(design)) && !item.designFileUrl && s.cover !== SOLID_COVER_ID;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
     const selectedFont = resolvePersonalisationFont(fonts, p);
     const foil = p.foil && p.foil !== "None" ? p.foil : "";
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalText.length > (custom.maxNameLength || 20)) fail("This personalisation is not available for the product.");
-      if (!selectedFont || !["Top", "Bottom", "Right"].includes(p.placement)) fail("Choose a valid font and placement.");
-      const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right" }[p.placement];
-      if (custom.placements?.length && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
+      if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
+      const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
+      if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
       if (foil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)", ...SOLID_COVERS.map(({ name }) => name)].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
@@ -104,12 +106,17 @@ export async function priceCheckout(body, owner) {
     } else if (custom.coverDesigns?.length) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");
-      monogramCover = design.code === "2027-GAME-23";
-      if (monogramCover && p.initials.length > 1) fail("Choose one centre initial for The Trump Card.");
+      monogramCover = hasCentreLetter(design);
+      if (monogramCover && p.initials && !/^[A-Za-z]$/.test(p.initials)) fail("Choose one letter for the centre of this cover.");
+      if (monogramCover && p.name) fail("This cover uses one centre letter instead of a name.");
+      if (monogramCover && p.initials && p.placement !== "Centre") fail("The letter must be placed at the centre of this cover.");
+      if (monogramCover && p.initials && !fonts.some(isSouthKoreaSerif)) fail("The centre-letter font is unavailable. Please contact us before ordering.");
       const charge = addCharge(design.name, design.priceAdd);
       cover = { name: design.name, thumbnail: design.image?.url || design.thumbnail, priceAdd: charge.price };
       if (s.colour && (!design.allowsColour || !design.colours.some((colour) => colour.name === s.colour))) fail("Choose an available cover colour.");
     } else if (s.cover || s.colour) fail("This cover choice is no longer available.");
+    const centreFont = monogramCover && p.initials ? fonts.find(isSouthKoreaSerif) : null;
+    const orderFont = centreFont && !p.name ? centreFont : selectedFont;
     let innerPages;
     if (product.innerPages.length) {
       const page = product.innerPages.find((row) => [row.value, row.label].includes(s.pages));
@@ -122,7 +129,7 @@ export async function priceCheckout(body, owner) {
       binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre initial: ${p.initials}` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? selectedFont.name : "", fontId: personalText ? selectedFont.id : "", fontUrl: personalText ? selectedFont.fileUrl : "", placement: personalText ? monogramCover && p.initials && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre letter: ${p.initials.toUpperCase()} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

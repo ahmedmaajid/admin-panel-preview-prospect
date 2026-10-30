@@ -26,7 +26,7 @@ const input = () => ({
   fulfilment: { method: "pickup", areaId: "pickup", address: null }, billingAddress: null,
   gift: { isGift: false, message: "" }, note: "", orderAddOnSlugs: [],
   items: [{ productSlug: "2027-weekly-planner", quantity: 1,
-    selection: { layout: "weekly", coverType: "hardcover", cover: "Test", colour: "", binding: "Hardcover hardbound", spiralColour: "", pages: "" },
+    selection: { layout: "weekly", coverType: "hardcover", cover: "Test", colour: "", binding: "Hardcover hardbound", spiralColour: "", pages: "", optionsConfirmed: true },
     personalisation: { name: "", initials: "", font: "", placement: "", foil: "" }, addOnSlugs: [], designFileName: "", designFileUrl: "", note: "" }],
 });
 test("one-item and multi-item checkouts share the same strict contract", () => {

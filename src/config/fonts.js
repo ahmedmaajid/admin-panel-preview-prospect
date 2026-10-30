@@ -4,6 +4,10 @@ export const BUILTIN_FONTS = [
   { id: "plain", name: "Plain", css: "Arial, Helvetica, sans-serif", order: 2, isActive: true, builtin: true, fileUrl: "" },
 ];
 
+export function isSouthKoreaSerif(font) {
+  return /^south (?:korea|koera) serif$/i.test(font?.name?.trim() || "") && Boolean(font.fileUrl);
+}
+
 export function mergeFonts(rows = []) {
   const overrides = new Map(rows.map(row => [row.id, row]));
   return [...BUILTIN_FONTS.map(font => ({ ...font, ...overrides.get(font.id) })), ...rows.filter(row => !BUILTIN_FONTS.some(font => font.id === row.id))]

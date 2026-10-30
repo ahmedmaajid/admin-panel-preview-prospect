@@ -1,3 +1,5 @@
+import { isTriumphCardDesign } from "./triumph-card.js";
+
 const codePattern = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 const hexPattern = /^#[0-9a-f]{6}$/i;
 
@@ -18,6 +20,10 @@ function cloudinaryAsset(value, folders, label, required = false) {
   return { value: { url, publicId } };
 }
 
+export function parseCentreLetterPreview(value) {
+  return cloudinaryAsset(value, "colourpress/images/cover-designs", "Blank centre-letter cover");
+}
+
 export function parseCoverDesignInput(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "Invalid cover design details." };
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -29,6 +35,7 @@ export function parseCoverDesignInput(body) {
   const order = Number(body.order);
   const image = cloudinaryAsset(body.image, ["colourpress/images/cover-designs", "colourpress/files/cover-designs"], "Cover preview", true);
   const sourceFile = cloudinaryAsset(body.sourceFile, "colourpress/files/cover-designs", "Print PDF");
+  const centreLetterPreview = parseCentreLetterPreview(body.centreLetterPreview);
 
   if (!name || name.length > 100) return { error: "Enter a cover name of 100 characters or fewer." };
   if (code && (code.length > 30 || !codePattern.test(code))) return { error: "Use uppercase letters, numbers and hyphens for the cover code." };
@@ -37,6 +44,9 @@ export function parseCoverDesignInput(body) {
   if (!Number.isSafeInteger(order) || order < 0 || order > 2147483647) return { error: "Display order must be a whole number of zero or more." };
   if (image.error) return image;
   if (sourceFile.error) return sourceFile;
+  if (centreLetterPreview.error) return centreLetterPreview;
+  if (typeof body.centreLetterEnabled !== "boolean") return { error: "Choose whether this cover uses a centre letter." };
+  if (body.centreLetterEnabled && !centreLetterPreview.value.url && !isTriumphCardDesign({ name, code })) return { error: "Upload blank cover artwork before enabling the centre letter." };
   if (typeof body.isActive !== "boolean" || typeof body.allowsColour !== "boolean") return { error: "Choose valid cover settings." };
   const colours = Array.isArray(body.colours) ? body.colours : [];
   if (colours.length > 20) return { error: "Add no more than 20 cover colours." };
@@ -52,6 +62,8 @@ export function parseCoverDesignInput(body) {
     name, collection, ...(code ? { code } : {}), description,
     image: image.value,
     sourceFile: { ...sourceFile.value, format: sourceFile.value.url ? "pdf" : "" },
+    centreLetterEnabled: body.centreLetterEnabled,
+    centreLetterPreview: centreLetterPreview.value,
     thumbnail: image.value.url,
     priceAdd, order,
     allowsColour: body.allowsColour,

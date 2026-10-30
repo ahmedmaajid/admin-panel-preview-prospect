@@ -7,6 +7,7 @@ import "@/models/CoverCollection";
 import CoverDesign from "@/models/CoverDesign";
 import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
+import { centreLetterPreview, hasCentreLetter } from "@/lib/triumph-card";
 
 const CATEGORY_IDS = { "2027-year-planners": "planners" };
 // Keep legacy product URLs pointed at their current Mongo catalogue records.
@@ -38,7 +39,8 @@ function serializeProduct(product) {
     note: cover.description || "Printed cover design",
     image: cover.image?.url || cover.thumbnail || "",
     mockup: cover.mockup?.url || "",
-    monogram: cover.code === "2027-GAME-23",
+    monogram: hasCentreLetter(cover),
+    letterPreview: centreLetterPreview(cover),
     allowsColour: Boolean(cover.allowsColour),
     colours: (cover.colours || []).map((colour) => ({ name: colour.name, hex: colour.hex })),
     price: Number(cover.priceAdd) || 0,

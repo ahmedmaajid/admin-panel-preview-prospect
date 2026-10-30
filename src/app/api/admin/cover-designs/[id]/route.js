@@ -5,6 +5,8 @@ import CoverDesign from "@/models/CoverDesign";
 import Product from "@/models/Product";
 import CoverCollection from "@/models/CoverCollection";
 import { saveCoverOrder } from "@/lib/cover-order";
+import { parseCentreLetterPreview } from "@/lib/cover-design-input";
+import { isTriumphCardDesign } from "@/lib/triumph-card";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const validId = (id) => /^[a-f0-9]{24}$/i.test(id);
@@ -21,7 +23,7 @@ export async function PATCH(request, context) {
     let body;
     try { body = JSON.parse(raw); } catch { return json({ message: "Invalid cover details." }, 400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ message: "Invalid cover details." }, 400);
-    if (Object.hasOwn(body, "name") || Object.hasOwn(body, "description")) {
+    if (Object.hasOwn(body, "name") || Object.hasOwn(body, "description") || Object.hasOwn(body, "centreLetterEnabled") || Object.hasOwn(body, "centreLetterPreview")) {
       const changes = {};
       if (Object.hasOwn(body, "name")) {
         if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 100) return json({ message: "Enter a cover name up to 100 characters." }, 400);
@@ -30,6 +32,20 @@ export async function PATCH(request, context) {
       if (Object.hasOwn(body, "description")) {
         if (typeof body.description !== "string" || body.description.trim().length > 300) return json({ message: "Keep the description within 300 characters." }, 400);
         changes.description = body.description.trim();
+      }
+      if (Object.hasOwn(body, "centreLetterEnabled")) {
+        if (typeof body.centreLetterEnabled !== "boolean") return json({ message: "Choose a valid centre-letter setting." }, 400);
+        changes.centreLetterEnabled = body.centreLetterEnabled;
+      }
+      if (Object.hasOwn(body, "centreLetterPreview")) {
+        const parsed = parseCentreLetterPreview(body.centreLetterPreview);
+        if (parsed.error) return json({ message: parsed.error }, 400);
+        changes.centreLetterPreview = parsed.value;
+      }
+      if (changes.centreLetterEnabled === true) {
+        const current = await CoverDesign.findById(id).select("name code centreLetterPreview").lean();
+        if (!current) return json({ message: "Cover not found." }, 404);
+        if (!changes.centreLetterPreview?.url && !current.centreLetterPreview?.url && !isTriumphCardDesign({ ...current, ...changes })) return json({ message: "Upload blank cover artwork before enabling the centre letter." }, 400);
       }
       const coverDesign = await CoverDesign.findByIdAndUpdate(id, changes, { new: true, runValidators: true }).lean();
       return coverDesign ? json({ coverDesign }) : json({ message: "Cover not found." }, 404);

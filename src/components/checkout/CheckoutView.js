@@ -260,6 +260,7 @@ function CheckoutForm({ buy, initial, router }) {
   const [orderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
+  const [priceNotice, setPriceNotice] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
   const [previousOrder, setPreviousOrder] = useState(null);
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -315,12 +316,14 @@ function CheckoutForm({ buy, initial, router }) {
     setEditingIndex(null);
     setEditNotice("Customisation saved. Your order total has been updated.");
     setSubmissionMessage("");
+    setPriceNotice("");
   };
 
   const set = (key) => (value) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
     setSubmissionMessage("");
+    setPriceNotice("");
   };
   const pickup = form.area === "pickup";
   const totals = orderTotals(items, orderAddons, form.area);
@@ -352,6 +355,7 @@ function CheckoutForm({ buy, initial, router }) {
     submissionLock.current = true;
     setSubmitting(true);
     setSubmissionMessage("");
+    setPriceNotice("");
     setPaymentNotice("");
     let orderIdForRecovery = "";
     let popupOpen = false;
@@ -377,9 +381,12 @@ function CheckoutForm({ buy, initial, router }) {
       });
       const data = await response.json().catch(() => null);
       if (response.status === 409 && data?.code === "PRICE_CHANGED" && data.quote?.items?.length === items.length) {
-        persist(items.map((item, index) => ({ ...item, unitPrice: data.quote.items[index].unitMinor / 100, lineAddons: [] })));
+        persist(items.map((item, index) => ({
+          ...item,
+          unitPrice: data.quote.items[index].unitMinor / 100 - calcLineTotal({ ...item, unitPrice: 0, qty: 1 }),
+        })));
         setOrderAddons(current => current.map(addon => ({ ...addon, price: data.quote.orderAddOns.find(row => row.name === addon.name)?.price ?? addon.price })));
-        setSubmissionMessage(data.message);
+        setPriceNotice("Your total has been updated. Please review it before confirming your order.");
         return;
       }
       if (response.status === 409 && data?.code === "PREVIOUS_PURCHASE") {
@@ -656,6 +663,7 @@ function CheckoutForm({ buy, initial, router }) {
                 </div>
                 <DeliveryNotice items={items} areaId={form.area} deliveryEstimate={deliveryEstimate} className="mt-3 md:hidden" />
                 <div className="hidden md:block">
+                  {priceNotice && <p role="status" className="mt-4 rounded-lg bg-neutral-50 px-4 py-3 text-center text-[13px] leading-relaxed text-neutral-700">{priceNotice}</p>}
                   {checkoutError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</p>}
                   <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || (!whatsappCheckout && !payHereReady)} className="mt-4 h-12 w-full">{payLabel}</PaymentButton>
                 </div>
@@ -685,6 +693,7 @@ function CheckoutForm({ buy, initial, router }) {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-[#EFEFEF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        {priceNotice && <p role="status" className="mb-3 rounded-lg bg-neutral-50 px-4 py-3 text-center text-[13px] leading-relaxed text-neutral-700">{priceNotice}</p>}
         {checkoutError && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-[13px] leading-relaxed text-red-700">{checkoutError}</div>}
         <PaymentButton onClick={pay} disabled={submitting || !!previousOrder || (!whatsappCheckout && !payHereReady)} className="h-12 w-full">{payLabel}</PaymentButton>
       </div>
