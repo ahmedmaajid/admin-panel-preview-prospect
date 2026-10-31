@@ -12,7 +12,7 @@ const placements = [{ value: "top-left", label: "Top left", dot: "top-2 left-2" 
 const control = "min-h-9 w-full min-w-0 rounded-sm bg-neutral-100 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-sm bg-neutral-100 px-3 text-sm transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-40";
 const primaryButton = "inline-flex min-h-9 items-center justify-center gap-2 rounded-sm bg-blue-600 px-3 text-sm text-white transition-colors hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40";
-const blank = () => ({ name: "", slug: "", sku: "", type: "planner", category: "", shortDescription: "", description: "", images: [], basePrice: "", quoteOnly: false, acceptingOrders: true, layouts: [], coverTypes: ["hardcover", "softcover"], bindings: ["spiral", "hardbound"], spiralColours: ["black", "white"], paperOptions: [], finishOptions: [], innerPages: [], customisation: { coverDesigns: [], allowOwnDesign: true, ownDesignPrice: 0, allowPersonalisation: false, personalisationPrice: 0, maxNameLength: 20, placements: [] }, addOns: [], specs: [], included: [], processingDays: 3, isActive: false, isFeatured: false, isNew: false, tags: [] });
+const blank = () => ({ name: "", slug: "", sku: "", type: "planner", category: "", shortDescription: "", description: "", images: [], plannerCard: { enabled: false, order: 100, title: "", shortTitle: "", caption: "", image: "" }, basePrice: "", quoteOnly: false, acceptingOrders: true, layouts: [], coverTypes: ["hardcover", "softcover"], bindings: ["spiral", "hardbound"], spiralColours: ["black", "white"], paperOptions: [], finishOptions: [], innerPages: [], customisation: { coverDesigns: [], allowOwnDesign: true, ownDesignPrice: 0, allowPersonalisation: false, personalisationPrice: 0, maxNameLength: 20, placements: [] }, addOns: [], specs: [], included: [], processingDays: 3, isActive: false, isFeatured: false, isNew: false, tags: [] });
 const split = (value) => value.split(",").map((part) => part.trim()).filter(Boolean);
 const slugify = (value) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -64,9 +64,10 @@ function Rows({ title, subtitle, value, onChange, columns, defaults }) {
   </div>)}<button type="button" className={`${button} justify-self-start`} onClick={() => onChange([...value, { ...defaults }])}><Plus size={14} />Add {title.toLowerCase()}</button></div></Panel>;
 }
 function InnerPageRows({ value, previews, onChange, onAdd, onRemove, onSelect }) {
-  return <Panel title="Inner pages" subtitle="Optional page choices, additional prices and preview images."><div className="grid gap-3">{value.map((row, index) => <div key={index} className="grid gap-2 bg-neutral-50 p-3">
+  return <Panel title="Inner pages" subtitle="For notebooks, each row becomes a Shop Notebooks card and a choice in the customiser. Dragging is not needed; cards appear in this order."><div className="grid gap-3">{value.map((row, index) => <div key={index} className="grid gap-2 bg-neutral-50 p-3">
     <div className="flex items-center justify-between"><span className="text-neutral-500">Inner pages {index + 1}</span><button type="button" className={button} aria-label={`Remove inner pages ${index + 1}`} onClick={() => onRemove(index)}><Trash2 size={14} /></button></div>
-    <div className="grid gap-3 min-[900px]:grid-cols-2"><Field label="Label" value={row.label} placeholder="Ruled pages" required onChange={(next) => onChange(index, "label", next)} /><Field label="Value" value={row.value} placeholder="ruled" required onChange={(next) => onChange(index, "value", next)} /><Field label="Additional price" type="number" min={0} step="any" value={row.priceAdd} placeholder="250" onChange={(next) => onChange(index, "priceAdd", next)} /><div className="grid gap-1.5"><span>Preview image</span><div className="relative grid h-28 place-items-center overflow-hidden rounded-sm bg-white">{previews[index] || row.image ? <Image src={previews[index] || row.image} alt={`${row.label || `Inner page ${index + 1}`} preview`} fill unoptimized className="object-contain p-2" /> : <ImagePlus size={24} className="text-neutral-300" />}</div><label className={`${button} cursor-pointer justify-self-start`}>{previews[index] || row.image ? "Replace image" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => onSelect(index, event)} /></label><span className="text-neutral-500">JPEG, PNG or WebP, up to 5 MB.</span></div></div>
+    <div className="grid gap-3 min-[900px]:grid-cols-2"><Field label="Label" value={row.label} placeholder="Ruled pages" required onChange={(next) => onChange(index, "label", next)} /><Field label="Value" value={row.value} placeholder="ruled" required onChange={(next) => onChange(index, "value", next)} /><Field label="Additional price" type="number" min={0} step="any" value={row.priceAdd} placeholder="250" onChange={(next) => onChange(index, "priceAdd", next)} /><div className="grid gap-1.5"><span>Preview image · also shown on the shop card</span><div className="relative grid h-28 place-items-center overflow-hidden rounded-sm bg-white">{previews[index] || row.image ? <Image src={previews[index] || row.image} alt={`${row.label || `Inner page ${index + 1}`} preview`} fill unoptimized className="object-contain p-2" /> : <ImagePlus size={24} className="text-neutral-300" />}</div><label className={`${button} cursor-pointer justify-self-start`}>{previews[index] || row.image ? "Replace image" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => onSelect(index, event)} /></label><span className="text-neutral-500">JPEG, PNG or WebP, up to 5 MB.</span></div></div>
+    <label className="grid gap-1.5 text-sm"><span>Page-style description · shown on the shop card and its detail page</span><textarea rows={2} maxLength={400} value={row.description || ""} placeholder="What makes this page style useful?" onChange={(event) => onChange(index, "description", event.target.value)} className={control} /></label>
   </div>)}<button type="button" className={`${button} justify-self-start`} onClick={onAdd}><Plus size={14} />Add inner pages</button></div></Panel>;
 }
 function ProductImageRows({ value, previews, onChange, onAdd, onRemove, onSelect }) {
@@ -76,6 +77,24 @@ function ProductImageRows({ value, previews, onChange, onAdd, onRemove, onSelect
     <label className={`${button} cursor-pointer justify-self-start`}>{previews[index] || row.url ? "Replace image" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" required={!row.url && !previews[index]} className="sr-only" onChange={(event) => onSelect(index, event)} /></label>
     <Field label="Alternative text" value={row.alt} maxLength={300} placeholder="Blue weekly planner shown from the front" onChange={(next) => onChange(index, "alt", next)} />
   </div>)}<button type="button" className={`${button} justify-self-start`} onClick={onAdd}><Plus size={14} />Add image</button><p className="text-neutral-500">JPEG, PNG or WebP, up to 5 MB each. Images upload when you save the product.</p></div></Panel>;
+}
+
+function PlannerCardFields({ card, preview, fallbackImage, onChange, onSelect, onClear }) {
+  const image = preview || card.image || fallbackImage;
+  return <Panel title="Planner shop card" subtitle="One card per planner product. The card uses this product’s price and opens this product’s customisation journey.">
+    <div className="grid gap-4">
+      <Toggle label="Show this product as a layout in Shop Planners" checked={card.enabled} onChange={(value) => onChange("enabled", value)} />
+      {card.enabled && <>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Display order" type="number" min={0} step={1} value={card.order} onChange={(value) => onChange("order", value)} />
+          <Field label="Card title" value={card.title} maxLength={100} placeholder="Uses the product name if blank" onChange={(value) => onChange("title", value)} />
+          <Field label="Short title" value={card.shortTitle} maxLength={100} placeholder="Optional, for a long diary name" onChange={(value) => onChange("shortTitle", value)} />
+        </div>
+        <label className="grid gap-1.5 text-sm"><span>Card caption</span><textarea rows={2} maxLength={400} value={card.caption} placeholder="A short line explaining this planner layout" onChange={(event) => onChange("caption", event.target.value)} className={control} /></label>
+        <div className="grid gap-2 text-sm"><span>Card image</span><div className="relative grid aspect-[4/3] max-w-72 place-items-center overflow-hidden bg-neutral-50">{image ? <Image src={image} alt="Planner card preview" fill unoptimized className="object-contain p-2" /> : <ImagePlus size={28} className="text-neutral-300" />}</div><div className="flex flex-wrap gap-2"><label className={`${button} cursor-pointer`}>{card.image || preview ? "Replace card image" : "Choose card image"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={onSelect} /></label>{(card.image || preview) && <button type="button" className={button} onClick={onClear}>Use main product image</button>}</div><p className="text-neutral-500">JPEG, PNG or WebP, up to 5 MB. If no card image is set, the main product image appears.</p></div>
+      </>}
+    </div>
+  </Panel>;
 }
 
 export default function AddProduct({ editId = null, onDone }) {
@@ -94,6 +113,8 @@ export default function AddProduct({ editId = null, onDone }) {
   const [productImagePreviews, setProductImagePreviews] = useState([]);
   const [innerPageFiles, setInnerPageFiles] = useState([]);
   const [innerPagePreviews, setInnerPagePreviews] = useState([]);
+  const [plannerCardFile, setPlannerCardFile] = useState(null);
+  const [plannerCardPreview, setPlannerCardPreview] = useState("");
   const [reload, setReload] = useState(0);
   const [editLoading, setEditLoading] = useState(Boolean(editId));
   const [editError, setEditError] = useState("");
@@ -119,7 +140,7 @@ export default function AddProduct({ editId = null, onDone }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to load this product.");
       const value = data.product;
-      setProduct({ ...blank(), ...value, customisation: { ...blank().customisation, ...value.customisation } });
+      setProduct({ ...blank(), ...value, plannerCard: { ...blank().plannerCard, ...value.plannerCard }, customisation: { ...blank().customisation, ...value.customisation } });
       setCustomSlug(true);
       setEditError("");
     }).catch((error) => { if (!controller.signal.aborted) setEditError(error.message || "Unable to load this product."); })
@@ -156,7 +177,7 @@ export default function AddProduct({ editId = null, onDone }) {
     changeProductImage(index, "url", "");
   }
   function addInnerPage() {
-    update("innerPages", [...product.innerPages, { label: "", value: "", priceAdd: "", image: "" }]);
+    update("innerPages", [...product.innerPages, { label: "", value: "", priceAdd: "", image: "", description: "" }]);
     setInnerPageFiles((current) => [...current, null]);
     setInnerPagePreviews((current) => [...current, ""]);
   }
@@ -178,6 +199,22 @@ export default function AddProduct({ editId = null, onDone }) {
     setInnerPagePreviews((current) => product.innerPages.map((_, rowIndex) => rowIndex === index ? preview : current[rowIndex] || ""));
     changeInnerPage(index, "image", "");
   }
+  function changePlannerCard(key, value) { update("plannerCard", { ...product.plannerCard, [key]: value }); }
+  function selectPlannerCardImage(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) { setMessage("Choose a JPEG, PNG, or WebP image smaller than 5 MB."); return; }
+    if (plannerCardPreview) URL.revokeObjectURL(plannerCardPreview);
+    setPlannerCardFile(file);
+    setPlannerCardPreview(URL.createObjectURL(file));
+    changePlannerCard("image", "");
+  }
+  function clearPlannerCardImage() {
+    if (plannerCardPreview) URL.revokeObjectURL(plannerCardPreview);
+    setPlannerCardFile(null); setPlannerCardPreview("");
+    changePlannerCard("image", "");
+  }
   function go(next) {
     if (saving || next < 0 || next >= steps.length || next === step) return;
     if (next > step && !form.current.reportValidity()) return;
@@ -189,7 +226,7 @@ export default function AddProduct({ editId = null, onDone }) {
     if (drafting) return;
     setDrafting("save");
     try {
-      await saveProductDraft({ product, productImageFiles, innerPageFiles });
+      await saveProductDraft({ product, productImageFiles, innerPageFiles, plannerCardFile });
       localStorage.removeItem("colourpress-product-draft");
       setMessage("Draft saved on this browser, including selected images.");
     } catch {
@@ -221,10 +258,12 @@ export default function AddProduct({ editId = null, onDone }) {
         ...blank(),
         ...value,
         innerPages: Array.isArray(value.innerPages) ? value.innerPages : [],
+        plannerCard: { ...blank().plannerCard, ...value.plannerCard },
         customisation: { ...blank().customisation, ...value.customisation },
       };
       innerPagePreviews.forEach((preview) => { if (preview) URL.revokeObjectURL(preview); });
       productImagePreviews.forEach((preview) => { if (preview) URL.revokeObjectURL(preview); });
+      if (plannerCardPreview) URL.revokeObjectURL(plannerCardPreview);
 
       const restoredProductFiles = restoredProduct.images.map((_, index) => savedDraft.productImageFiles?.[index] instanceof Blob ? savedDraft.productImageFiles[index] : null);
       const restoredInnerPageFiles = restoredProduct.innerPages.map((_, index) => savedDraft.innerPageFiles?.[index] instanceof Blob ? savedDraft.innerPageFiles[index] : null);
@@ -232,6 +271,9 @@ export default function AddProduct({ editId = null, onDone }) {
       setProductImagePreviews(restoredProductFiles.map((file) => file ? URL.createObjectURL(file) : ""));
       setInnerPageFiles(restoredInnerPageFiles);
       setInnerPagePreviews(restoredInnerPageFiles.map((file) => file ? URL.createObjectURL(file) : ""));
+      const restoredCardFile = savedDraft.plannerCardFile instanceof Blob ? savedDraft.plannerCardFile : null;
+      setPlannerCardFile(restoredCardFile);
+      setPlannerCardPreview(restoredCardFile ? URL.createObjectURL(restoredCardFile) : "");
       setProduct(restoredProduct); setCustomSlug(Boolean(value.slug && value.slug !== slugify(value.name))); setStep(0); setSaved(false); setMessage("Draft restored.");
     } catch { setMessage("Unable to restore this draft."); }
     finally { setDrafting(""); }
@@ -242,12 +284,14 @@ export default function AddProduct({ editId = null, onDone }) {
     if (saving || saved) return;
     setSaving(true); setMessage("");
     try {
-      const [uploadedProductImages, uploadedInnerPageImages] = await Promise.all([
+      const [uploadedProductImages, uploadedInnerPageImages, uploadedPlannerCardImage] = await Promise.all([
         Promise.all(productImageFiles.map((file) => file ? uploadImageFile(file, "/api/admin/uploads/product-image") : null)),
         Promise.all(innerPageFiles.map((file) => file ? uploadImageFile(file, "/api/admin/uploads/inner-page-image") : null)),
+        plannerCardFile ? uploadImageFile(plannerCardFile, "/api/admin/uploads/product-image") : Promise.resolve(null),
       ]);
       const resolvedImages = product.images.map((row, index) => ({ ...row, url: uploadedProductImages[index] || row.url || "" }));
       const resolvedInnerPages = product.innerPages.map((row, index) => ({ ...row, image: uploadedInnerPageImages[index] || row.image || "" }));
+      const resolvedPlannerCard = { ...product.plannerCard, image: uploadedPlannerCardImage || product.plannerCard.image || "" };
       if (productImageFiles.some(Boolean)) {
         setProduct((current) => ({ ...current, images: resolvedImages }));
         productImagePreviews.forEach((preview) => { if (preview) URL.revokeObjectURL(preview); });
@@ -258,7 +302,12 @@ export default function AddProduct({ editId = null, onDone }) {
         innerPagePreviews.forEach((preview) => { if (preview) URL.revokeObjectURL(preview); });
         setInnerPageFiles([]); setInnerPagePreviews([]);
       }
-      const payload = { ...product, paperOptions: (product.paperOptions || []).map(value => value.trim()).filter(Boolean), finishOptions: (product.finishOptions || []).map(value => value.trim()).filter(Boolean), images: resolvedImages, innerPages: resolvedInnerPages, tags: split(product.tags.join(",")), included: product.included.map((value) => value.trim()).filter(Boolean), customisation: { ...product.customisation, placements: split(product.customisation.placements.join(",")) } };
+      if (plannerCardFile) {
+        setProduct((current) => ({ ...current, plannerCard: resolvedPlannerCard }));
+        if (plannerCardPreview) URL.revokeObjectURL(plannerCardPreview);
+        setPlannerCardFile(null); setPlannerCardPreview("");
+      }
+      const payload = { ...product, paperOptions: (product.paperOptions || []).map(value => value.trim()).filter(Boolean), finishOptions: (product.finishOptions || []).map(value => value.trim()).filter(Boolean), images: resolvedImages, innerPages: resolvedInnerPages, plannerCard: resolvedPlannerCard, tags: split(product.tags.join(",")), included: product.included.map((value) => value.trim()).filter(Boolean), customisation: { ...product.customisation, placements: split(product.customisation.placements.join(",")) } };
       const response = await adminFetch(editId ? `/api/admin/products/${editId}` : "/api/admin/products", { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
@@ -315,6 +364,7 @@ export default function AddProduct({ editId = null, onDone }) {
               <InnerPageRows value={product.innerPages} previews={innerPagePreviews} onChange={changeInnerPage} onAdd={addInnerPage} onRemove={removeInnerPage} onSelect={selectInnerPageImage} /></>}
             {step === 2 && <><Panel title="Customisation" subtitle="Choose what customers can personalise."><div className="grid gap-3"><Toggle label="Allow customers to upload their own design" checked={product.customisation.allowOwnDesign} onChange={(value) => custom("allowOwnDesign", value)} /><Field label="Own design price" type="number" min={0} value={product.customisation.ownDesignPrice} onChange={(value) => custom("ownDesignPrice", value)} /><Toggle label="Allow personalisation" checked={product.customisation.allowPersonalisation} onChange={(value) => custom("allowPersonalisation", value)} /><div className="grid gap-3 min-[600px]:grid-cols-2"><Field label="Personalisation price" type="number" min={0} value={product.customisation.personalisationPrice} onChange={(value) => custom("personalisationPrice", value)} /><Field label="Maximum name length" type="number" min={1} step={1} required value={product.customisation.maxNameLength} onChange={(value) => custom("maxNameLength", value)} /></div><div className="grid gap-1.5"><p>Personalisation placements</p><div className="flex flex-wrap gap-1">{placements.map((option) => <PlacementChip key={option.value} option={option} checked={product.customisation.placements.includes(option.value)} onChange={(checked) => custom("placements", checked ? [...product.customisation.placements, option.value] : product.customisation.placements.filter((value) => value !== option.value))} />)}</div></div></div></Panel><Panel title="Designs & extras" subtitle="Select from your existing catalogue."><div className="grid gap-4"><p className="text-neutral-500">All active cover designs are shared across products. Add, edit or hide designs in Cover Designs.</p>{references("Add-ons", options.addOns.map((row) => ({ ...row, name: `${row.name}, Rs ${Number(row.price).toLocaleString("en-LK")}` })), product.addOns, (value) => update("addOns", value))}</div></Panel></>}
             {step === 3 && <><Rows title="Specifications" subtitle="Flexible details such as paper weight and dimensions." value={product.specs} onChange={(value) => update("specs", value)} columns={[["label", "Label", "text", "Paper weight"], ["value", "Value", "text", "100 GSM"]]} defaults={{ label: "", value: "" }} /><Panel title="Product page & visibility" subtitle="Finish the details and choose where this product appears."><div className="grid gap-3"><label className="grid gap-1.5">What’s included (one item per line)<textarea rows={3} className={control} value={product.included.join("\n")} placeholder={"2027 weekly planner\nMatching bookmark\nPresentation box"} onChange={(e) => update("included", e.target.value.split("\n"))} /></label><Field label="Processing days" type="number" min={0} step={1} required value={product.processingDays} placeholder="3" onChange={(value) => update("processingDays", value)} /><Field label="Tags (comma-separated)" value={product.tags.join(",")} placeholder="planner, 2027, personalised" onChange={(value) => update("tags", value.split(","))} /><Toggle label="Active — available for display in the shop" checked={product.isActive} onChange={(value) => update("isActive", value)} /><Toggle label="Accepting orders — turn off to pause purchases while keeping the page visible" checked={product.acceptingOrders !== false} onChange={(value) => update("acceptingOrders", value)} /><Toggle label="Featured product" checked={product.isFeatured} onChange={(value) => update("isFeatured", value)} /><Toggle label="Show as new" checked={product.isNew} onChange={(value) => update("isNew", value)} /></div></Panel></>}
+            {step === 3 && product.type === "planner" && <PlannerCardFields card={product.plannerCard} preview={plannerCardPreview} fallbackImage={product.images[0]?.url || productImagePreviews[0] || ""} onChange={changePlannerCard} onSelect={selectPlannerCardImage} onClear={clearPlannerCardImage} />}
             {step === 4 && <Panel title="Ready for a final look?" subtitle="Review your product before saving it."><dl className="grid gap-3">{Object.entries({ Name: product.name, Slug: product.slug, Type: product.type, Category: options.categories.find((row) => row._id === product.category)?.name || "Not selected", Price: product.quoteOnly ? "Request a quote" : `LKR ${product.basePrice}`, Visibility: product.isActive ? "Active" : "Inactive", Layouts: product.layouts.length, "Inner page choices": product.innerPages.length, "Cover types": product.coverTypes.join(", "), Bindings: product.bindings.join(", "), "Spiral colours": product.bindings.includes("spiral") ? product.spiralColours.join(", ") : "Not applicable", "Own design": product.customisation.allowOwnDesign ? "Allowed" : "Disabled", Personalisation: product.customisation.allowPersonalisation ? "Allowed" : "Disabled", "Cover designs": "All active designs (shared collection)", "Add-ons": product.addOns.length, Specifications: product.specs.length, "Processing days": product.processingDays }).map(([label, value]) => <div key={label} className="flex justify-between gap-4"><dt className="text-neutral-500">{label}</dt><dd className="max-w-[65%] break-words text-right">{value}</dd></div>)}</dl><p className="mt-4 whitespace-pre-wrap text-neutral-500">{product.description || "No description added."}</p></Panel>}
           </div>
         </div>

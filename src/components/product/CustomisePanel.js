@@ -55,7 +55,7 @@ const BINDING_DETAILS = {
 const readParams = () => new URLSearchParams(window.location.search);
 
 // The catalogue flow collects product options here before personalisation and checkout.
-export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange, checkoutOnComplete = false, onCheckout, editItem, onSave, onCancel }) {
+export default function CustomisePanel({ product, qty = 1, selection = {}, onSelect, onPageChange, pageChoiceFromShop = false, checkoutOnComplete = false, onCheckout, editItem, onSave, onCancel }) {
   const editing = Boolean(editItem);
   const saved = editItem?.config || {};
   const covers = product.covers ?? [];
@@ -104,6 +104,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const optionsRef = useRef(null);
   const [foilNotice, setFoilNotice] = useState(0);
   const [step, setStep] = useState(0);
+  const [changingPage, setChangingPage] = useState(false);
   const [previewLarge, setPreviewLarge] = useState(false);
   const [view, setView] = useState("cover");
   const uploadOwnFile = async (event) => {
@@ -461,7 +462,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           <CustomPreview
             colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
             designImage={selection.coverMode === "solid" || ownFile ? "" : isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || ""}
-            preview={selection.coverMode === "solid" || ownFile ? { ...product.preview, coverImage: "" } : product.preview || {}}
+            preview={{ ...product.preview, ...(selection.coverMode === "solid" || ownFile ? { coverImage: "" } : {}), insideImage: page?.image || product.preview?.insideImage || "" }}
             name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
             monogram={centreFontReady ? centreLetter : ""}
             monogramFontFamily={centreFont?.css}
@@ -518,7 +519,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             {[ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name, showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : null, isGift ? null : binding?.name].filter(Boolean).join(", ")}
           </p>
 
-          <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} disabled={!optionsComplete && index > 0} onClick={() => setStep(index)} className={`h-1.5 flex-1 transition-colors disabled:cursor-not-allowed ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
+          <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} disabled={!optionsComplete && index > 0} onClick={() => { setStep(index); if (item.id === "pages") setView("inside"); }} className={`h-1.5 flex-1 transition-colors disabled:cursor-not-allowed ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
           <div className="mb-5 flex items-baseline justify-between gap-3"><h2 className="text-[20px] font-normal text-neutral-900">{currentStep?.label}</h2><span className="text-[12px] text-neutral-500">{step + 1} / {steps.length}</span></div>
 
           {currentStep?.id === "options" && (
@@ -605,25 +606,31 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           )}
 
           {currentStep?.id === "pages" && (
-                <div className="grid grid-cols-2 gap-3">
+              <div>
+                {pageChoiceFromShop && !changingPage && (
+                  <div className="rounded-sm bg-neutral-50 p-4">
+                    <p className="text-[14px] text-neutral-600">Your selected pages</p>
+                    <p className="mt-1 text-[17px] text-neutral-900">{pages.find((item) => (item.id ?? item.value) === pageId)?.name ?? pages.find((item) => (item.id ?? item.value) === pageId)?.label}</p>
+                    <button type="button" onClick={() => setChangingPage(true)} className="mt-3 text-[14px] underline underline-offset-4">Change page layout</button>
+                  </div>
+                )}
+                {(!pageChoiceFromShop || changingPage) && <div className="grid grid-cols-2 gap-3">
                   {pages.map((item) => {
                     const id = item.id ?? item.value;
                     const on = pageId === id;
                     const kind = item.value || item.id;
+                    const fallbackImage = ["ruled", "dotted", "blank", "mixed"].includes(kind) ? `/images/inner-pages/${kind}.png` : "";
                     return (
-                      <button key={id} type="button" aria-pressed={on} onClick={() => setPageId(id)} className={`flex min-w-0 flex-col rounded-sm bg-white p-3 transition-colors ${on ? "border border-neutral-500" : "border border-neutral-200 hover:bg-neutral-50"}`}>
-                        <span className="block w-full bg-neutral-50 px-2 py-5">
-                          <svg viewBox="0 0 48 64" className="h-16 w-full" aria-hidden="true">
-                            <rect width="48" height="64" fill="#fafafa" />
-                            {kind === "ruled" && Array.from({ length: 11 }, (_, i) => <line key={i} x1="4" y1={8 + i * 5} x2="44" y2={8 + i * 5} stroke="#c8c2b6" strokeWidth="0.7" />)}
-                            {kind === "dotted" && Array.from({ length: 10 }, (_, row) => Array.from({ length: 7 }, (_, col) => <circle key={`${row}-${col}`} cx={6 + col * 6} cy={8 + row * 5.4} r="0.7" fill="#2c2a26" />))}
-                          </svg>
+                      <button key={id} type="button" aria-pressed={on} onClick={() => { setPageId(id); setView("inside"); }} className={`flex min-w-0 flex-col rounded-sm bg-white p-3 transition-colors ${on ? "border border-neutral-500" : "border border-neutral-200 hover:bg-neutral-50"}`}>
+                        <span className="relative block w-full overflow-hidden bg-[#f3f1ec] aspect-[640/420]">
+                          {(item.image || fallbackImage) && <Image src={item.image || fallbackImage} alt="" fill sizes="(max-width: 640px) 45vw, 260px" className="object-contain" onError={(event) => { if (fallbackImage && event.currentTarget.src !== new URL(fallbackImage, window.location.origin).href) event.currentTarget.src = fallbackImage; }} />}
                         </span>
                         <span className="mt-3 block w-full text-center text-[14px] font-normal text-neutral-900">{item.name ?? item.label}</span>
                       </button>
                     );
                   })}
-                </div>
+                </div>}
+              </div>
           )}
 
           {["name", "lettering", "finish"].includes(currentStep?.id) && (
@@ -771,6 +778,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   optionsRef.current?.querySelector('[data-option-missing="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
                   return;
                 }
+                if (steps[step + 1]?.id === "pages") setView("inside");
                 setStep((current) => Math.min(steps.length - 1, current + 1));
               }} className="min-h-9 rounded-full bg-neutral-900 px-5 font-montreal text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
                 Continue

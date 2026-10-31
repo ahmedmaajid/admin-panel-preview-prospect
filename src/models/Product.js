@@ -20,6 +20,7 @@ const ChoiceSchema = new Schema(
     value: { type: String, required: true },     // "hardcover-spiral"
     priceAdd: { type: Number, default: 0 },      // extra cost in rupees
     image: String,                               // optional preview image
+    description: { type: String, default: "" },  // optional copy for notebook shop cards
   },
   { _id: false }
 );
@@ -41,6 +42,14 @@ const ProductSchema = new Schema(
     shortDescription: String,
     description: String,
     images: [{ url: String, alt: String }],
+    plannerCard: {
+      enabled: { type: Boolean, default: false },
+      order: { type: Number, default: 100, min: 0 },
+      title: { type: String, default: "" },
+      shortTitle: { type: String, default: "" },
+      caption: { type: String, default: "" },
+      image: { type: String, default: "" },
+    },
 
     // ----- Price -----
     basePrice: { type: Number, required: true, min: 0 },          // lowest price, for "From Rs X" (whole rupees)

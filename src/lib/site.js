@@ -30,7 +30,7 @@ export const site = {
   contact: {
     address: "",
     phone: "+94 76 662 6778",
-    email: "hello@colourpress.lk",
+    email: "shop.colourpress@gmail.com",
     whatsapp: "94766626778",
   },
   collectionYear: 2027,

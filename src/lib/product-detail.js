@@ -14,6 +14,7 @@ const CATEGORY_IDS = { "2027-year-planners": "planners" };
 // The old static slugs remain in generated links/bookmarks, but their copied
 // browser-cart data cannot be priced by the live checkout.
 const LEGACY_PRODUCT_SLUGS = {
+  "notebook": "2027-notebook",
   "weekly-planner": "2027-weekly-planner",
   "daily-planner": "2027-daily-planner",
   "notebook-planner": "planner-and-notebook",
@@ -61,7 +62,10 @@ function serializeProduct(product) {
     value: page.value,
     price: Number(page.priceAdd) || 0,
     priceAdd: Number(page.priceAdd) || 0,
-    image: page.image || "",
+    description: page.description || "",
+    image: product.slug === "2027-notebook" && page.image === `/images/layouts/notebooks/${page.value}.png`
+      ? `/images/inner-pages/${page.value}.png`
+      : page.image || "",
   }));
   const addons = (product.addOns || []).map((addon) => ({
     id: String(addon._id),
@@ -87,7 +91,7 @@ function serializeProduct(product) {
     images: (product.images || []).map((item) => ({ url: item.url || "", alt: item.alt || product.name })),
     basePrice: Number(product.basePrice) || 0,
     acceptingOrders: product.acceptingOrders !== false,
-    clientCatalogue: (product.tags || []).includes("client-2027"),
+    clientCatalogue: (product.tags || []).includes("client-2027") || Boolean(product.plannerCard?.enabled),
     pricingReview: (product.tags || []).includes("pricing-review"),
     quoteOnly: Boolean(product.quoteOnly),
     layouts: (product.layouts || []).map((layout) => ({
@@ -103,7 +107,10 @@ function serializeProduct(product) {
       label: page.label,
       value: page.value,
       priceAdd: Number(page.priceAdd) || 0,
-      image: page.image || "",
+      description: page.description || "",
+      image: product.slug === "2027-notebook" && page.image === `/images/layouts/notebooks/${page.value}.png`
+        ? `/images/inner-pages/${page.value}.png`
+        : page.image || "",
     })),
     pages,
     paperOptions: product.paperOptions || [],

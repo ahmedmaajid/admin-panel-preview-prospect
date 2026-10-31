@@ -71,7 +71,7 @@ const imageDefaults = [
     name: "Notebooks",
     image: "/images/corporate/what-we-make/logo-printing.png",
     alt: "Notebook with a name pressed into the cover",
-    text: "For passing thoughts, big ideas, lists that keep growing and everything in between. Choose ruled, blank or dotted pages, with a softcover or hardcover made to order.",
+    text: "For passing thoughts, big ideas, lists that keep growing and everything in between. Choose ruled, dotted, blank or mixed pages, with a softcover or hardcover made to order.",
     cta: "Shop Notebooks",
     href: PRODUCT_CATEGORIES.notebooks.href,
   },

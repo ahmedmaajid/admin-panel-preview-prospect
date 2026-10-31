@@ -42,7 +42,7 @@ export const faqGroups = [
       { q: "What can I personalise?", a: "Every planner and notebook can carry a name or initials. You choose the font style and where it sits on the cover, and the preview shows how it will read." },
       { q: "Which foil colours are available?", a: `${list(FOIL_COLOURS.map((c, i) => (i ? lower(c) : c)))}.` },
       { q: "Which covers and bindings can I choose?", a: `${COVER_TYPES.map((c, i) => (i ? lower(c.label) : c.label)).join(" or ")}, each ${BINDINGS.map((b) => lower(b.label)).join(" or ")}. The binding does not change the price.` },
-      { q: "Which page styles do notebooks come in?", a: "Ruled, blank or dotted." },
+      { q: "Which page styles do notebooks come in?", a: "Ruled, dotted, blank or mixed (ruled and dotted)." },
       { q: "Which extras can I add?", a: `${list(extras.map((a) => `${lower(a.name)} (${lkr(a.price)})`))}.`.replace(/^./, (c) => c.toUpperCase()) },
       { q: "How long does a personalised order take?", a: `Each book is made to order and takes ${PROCESSING_TIME} to make. ${DELIVERY_AFTER_DISPATCH}` },
     ],

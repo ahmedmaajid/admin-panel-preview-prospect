@@ -54,6 +54,7 @@ function cleanReferenceList(value, label) {
 function cleanImageUrl(value, label, required = false) {
   const url = cleanText(value, label, { required, max: 2000 });
   if (!url) return "";
+  if (/^\/images\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)$/.test(url)) return url;
   try {
     if (new URL(url).protocol !== "https:") fail(`${label} must use HTTPS.`);
   } catch (error) {
@@ -96,7 +97,20 @@ export function parseProductInput(body) {
     value: cleanText(row.value, `Inner page choice ${index + 1} value`, { required: true, max: 100 }),
     priceAdd: cleanNumber(row.priceAdd, `Inner page choice ${index + 1} price`, { defaultValue: 0 }),
     image: cleanImageUrl(row.image ?? "", `Inner page choice ${index + 1} image`),
+    description: cleanText(row.description ?? "", `Inner page choice ${index + 1} description`, { max: 400 }),
   }));
+  if (body.type === "notebook" && new Set(innerPages.map(page => page.value)).size !== innerPages.length) fail("Each notebook page style needs a different value.");
+  const cardInput = body.plannerCard ?? {};
+  if (typeof cardInput !== "object" || Array.isArray(cardInput)) fail("Planner shop card is invalid.");
+  const plannerCard = {
+    enabled: cleanBoolean(cardInput.enabled ?? false, "Show planner shop card"),
+    order: cleanNumber(cardInput.order, "Planner card order", { integer: true, defaultValue: 100 }),
+    title: cleanText(cardInput.title ?? "", "Planner card title", { max: 100 }),
+    shortTitle: cleanText(cardInput.shortTitle ?? "", "Planner card short title", { max: 100 }),
+    caption: cleanText(cardInput.caption ?? "", "Planner card caption", { max: 400 }),
+    image: cleanImageUrl(cardInput.image ?? "", "Planner card image"),
+  };
+  if (plannerCard.enabled && body.type !== "planner") fail("Only planner products can appear as planner layout cards.");
 
   const specs = cleanRows(body.specs ?? [], "Specifications", 50, (row, index) => ({
     label: cleanText(row.label, `Specification ${index + 1} label`, { required: true, max: 100 }),
@@ -125,6 +139,7 @@ export function parseProductInput(body) {
     shortDescription: cleanText(body.shortDescription ?? "", "Short description", { max: 400 }),
     description: cleanText(body.description ?? "", "Description", { max: 10000 }),
     images,
+    plannerCard,
     basePrice: cleanNumber(body.basePrice, "Base price"),
     acceptingOrders: cleanBoolean(body.acceptingOrders ?? true, "Accepting orders"),
     quoteOnly: cleanBoolean(body.quoteOnly, "Quote only"),

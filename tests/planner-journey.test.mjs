@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PLANNER_LAYOUTS, plannerProductHref } from "../src/config/planner-layouts.js";
+import { plannerLayoutsFromProducts, plannerProductHref } from "../src/config/planner-layouts.js";
 import { orderText } from "../src/lib/orderText.js";
 
-test("layout and selected cover travel in a product link, not a new product record", () => {
-  assert.equal(PLANNER_LAYOUTS.length, 5);
-  assert.deepEqual(PLANNER_LAYOUTS.map(layout => layout.id), ["daily", "weekly", "notebook-planner", "dated-full", "dated-half"]);
+test("planner cards are driven by enabled products, ordered in admin, and keep the selected cover link", () => {
+  const product = (slug, order, enabled = true) => ({ slug, name: slug, type: "planner", isActive: true, basePrice: 2700, layouts: [{ value: slug, label: slug }], images: [{ url: `/${slug}.png` }], plannerCard: { enabled, order, title: `Card ${slug}`, caption: "Editable" } });
+  const cards = plannerLayoutsFromProducts([product("weekly", 2), product("daily", 1), product("sixth", 6), product("hidden", 3, false)]);
+  assert.deepEqual(cards.map(card => card.id), ["daily", "weekly", "sixth"]);
+  assert.equal(cards[2].image, "/sixth.png");
+  assert.equal(cards[2].detail, "Editable");
   const url = new URL(plannerProductHref({ slug: "2027-daily-planner" }, "6ae1a2345678901234567890"), "https://colourpress.lk");
   assert.equal(url.pathname, "/products/2027-daily-planner");
   assert.equal(url.searchParams.get("coverDesign"), "6ae1a2345678901234567890");

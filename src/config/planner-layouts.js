@@ -1,12 +1,47 @@
-export const PLANNER_LAYOUTS = [
-  { id: "daily", label: "Daily Planner", image: "/images/layouts/daily.jpeg", detail: "Plan each day" },
-  { id: "weekly", label: "Weekly Planner", image: "/images/layouts/weekly.jpeg", detail: "See your week together" },
-  { id: "notebook-planner", label: "Notebook Planner", image: "/images/layouts/notebook-planner.jpeg", detail: "Room for plans and notes" },
-  { id: "dated-full", label: "Dated Diary — Full Page per Day", shortLabel: "Full-page diary", image: "/images/layouts/dated-full.png", detail: "One page per day" },
-  { id: "dated-half", label: "Dated Diary — Half Page per Day", shortLabel: "Half-page diary", image: "/images/layouts/dated-half.png", detail: "Two days per page" },
-];
+export function plannerLayoutsFromProducts(products) {
+  return products.filter(product => product.plannerCard?.enabled && product.isActive !== false).map(product => {
+    const card = product.plannerCard;
+    const layout = product.layouts?.[0];
+    const image = card.image || product.images?.[0]?.url || "";
+    return {
+      id: layout?.value || product.slug,
+      label: card.title || layout?.label || product.name,
+      shortLabel: card.shortTitle || card.title || layout?.label || product.name,
+      image,
+      detail: card.caption || product.shortDescription || "",
+      order: Number(card.order) || 0,
+      slug: product.slug,
+      price: Number(product.basePrice),
+      pricingReview: (product.tags || []).includes("pricing-review"),
+      images: (product.images || []).map(row => ({ url: row.url, alt: row.alt || product.name })),
+      description: product.description || "",
+      specs: (product.specs || []).map(spec => ({ label: spec.label, value: spec.value })),
+      included: product.included || [],
+    };
+  }).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+}
 
-export const plannerLayout = id => PLANNER_LAYOUTS.find(layout => layout.id === id);
+export function notebookLayoutsFromProduct(product) {
+  return (product.innerPages || []).filter(page => page.value && page.label).map(page => {
+    const label = `Notebook — ${page.label}`;
+    const image = page.image || product.images?.[0]?.url || "/images/inner-pages/blank.png";
+    return {
+      id: `notebook-${page.value}`,
+      pageStyle: page.value,
+      label,
+      shortLabel: page.label,
+      detail: page.description || "",
+      image,
+      images: [{ url: image, alt: `${page.label} notebook pages` }],
+      slug: product.slug,
+      price: Number(product.basePrice) + Number(page.priceAdd || 0),
+      pricingReview: (product.tags || []).includes("pricing-review"),
+      description: page.description || product.description || "",
+      specs: (product.specs || []).map(spec => ({ label: spec.label, value: spec.value })),
+      included: product.included || [],
+    };
+  });
+}
 
 export const catalogueSlug = name => String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -16,5 +51,6 @@ export function plannerProductHref(product, coverId, mode) {
   const query = new URLSearchParams();
   if (coverId) query.set("coverDesign", coverId);
   if (mode) query.set("mode", mode);
+  if (product.pageStyle) query.set("pageStyle", product.pageStyle);
   return `/products/${encodeURIComponent(product.slug)}${query.size ? `?${query}` : ""}`;
 }

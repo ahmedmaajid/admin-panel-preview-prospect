@@ -130,13 +130,14 @@ function CardBadges({ id = "cb", className = "" }) {
 export default function ProductDetail(props) {
   const searchParams = useSearchParams();
   const initialCoverChoice = searchParams.get("coverDesign") || "";
+  const initialPageChoice = searchParams.get("pageStyle") || "";
   const entryMode = initialCoverChoice ? "collection" : ["solid", "upload"].includes(searchParams.get("mode")) ? searchParams.get("mode") : "collection";
   // A new product/cover journey must not inherit the previous customiser's state.
   // Ignore lettering and drawer query changes so an open preview stays intact.
-  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} />;
+  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}:${initialPageChoice}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} initialPageChoice={initialPageChoice} />;
 }
 
-function ProductDetailContent({ product, children, entryMode, initialCoverChoice }) {
+function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice }) {
   const router = useRouter();
   const covers = product.coverTypes?.length
     ? product.coverTypes
@@ -170,7 +171,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const [bindingStep, setBindingStep] = useState("binding");
   const spiralColours = product.spiralColours?.length ? product.spiralColours : SPIRAL_COLOURS.map((item) => item.value);
   const [spiralColour, setSpiralColour] = useState(spiralColours.includes("black") ? "black" : spiralColours[0]);
-  const [innerPage, setInnerPage] = useState(pages[0]?.value ?? "");
+  const [innerPage, setInnerPage] = useState(pages.some(page => page.value === initialPageChoice) ? initialPageChoice : pages[0]?.value ?? "");
   const [paper, setPaper] = useState(product.paperOptions?.[0] || "");
   const [finish, setFinish] = useState(product.finishOptions?.[0] || "");
   const [layoutValue, setLayoutValue] = useState(layouts[0].value);
@@ -178,7 +179,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const [colour, setColour] = useState(colourList[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [customiseIntent, setCustomiseIntent] = useState("cart");
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(Math.max(0, pages.findIndex(page => page.value === initialPageChoice)));
   const [visibleCoverCount, setVisibleCoverCount] = useState(8);
   const [collectionFilter, setCollectionFilter] = useState("");
   const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
@@ -286,7 +287,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   ]
     .filter(Boolean)
     .join(", ");
-  const line = product.description || product.shortDescription;
+  const line = (product.type === "notebook" && selectedPage?.description) || product.description || product.shortDescription;
 
   const lineItem = () => ({
     key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.name : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${paper}-${finish}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
@@ -663,7 +664,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-[#eae5df] text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{label}</button>
               ))}
             </div>}
-            {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`/shop?layout=${encodeURIComponent(layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
+            {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`${product.type === "notebook" ? "/shop/notebooks" : "/shop"}?layout=${encodeURIComponent(product.type === "notebook" ? `notebook-${innerPage}` : layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
             {coverMode === "solid" && (
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
@@ -1024,6 +1025,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       {!product.quoteOnly && <CustomisePanel
         product={product}
         qty={qty}
+        pageChoiceFromShop={product.type === "notebook" && pages.some(page => page.value === initialPageChoice)}
         checkoutOnComplete={customiseIntent === "whatsapp"}
         onCheckout={(item) => {
           prepareBuyNow(item);

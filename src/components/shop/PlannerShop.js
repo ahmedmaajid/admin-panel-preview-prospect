@@ -27,7 +27,7 @@ function LayoutIntroduction({ layout }) {
       <h1 className="font-montreal text-[26px] leading-tight font-normal md:text-[32px]">{layout.label}</h1><p className="mt-4 font-montreal text-[16px]">From {price(layout.price)}</p>{layout.pricingReview && <p className="mt-2 text-[12px] text-mid">Current prices are provisional. Our team will confirm payment details via WhatsApp.</p>}
       <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-mid">{layout.description}</p>
       <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-mid">{spec.value}</dd></div>)}</dl></details>
-      <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-mid">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
+      <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : layout.pageStyle ? "notebook" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-mid">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
       <a href="#choose-cover-route" className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose your cover</a>
     </div>
   </section>;
@@ -35,6 +35,7 @@ function LayoutIntroduction({ layout }) {
 
 export default function PlannerShop({ catalogue }) {
   const params = useSearchParams();
+  const notebooks = catalogue.kind === "notebooks";
   const pathname = usePathname();
   const layout = catalogue.layouts.find(l => l.id === params.get("layout"));
   const collection = params.get("collection") || "";
@@ -54,12 +55,12 @@ export default function PlannerShop({ catalogue }) {
       {layout && <><span aria-hidden="true">/</span><Link href={href(layout.id)} className={`underline-offset-4 hover:underline ${focus}`}>{layout.shortLabel || layout.label}</Link></>}
       {selectedCollection && <><span aria-hidden="true">/</span><span className="text-black">{selectedCollection[1]}</span></>}
     </nav>
-    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? "Made for your kind of year" : selectedCollection[1]}</h1>
-    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
+    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? notebooks ? "Made for everything you write" : "Made for your kind of year" : selectedCollection[1]}</h1>
+    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? notebooks ? "Choose your page style. Then find a cover you love or create your own." : "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
-      <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your inner layout</h2>
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
+      <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>
+      <div className={`grid grid-cols-2 gap-1 sm:grid-cols-3 ${notebooks ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
         {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
     </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>

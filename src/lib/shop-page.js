@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getStorefrontCategories, getStorefrontProducts } from "@/lib/storefront-products";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
 import { SHOP_PAGE_SIZE, shopRequest, shopSeo } from "@/lib/shop-seo";
-import { getPlannerShop } from "@/lib/planner-shop";
+import { getNotebookShop, getPlannerShop } from "@/lib/planner-shop";
 
 // Metadata and HTML share the same request-scoped read and product snapshot.
 export const getShopPage = cache(async (routeCategory, queryString) => {
@@ -42,6 +42,7 @@ export const getShopPage = cache(async (routeCategory, queryString) => {
     limit: SHOP_PAGE_SIZE,
   });
   if (request.page > 1 && request.page > data.pagination.pages) notFound();
-  if (!routeCategory || ["planners", "notebooks", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop();
+  if (category?.id === "notebooks") data.plannerJourney = await getNotebookShop();
+  else if (!routeCategory || ["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop();
   return { category, request, data, metadata: shopSeo(category, request, data) };
 });

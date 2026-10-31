@@ -25,13 +25,13 @@ const categories = [
     number: "02",
     slug: "notebooks",
     name: "Notebooks",
-    title: "Notebooks for the desk. Ruled, blank or dotted pages.",
+    title: "Notebooks for the desk. Ruled, dotted, blank or mixed pages.",
     image: "/images/categories/notebooks.webp",
     alt: "Colour Press notebook",
     details: [
       {
         label: "Pages",
-        text: "Ruled, blank or dotted, ready for everyday writing.",
+        text: "Ruled, dotted, blank or mixed, ready for everyday writing.",
       },
       {
         label: "Binding",

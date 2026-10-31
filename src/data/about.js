@@ -46,7 +46,7 @@ export const slides = [
   {
     id: "materials",
     title: "Considered materials",
-    text: `${COVER_TYPES.map((c) => c.label).join(" or ")}, ${list(BINDINGS.map((b) => low(b.label)))}, with ruled, blank or dotted pages. Premium off-white paper is there when you want it.`,
+    text: `${COVER_TYPES.map((c) => c.label).join(" or ")}, ${list(BINDINGS.map((b) => low(b.label)))}, with ruled, dotted, blank or mixed pages. Premium off-white paper is there when you want it.`,
     images: [
       { src: videoPoster(editorialMedia.book), alt: "Hands opening a floral Colour Press book" },
       { src: videoPoster(editorialMedia.flatlay), alt: "Colour Press illustrated planner covers" },

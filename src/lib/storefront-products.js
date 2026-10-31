@@ -38,7 +38,7 @@ export function productCard(product, category) {
   const categoryKey = categoryId(category.slug);
   return {
     id: String(product._id), slug: product.slug, name: product.name,
-    href: (product.tags || []).includes("client-2027") ? `/shop?layout=${encodeURIComponent(layout?.value || "")}` : undefined,
+    href: (product.tags || []).includes("client-notebook") ? "/shop/notebooks" : (product.tags || []).includes("client-2027") ? `/shop?layout=${encodeURIComponent(layout?.value || "")}` : undefined,
     cardName: product.name.split(",")[0], cardMeta: category.name,
     category: categoryKey,
     categoryIds: [...new Set([categoryKey, ...(personal ? ["personalised-stationery"] : [])])],
