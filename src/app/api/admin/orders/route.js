@@ -29,8 +29,21 @@ export async function GET(request) {
     if (params.get("attention") === "stale") { filter.paymentStatus = { $in: ["pending", "authorized"] }; filter.paymentStartedAt = { $lte: new Date(Date.now() - 15 * 60 * 1000) }; }
     const page = Math.min(Math.max(Number(params.get("page")) || 1, 1), 10000);
     const pageSize = 20;
-    const [orders, count] = await Promise.all([Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(), Order.countDocuments(filter)]);
-    return json({ orders, count, page, pageSize, statuses: STATUSES, sandboxTesting: sandboxTesting() });
+    const [orders, count, [summary = { totalValue: 0, paidValue: 0, pendingValue: 0 }]] = await Promise.all([
+      Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
+      Order.countDocuments(filter),
+      Order.aggregate([
+        { $match: filter },
+        { $group: {
+          _id: null,
+          totalValue: { $sum: { $ifNull: ["$total", 0] } },
+          paidValue: { $sum: { $cond: [{ $eq: ["$paymentStatus", "paid"] }, { $ifNull: ["$total", 0] }, 0] } },
+          pendingValue: { $sum: { $cond: [{ $in: [{ $ifNull: ["$paymentStatus", "unpaid"] }, ["unpaid", "pending", "authorized"]] }, { $ifNull: ["$total", 0] }, 0] } },
+        } },
+        { $project: { _id: 0, totalValue: 1, paidValue: 1, pendingValue: 1 } },
+      ]),
+    ]);
+    return json({ orders, count, summary, page, pageSize, statuses: STATUSES, sandboxTesting: sandboxTesting() });
   } catch { return json({ message: "Orders are unavailable right now." }, 503); }
 }
 
