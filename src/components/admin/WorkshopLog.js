@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
 
-const fields = [["customer", "Customer name", true], ["phone", "Phone", true], ["product", "Product", true], ["layout", "Inner layout"], ["cover", "Cover design"], ["binding", "Binding / spiral colour"], ["paper", "Paper"], ["finish", "Cover finish"], ["personalisation", "Name, font, foil and placement"], ["delivery", "Delivery / pickup and address"], ["paymentNote", "Offline payment notes"], ["notes", "Add-ons and workshop notes"]];
+const fields = [["customer", "Customer name", true], ["phone", "Phone", true], ["product", "Product", true], ["layout", "Inner layout"], ["cover", "Cover design"], ["binding", "Binding / spiral colour"], ["paper", "Paper"], ["finish", "Cover finish"], ["personalisation", "Name, font, lettering finish and placement"], ["delivery", "Delivery / pickup and address"], ["paymentNote", "Offline payment notes"], ["notes", "Add-ons and workshop notes"]];
 const control = "mt-1 min-h-9 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 py-2 text-[13px] focus:outline-2 focus:outline-blue-500";
 const action = "inline-flex min-h-9 items-center justify-center rounded-sm border border-neutral-200 px-4 text-[13px] hover:bg-neutral-50 disabled:opacity-50";
 

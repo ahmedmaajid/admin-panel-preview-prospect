@@ -1,4 +1,4 @@
-export const WORKSHOP_COLUMNS = ["Date", "Reference", "Channel", "Customer", "Phone", "Email", "Status", "Payment", "Product", "Layout", "Cover", "Cover type", "Binding", "Spiral colour", "Cover colour", "Paper", "Finish", "Pages", "Personalisation", "Font", "Font file URL", "Foil", "Quantity", "Line total (LKR)", "Order total (LKR)", "Delivery", "Notes", "Artwork URL"];
+export const WORKSHOP_COLUMNS = ["Date", "Reference", "Channel", "Customer", "Phone", "Email", "Status", "Payment", "Product", "Layout", "Cover", "Cover type", "Binding", "Spiral colour", "Cover colour", "Paper", "Finish", "Pages", "Personalisation", "Font", "Font file URL", "Lettering finish", "Quantity", "Line total (LKR)", "Order total (LKR)", "Delivery", "Notes", "Artwork URL"];
 
 export function workshopRows(orders, manual) {
   const rows = orders.flatMap(order => (order.items || []).map(item => ({
