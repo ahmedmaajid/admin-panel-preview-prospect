@@ -9,7 +9,7 @@ const product = products.find((row) => row.slug === "notebook-planner");
 test("solid covers, paper and lamination survive reopening a customised line", () => {
   const selection = savedSelection(product, { config: { coverId: "solid-colour", colour: "Teal", paper: "Premium Off-White", finish: "Gloss", binding: "Softcover spiral bound" } });
   assert.equal(selection.coverMode, "solid");
-  assert.equal(selection.solidHex, "#17b7ab");
+  assert.equal(selection.solidHex, "#4CAEB2");
   assert.equal(selection.paper, "Premium Off-White");
   assert.equal(selection.finish, "Gloss");
 });

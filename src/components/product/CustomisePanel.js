@@ -8,9 +8,10 @@ import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { BUILTIN_FONTS, isSouthKoreaSerif } from "@/config/fonts";
 import { usePersonalisationFonts } from "@/lib/use-personalisation-fonts";
-import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
+import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID } from "@/config/solid-covers";
 
 import CustomPreview from "@/components/product/CustomPreview";
+import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -24,7 +25,7 @@ const FOILS = [
   { id: "gold", name: "Gold", hex: "#b08d57", stops: ["#B08A3E", "#F2E2AA"] },
   { id: "silver", name: "Silver", hex: "#b9b9b9", stops: ["#9A9FA4", "#F6F7F8"] },
   { id: "rose", name: "Rose Gold", hex: "#c48b86", stops: ["#B06E5E", "#F6D8CC"] },
-  ...SOLID_COVERS.map(({ name, hex }) => ({ id: name.toLowerCase(), name, hex, stops: [hex, hex] })),
+  ...PRINTED_LETTERING_COLOURS.map(({ name, hex }) => ({ id: name.toLowerCase(), name, hex, stops: [hex, hex] })),
   { id: "black", name: "Black", hex: "#242424", stops: ["#242424", "#242424"] },
   { id: "white", name: "White", hex: "#f5f3ee", stops: ["#f5f3ee", "#f5f3ee"] },
   { id: "designer", name: "Designer’s Choice (Best Match)", hex: "#8b8176", stops: ["#8b8176", "#8b8176"] },
@@ -117,7 +118,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       const uploaded = await uploadCustomerDesign(file, product.slug);
       changeDesign(uploaded.name, uploaded.url);
     } catch (error) {
-      setFileUploadError(error instanceof Error ? error.message : "The PDF could not be uploaded.");
+      setFileUploadError(error instanceof Error ? error.message : "The design could not be uploaded.");
     } finally {
       setUploadingFile(false);
       input.value = "";
@@ -144,7 +145,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const fontValid = fontsLoaded && fonts.some(item => item.id === fontId) && fontReady[fontId] === "ready";
   const foil = FOILS.find((item) => item.id === foilId) ?? FOILS[0];
   const spot = PLACES.find((item) => item.id === place) ?? PLACES[0];
-  const showColour = Boolean(selection.coverMode === "solid" || cover?.allowsColour && colours.length && !ownFile);
+  const showColour = Boolean(selection.coverMode === "solid" || selection.coverMode === "collection" && cover?.allowsColour && colours.length && !ownFile);
   const foilOn = METALLIC_FOILS.has(foilId);
   const isGift = product.type === "gift-set";
   const previewSrc = selection.coverMode === "solid" ? product.images?.[0]?.url || "" : (!ownFile && cover?.image) || product.images?.[0]?.url || "";
@@ -305,7 +306,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const mark = (value) => (value || "").trim();
 
   const add = () => {
-    if (uploadingFile || (ownFile && !ownFileUrl) || !optionsComplete || (foilOn && !(personalName.trim() || personalInitials.trim())) || (bandSelected && !bandColour) || (ribbonSelected && !ribbonColour) || (personalName.trim() && !fontValid) || (!isTriumphCard && personalInitials.trim() && !fontValid) || (centreLetter && !centreFontReady)) return;
+    if (uploadingFile || (selection.coverMode === "upload" && !ownFileUrl) || (ownFile && !ownFileUrl) || !optionsComplete || (foilOn && !(personalName.trim() || personalInitials.trim())) || (bandSelected && !bandColour) || (ribbonSelected && !ribbonColour) || (personalName.trim() && !fontValid) || (!isTriumphCard && personalInitials.trim() && !fontValid) || (centreLetter && !centreFontReady)) return;
     const chosenAddons = addons.filter((item) => picked.includes(item.id));
     const summary = [
       ownFile ? `Own design: ${ownFile}` : selection.coverMode === "solid" ? "Solid colour" : cover?.name,
@@ -422,6 +423,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   ));
   const steps = [
     editing || product.clientCatalogue ? { id: "options", label: "Product options" } : null,
+    selection.coverMode === "upload" ? { id: "design", label: "Your cover design" } : null,
     !isGift && pages.length > 0 ? { id: "pages", label: "Pages" } : null,
     { id: "name", label: "Your text" },
     { id: "lettering", label: "Lettering" },
@@ -525,6 +527,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           {currentStep?.id === "options" && (
             <div ref={optionsRef} className="flex flex-col gap-1 pb-5 font-montreal">
               <p className="mb-3 text-[14px] leading-relaxed text-mid">Choose each option before continuing. Your selections will be saved with your order.</p>
+              {!editing && product.clientCatalogue && selection.coverMode !== "collection" && product.allowOwnDesign !== false && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Your cover</legend><div className="grid grid-cols-2 gap-1"><button type="button" aria-pressed={selection.coverMode === "solid"} onClick={() => { onSelect?.({ coverMode: "solid" }); setStep(0); }} className={choice(selection.coverMode === "solid")}>Solid colour</button><button type="button" aria-pressed={selection.coverMode === "upload"} onClick={() => { onSelect?.({ coverMode: "upload" }); setStep(0); }} className={choice(selection.coverMode === "upload")}>Upload PDF or PNG</button></div></fieldset>}
               <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
                 <legend className="sr-only">Cover type</legend>
                 <p className="mb-3 text-[14px] font-medium">Cover type <span className="font-normal text-mid">· {optionTouched.cover ? (selection.cover === "hardcover" ? "Hardcover" : "Softcover") : "Choose one"}</span></p>
@@ -572,15 +575,17 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   setOptionTouched((current) => ({ ...current, finish: true }));
                 }} className={choice(optionTouched.finish && selection.finish === value)}>{value}</button>)}
               </div></fieldset>}
-              {showColour && <fieldset data-option-missing={!optionTouched.colour} className={optionBlock(!optionTouched.colour)}><legend className="mb-3 text-[14px] font-medium">Cover colour</legend><div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                {(selection.coverMode === "solid" ? SOLID_COVERS.map((item) => ({ id: item.name, name: item.name, hex: item.hex })) : colours).map((item) => {
-                  const active = selection.coverMode === "solid" ? selection.solidColour === item.name : colourId === item.id;
-                  return <button key={item.id} type="button" aria-pressed={optionTouched.colour && active} onClick={() => {
-                    onSelect?.(selection.coverMode === "solid" ? { solidColour: item.name } : { colourId: item.id });
+              {showColour && <fieldset data-option-missing={!optionTouched.colour} className={optionBlock(!optionTouched.colour)}><legend className="mb-3 text-[14px] font-medium">Cover colour</legend>
+                {selection.coverMode === "solid" ? <SolidCoverPicker value={selection.solidColour} selectionVisible={optionTouched.colour} compact onChange={(name) => {
+                  onSelect?.({ solidColour: name });
+                  setOptionTouched((current) => ({ ...current, colour: true }));
+                }} /> : <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+                  {colours.map((item) => <button key={item.id} type="button" aria-pressed={optionTouched.colour && colourId === item.id} onClick={() => {
+                    onSelect?.({ colourId: item.id });
                     setOptionTouched((current) => ({ ...current, colour: true }));
-                  }} className={choice(optionTouched.colour && active)}><span aria-hidden="true" className="mr-2 size-3 rounded-full border border-black/10" style={{ backgroundColor: item.hex }} />{item.name}</button>;
-                })}
-              </div></fieldset>}
+                  }} className={choice(optionTouched.colour && colourId === item.id)}><span aria-hidden="true" className="mr-2 size-3 rounded-full border border-black/10" style={{ backgroundColor: item.hex }} />{item.name}</button>)}
+                </div>}
+              </fieldset>}
               {showOptionErrors && !optionsComplete && <p role="status" className="mt-2 text-[13px] text-[#9d514b]">Please choose an option in each highlighted section.</p>}
             </div>
           )}
@@ -596,9 +601,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 </p>
               ) : (
                 <label className={`block cursor-pointer rounded-sm border border-dashed border-[#ccc7bd] bg-[#faf9f6] p-4 ${uploadingFile ? "pointer-events-none opacity-60" : "hover:border-[#777]"}`}>
-                  <span className="block text-[14px] underline underline-offset-4">{uploadingFile ? "Uploading your PDF…" : "Upload your own design"}</span>
-                  <span className="mt-2 block text-[12px] text-[#777]">Print-ready HD PDF · up to 10 MB{product.ownDesignPrice > 0 ? ` · ${rs(product.ownDesignPrice)} per book` : ""}</span>
-                  <input type="file" accept="application/pdf,.pdf" disabled={uploadingFile} className="sr-only" onChange={uploadOwnFile} />
+                  <span className="block text-[14px] underline underline-offset-4">{uploadingFile ? "Uploading your design…" : "Upload your own PDF or PNG"}</span>
+                  <span className="mt-2 block text-[12px] text-[#777]">Print-ready PDF or high-resolution PNG · up to 10 MB{product.ownDesignPrice > 0 ? ` · ${rs(product.ownDesignPrice)} per book` : ""}</span>
+                  <input type="file" accept="application/pdf,image/png,.pdf,.png" disabled={uploadingFile} className="sr-only" onChange={uploadOwnFile} />
                 </label>
               )}
               {fileUploadError && <p role="alert" className="mt-2 text-[13px] text-[#a33]">{fileUploadError}</p>}
@@ -768,7 +773,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </button>
             <p aria-live="polite" className="text-[15px] font-normal text-neutral-900"><span className="mb-0.5 block text-[11px] text-neutral-500">Your total</span>{rs(total)}</p>
             {lastStep ? (
-              <button type="button" onClick={add} disabled={uploadingFile || Boolean(ownFile && !ownFileUrl) || !optionsComplete || Boolean(foilOn && !(personalName.trim() || personalInitials.trim())) || Boolean(bandSelected && !bandColour) || Boolean(ribbonSelected && !ribbonColour) || Boolean(!isTriumphCard && (personalName.trim() || personalInitials.trim()) && !fontValid) || Boolean(centreLetter && !centreFontReady)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
+              <button type="button" onClick={add} disabled={uploadingFile || Boolean(selection.coverMode === "upload" && !ownFileUrl) || Boolean(ownFile && !ownFileUrl) || !optionsComplete || Boolean(foilOn && !(personalName.trim() || personalInitials.trim())) || Boolean(bandSelected && !bandColour) || Boolean(ribbonSelected && !ribbonColour) || Boolean(!isTriumphCard && (personalName.trim() || personalInitials.trim()) && !fontValid) || Boolean(centreLetter && !centreFontReady)} className="min-h-9 rounded-full bg-neutral-900 px-5 text-[13px] font-normal text-white transition-colors hover:bg-neutral-700 disabled:opacity-40">
                 {editing ? "Save changes" : checkoutOnComplete ? "Continue to checkout" : "Add to cart"}
               </button>
             ) : (
@@ -776,6 +781,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 if (currentStep?.id === "options" && !optionsComplete) {
                   setShowOptionErrors(true);
                   optionsRef.current?.querySelector('[data-option-missing="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  return;
+                }
+                if (currentStep?.id === "design" && !ownFileUrl) {
+                  setFileUploadError("Please upload your cover PDF or PNG to continue.");
                   return;
                 }
                 if (steps[step + 1]?.id === "pages") setView("inside");

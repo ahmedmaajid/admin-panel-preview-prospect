@@ -52,7 +52,7 @@ export function createCustomerDesignDownload(assetUrl) {
     const prefix = `/${configured.cloudName}/raw/upload/`;
     if (!asset.pathname.startsWith(prefix)) return null;
     const publicId = decodeURIComponent(asset.pathname.slice(prefix.length).replace(/^v\d+\//, ""));
-    if (!/^colourpress\/files\/customer-designs\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-f0-9]{64}\/)?[^/]+\.pdf$/i.test(publicId)) return null;
+    if (!/^colourpress\/files\/customer-designs\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-f0-9]{64}\/)?[^/]+\.(pdf|png)$/i.test(publicId)) return null;
 
     const timestamp = Math.floor(Date.now() / 1000);
     const parameters = { attachment: "false", expires_at: String(timestamp + 120), public_id: publicId, timestamp: String(timestamp), type: "upload" };

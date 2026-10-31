@@ -1,10 +1,12 @@
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_DESIGN_BYTES = 10 * 1024 * 1024;
+const designType = (file) => file.name.toLowerCase().endsWith(".pdf") && file.type === "application/pdf" ? "PDF" : file.name.toLowerCase().endsWith(".png") && file.type === "image/png" ? "PNG" : "";
 
 export async function uploadCustomerDesign(file, productSlug) {
-  if (!(file instanceof File) || file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
-    throw new Error("Choose a PDF file.");
-  }
-  if (!file.size || file.size > MAX_PDF_BYTES) throw new Error("The PDF must be smaller than 10 MB.");
+  if (!(file instanceof File) || !designType(file)) throw new Error("Choose a PDF or high-resolution PNG file.");
+  if (!file.size || file.size > MAX_DESIGN_BYTES) throw new Error("The file must be smaller than 10 MB.");
+  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const valid = designType(file) === "PDF" ? [37, 80, 68, 70, 45].every((byte, index) => bytes[index] === byte) : [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte);
+  if (!valid) throw new Error("This file does not appear to be a valid PDF or PNG.");
 
   const session = await fetch("/api/checkout/session", { method: "POST" });
   if (!session.ok) throw new Error("Uploads are temporarily unavailable. Please try again shortly.");
@@ -27,7 +29,7 @@ export async function uploadCustomerDesign(file, productSlug) {
   const response = await fetch(signedData.upload.url, { method: "POST", body: form });
   const result = await response.json().catch(() => null);
   if (!response.ok || typeof result?.secure_url !== "string" || typeof result?.public_id !== "string") {
-    throw new Error("The PDF could not be uploaded. Please try again.");
+    throw new Error("The design could not be uploaded. Please try again.");
   }
   return { name: file.name, url: result.secure_url, publicId: result.public_id };
 }

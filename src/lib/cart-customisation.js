@@ -1,4 +1,4 @@
-import { SOLID_COVERS, SOLID_COVER_ID } from "../config/solid-covers.js";
+import { SOLID_COVER_ID, findSolidCover } from "../config/solid-covers.js";
 
 // Older bag lines stored their choices in the label/key. Prefer explicit fields
 // and use those labels only when reopening an older item.
@@ -22,7 +22,7 @@ export function savedSelection(product, item) {
   return {
     coverMode: config.ownDesignUrl ? "upload" : config.coverId === SOLID_COVER_ID ? "solid" : "collection",
     solidColour: config.colour || "",
-    solidHex: SOLID_COVERS.find(c => c.name === config.colour)?.hex || "",
+    solidHex: findSolidCover(config.colour)?.hex || "",
     paper: config.paper || product.paperOptions?.[0] || "",
     finish: config.finish || product.finishOptions?.[0] || "",
     cover, binding, spiralColour: config.spiralColour || "black", coverId: design?.id || product.covers?.[0]?.id || "",

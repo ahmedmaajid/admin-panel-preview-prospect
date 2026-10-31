@@ -367,8 +367,8 @@ const stageDescription = (stage, fulfilment, reached) => {
   const pickup = fulfilment === "pickup";
   const descriptions = {
     confirmed: reached
-      ? "Your payment is confirmed and your order has been received. We have the details needed to begin."
-      : "Your order will appear here once payment has been confirmed.",
+      ? "Your order is confirmed. We have the details needed to begin."
+      : "Your order will appear here once we confirm it.",
     processing: reached
       ? "We are preparing your pieces and checking the order details before the next handoff."
       : "Next, we will prepare your pieces and check the order details.",

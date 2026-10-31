@@ -18,8 +18,9 @@ export async function POST(request) {
     const slug = typeof body?.slug === "string" ? body.slug : "";
     const fileName = typeof body?.fileName === "string" ? body.fileName.trim() : "";
     const size = Number(body?.size);
-    if (!safeSlug.test(slug) || !fileName.toLowerCase().endsWith(".pdf") || !Number.isFinite(size) || size <= 0 || size > maxBytes) {
-      return json({ message: "Choose a PDF smaller than 10 MB." }, 400);
+    const extension = fileName.toLowerCase().match(/\.(pdf|png)$/)?.[1];
+    if (!safeSlug.test(slug) || !extension || !Number.isFinite(size) || size <= 0 || size > maxBytes) {
+      return json({ message: "Choose a PDF or PNG smaller than 10 MB." }, 400);
     }
 
     await connectDB();
@@ -27,7 +28,7 @@ export async function POST(request) {
     const allowed = Boolean(product?.customisation?.allowOwnDesign);
     if (!allowed) return json({ message: "This product does not accept customer cover uploads." }, 404);
 
-    const upload = createSignedUpload(`colourpress/files/customer-designs/${slug}/${owner}`, "pdf", "raw");
+    const upload = createSignedUpload(`colourpress/files/customer-designs/${slug}/${owner}`, extension, "raw");
     if (!upload) return json({ message: "Customer design uploads are not configured right now." }, 503);
     return json({ upload });
   } catch (error) {

@@ -10,8 +10,9 @@ import { orderText } from "@/lib/orderText";
 import { catalogueSlug, matchesCatalogueChoice } from "@/config/planner-layouts";
 import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
 import CustomisePanel from "@/components/product/CustomisePanel";
+import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
-import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
+import { DEFAULT_SOLID_COVER, SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
 import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
@@ -184,9 +185,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const [collectionFilter, setCollectionFilter] = useState("");
   const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
   const coverCollections = [...new Map(coverDesigns.filter(c => c.collectionId && c.collectionName).map(c => [c.collectionId, c.collectionName])).entries()];
-  const [designJourney, setDesignJourney] = useState(entryMode === "upload");
   const [coverMode, setCoverMode] = useState(entryMode);
-  const [solidColour, setSolidColour] = useState(SOLID_COVERS[0].name);
+  const [solidColour, setSolidColour] = useState(DEFAULT_SOLID_COVER);
   const [bindingPreview, setBindingPreview] = useState("");
   useEffect(() => {
     if (!bindingPreview) return;
@@ -350,7 +350,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       setOwnDesignUrl(uploaded.url);
       setCoverId("");
     } catch (error) {
-      setDesignUploadError(error instanceof Error ? error.message : "The PDF could not be uploaded.");
+      setDesignUploadError(error instanceof Error ? error.message : "The design could not be uploaded.");
     } finally {
       setUploadingDesign(false);
       input.value = "";
@@ -602,7 +602,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             {product.pricingReview && <p className="mt-3 text-[14px] leading-relaxed text-mid">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
             {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-mid">{chosenCover.note}</p>}
 
-            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Choose your cover type, binding and finish, then add personal touches.</p></>}
+            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-medium text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Choose your cover type, binding and finish, then add personal touches.</p>{product.clientCatalogue && entryMode !== "collection" && product.allowOwnDesign !== false && <button type="button" onClick={() => { setCoverMode("upload"); openCustomisation(); }} className="mt-3 font-montreal text-[14px] text-[#0e7f77] underline underline-offset-4 hover:text-[#09645d]">Have your own cover? Upload a PDF or PNG</button>}</>}
 
           </div>
 
@@ -660,8 +660,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             )}
 
             {(!product.clientCatalogue || entryMode !== "collection") && <div className={`grid ${product.clientCatalogue || product.allowOwnDesign === false ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-md bg-neutral-100 p-1`} role="group" aria-label="Cover choice">
-              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload Design"]].filter(([mode]) => (!product.clientCatalogue || mode !== "collection") && (mode !== "upload" || product.allowOwnDesign !== false)).map(([mode, label]) => (
-                <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setDesignJourney(mode === "upload"); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-[#eae5df] text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{label}</button>
+              {[["collection", "Our covers"], ["solid", "Solid colour"], ["upload", "Upload PDF / PNG"]].filter(([mode]) => (!product.clientCatalogue || mode !== "collection") && (mode !== "upload" || product.allowOwnDesign !== false)).map(([mode, label]) => (
+                <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-[#eae5df] text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{label}</button>
               ))}
             </div>}
             {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`${product.type === "notebook" ? "/shop/notebooks" : "/shop"}?layout=${encodeURIComponent(product.type === "notebook" ? `notebook-${innerPage}` : layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
@@ -669,33 +669,23 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
                 <p className="mt-1 text-[13px] text-mid">Add your own text in Customise this.</p>
-                <div className="mt-4 grid grid-cols-5 gap-2">{SOLID_COVERS.map((item) => (
-                  <label key={item.name} className={`cursor-pointer rounded-sm p-2 text-center transition-colors ${solidColour === item.name ? "bg-[#eae5df]" : "bg-white hover:bg-[#f1eeea]"}`}>
-                    <input type="radio" name="solid-cover-colour" value={item.name} checked={solidColour === item.name} onChange={() => { setSolidColour(item.name); setShown(0); }} className="sr-only" />
-                    <span className="block aspect-square rounded-sm" style={{ backgroundColor: item.hex }} />
-                    <span className="mt-2 block text-[12px]">{item.name}</span>
-                  </label>
-                ))}</div>
+                <div className="mt-4"><SolidCoverPicker value={solidColour} onChange={(name) => { setSolidColour(name); setShown(0); }} /></div>
               </fieldset>
             )}
             {coverMode === "upload" && product.allowOwnDesign !== false && (
               <div className="rounded-sm bg-neutral-50 p-5">
                 <p className="font-montreal text-[14px] font-medium text-neutral-900">Already have your own cover design?</p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-mid">Upload your artwork as a print-ready PDF, up to 10 MB, and we’ll use it for your cover.</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-mid">Upload your artwork as a print-ready PDF or high-resolution PNG, up to 10 MB, and we’ll use it for your cover.</p>
                 <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-                  {designJourney ? (
-                    <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 font-montreal transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
-                      {uploadingDesign ? "Uploading your PDF…" : ownDesign ? "Replace your design" : "Upload your design"}
-                      <span aria-hidden="true">→</span>
-                      <input aria-label="Upload your cover design PDF" type="file" accept="application/pdf,.pdf" disabled={uploadingDesign} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={uploadOwnDesign} />
-                    </label>
-                  ) : (
-                    <button type="button" aria-expanded={false} onClick={() => setDesignJourney(true)} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-neutral-200/70 px-5 font-montreal text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:bg-neutral-300 focus-visible:outline-none">Use your own design</button>
-                  )}
+                  <label className={`relative inline-flex min-h-12 items-center justify-between gap-8 overflow-hidden rounded-sm bg-neutral-200/70 px-5 text-[14px] font-medium text-neutral-900 font-montreal transition-colors hover:bg-neutral-200 focus-within:bg-neutral-300 ${uploadingDesign ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
+                    {uploadingDesign ? "Uploading your design…" : ownDesign ? "Replace your design" : "Choose PDF or PNG"}
+                    <span aria-hidden="true">→</span>
+                    <input aria-label="Upload your cover design PDF or PNG" type="file" accept="application/pdf,image/png,.pdf,.png" disabled={uploadingDesign} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={uploadOwnDesign} />
+                  </label>
                 </div>
-                {designJourney && product.ownDesignPrice > 0 && <p className="mt-3 font-montreal text-[13px] text-mid">{rs(product.ownDesignPrice)} per book.</p>}
-                {designJourney && designUploadError && <p role="alert" className="mt-3 text-[13px] text-red-700">{designUploadError}</p>}
-                {designJourney && ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-mid"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
+                {product.ownDesignPrice > 0 && <p className="mt-3 font-montreal text-[13px] text-mid">{rs(product.ownDesignPrice)} per book.</p>}
+                {designUploadError && <p role="alert" className="mt-3 text-[13px] text-red-700">{designUploadError}</p>}
+                {ownDesign && <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-mid"><span className="break-all">{ownDesign} · uploaded</span><button type="button" disabled={uploadingDesign} onClick={() => { setOwnDesign(""); setOwnDesignUrl(""); }} className="underline underline-offset-2 disabled:opacity-50">Remove</button></div>}
               </div>
             )}
             {!product.clientCatalogue && coverMode === "collection" && coverDesigns.length > 0 && (
@@ -1033,6 +1023,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         }}
         selection={{ paper, finish, coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
         onSelect={(next) => {
+          if (next.coverMode) { setCoverMode(next.coverMode); setShown(0); }
           if (Object.hasOwn(next, "file")) { setOwnDesign(next.file); setOwnDesignUrl(next.ownDesignUrl || ""); }
           if (next.coverId) setCoverId(next.coverId);
           // show the chosen cover in the main gallery

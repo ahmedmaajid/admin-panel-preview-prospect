@@ -6,7 +6,7 @@ import "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
 import { FULFILMENT } from "@/config/pricing";
-import { SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
+import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID, findSolidCover } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter } from "./triumph-card.js";
@@ -20,9 +20,9 @@ function designUrl(url, slug, owner) {
     const path = `/${cloud}/raw/upload/`;
     const id = decodeURIComponent(asset.pathname.slice(path.length).replace(/^v\d+\//, ""));
     if (asset.protocol !== "https:" || asset.host !== "res.cloudinary.com" || !asset.pathname.startsWith(path) ||
-      !id.startsWith(`colourpress/files/customer-designs/${slug}/${owner}/`) || !/\/[^/]+\.pdf$/i.test(id) || asset.search) throw new Error();
+      !id.startsWith(`colourpress/files/customer-designs/${slug}/${owner}/`) || !/\/[^/]+\.(pdf|png)$/i.test(id) || asset.search) throw new Error();
     return asset.toString();
-  } catch { fail("Please upload your cover PDF again in this browser before paying."); }
+  } catch { fail("Please upload your cover PDF or PNG again in this browser before ordering."); }
 }
 export async function priceCheckout(body, owner) {
   const products = await Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
@@ -36,7 +36,7 @@ export async function priceCheckout(body, owner) {
   for (const item of body.items) {
     if (!item.designFileUrl || verified.has(item.designFileUrl)) continue;
     const url = designUrl(item.designFileUrl, item.productSlug, owner);
-    if (!await customerDesignExists(url)) fail("Your cover PDF is missing or too large. Please upload it again.");
+    if (!await customerDesignExists(url)) fail("Your cover design is missing or too large. Please upload it again.");
     verified.add(url);
   }
   // Order-level extras (such as gift wrap) are catalogue add-ons, not tied to
@@ -82,7 +82,7 @@ export async function priceCheckout(body, owner) {
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
-      if (foil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)", ...SOLID_COVERS.map(({ name }) => name)].includes(foil)) fail("Choose an available lettering finish.");
+      if (foil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)", ...PRINTED_LETTERING_COLOURS.map(({ name }) => name)].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
     for (const slug of chosen) {
@@ -100,7 +100,7 @@ export async function priceCheckout(body, owner) {
       addOns.push(addCharge("Own cover design", custom.ownDesignPrice));
       cover = { name: "Customer cover design", thumbnail: "", priceAdd: 0 };
     } else if (s.cover === SOLID_COVER_ID) {
-      const solid = SOLID_COVERS.find((row) => row.name === s.colour);
+      const solid = findSolidCover(s.colour);
       if (!solid) fail("Choose an available solid cover colour.");
       cover = { name: "Solid colour", thumbnail: "", priceAdd: 0 };
     } else if (custom.coverDesigns?.length) {
