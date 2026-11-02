@@ -414,7 +414,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
 
   const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
   const choice = (on) => `inline-flex min-h-11 items-center justify-center rounded-sm px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
-  const optionBlock = (missing) => `rounded-sm bg-neutral-50 p-4 ring-inset ${showOptionErrors && missing ? "ring-1 ring-[#bd716b]" : ""}`;
+  const optionBlock = (missing) => `rounded-sm bg-neutral-50 px-3 py-4 ring-inset sm:p-4 ${showOptionErrors && missing ? "ring-1 ring-[#bd716b]" : ""}`;
   const optionCard = (on) => `flex min-h-32 flex-col items-start rounded-sm px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
   const letteringButtons = (items) => items.map((item) => (
     <button key={item.id} type="button" aria-label={`${item.name}${METALLIC_FOILS.has(item.id) ? `, adds ${rs(foilPrice)}` : ""}`} title={item.name} aria-pressed={foilId === item.id} onClick={() => { if (!foilOn && METALLIC_FOILS.has(item.id)) setFoilNotice(Date.now()); setFoilId(item.id); }} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm px-3 text-[14px] transition-colors ${foilId === item.id ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}>
@@ -490,7 +490,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           </button>
         </header>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-white px-6 py-5 lg:px-10 lg:py-7">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-white px-4 py-5 sm:px-6 lg:px-10 lg:py-7">
           <div className="hidden">
             <div className={`relative shrink-0 overflow-hidden bg-[#f3f1ec] h-[134px] w-[96px] md:h-[168px] md:w-[120px] ${spot.align} flex`}>
               {previewSrc ? (
@@ -563,11 +563,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
               {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className="grid grid-cols-2 gap-1">
                 {product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value === "white" ? "White" : "Black"}</button>)}
               </div></fieldset>}
-              {product.paperOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.paper} className={optionBlock(!optionTouched.paper)}><legend className="mb-3 text-[14px] font-medium">Paper</legend><div className="grid grid-cols-2 gap-1">
+              {product.paperOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.paper} className={optionBlock(!optionTouched.paper)}><legend className="mb-3 text-[14px] font-medium">Paper</legend><div className="flex flex-col gap-1">
                 {product.paperOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.paper && selection.paper === value} onClick={() => {
                   onSelect?.({ paper: value });
                   setOptionTouched((current) => ({ ...current, paper: true }));
-                }} className={choice(optionTouched.paper && selection.paper === value)}>{value}</button>)}
+                }} className={`${choice(optionTouched.paper && selection.paper === value)} w-full justify-start text-left`}>{value}</button>)}
               </div></fieldset>}
               {product.finishOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.finish} className={optionBlock(!optionTouched.finish)}><legend className="mb-3 text-[14px] font-medium">Cover finish</legend><div className="grid grid-cols-2 gap-1">
                 {product.finishOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.finish && selection.finish === value} onClick={() => {

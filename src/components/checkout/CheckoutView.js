@@ -561,6 +561,7 @@ function CheckoutForm({ buy, initial, router }) {
                 <Field id="phone" label="Mobile or WhatsApp" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" />
                 <Field id="email" label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" />
               </div>
+              <p className="-mt-2 text-[12px] text-[#777]">Use your country code, for example +44 7700 900123.</p>
               {form.showCompany ? (
                 <Field id="company" label="Company name" value={form.company} onChange={set("company")} error={errors.company} autoComplete="organization" />
               ) : (

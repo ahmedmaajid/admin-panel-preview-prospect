@@ -4,7 +4,7 @@ import { products } from "../data/products.js";
 export const CHECKOUT_FIELD_RULES = {
   firstName: { required: true, maxLength: 80 },
   lastName: { required: true, maxLength: 80 },
-  phone: { required: true, type: "tel", inputMode: "tel", maxLength: 32, pattern: "(?:\\+94|0094|94|0)?7[0-9]{8}", title: "Use 0771234567 or +94771234567" },
+  phone: { required: true, type: "tel", inputMode: "tel", maxLength: 32, placeholder: "+94 77 123 4567", title: "Include the country code, for example +44 7700 900123" },
   email: { required: true, type: "email", inputMode: "email", maxLength: 254, autoCapitalize: "none", spellCheck: false },
   company: { maxLength: 120 },
   address: { required: true, maxLength: 240 },
@@ -26,15 +26,17 @@ export function cleanCheckoutText(value, multiline = false) {
   return (multiline ? text.replace(/\r\n?/g, "\n") : text.replace(/\s+/g, " ")).trim();
 }
 
-export function normalizeSriLankanMobile(value) {
+export function normalizeCheckoutPhone(value) {
   const text = cleanCheckoutText(value);
   const compact = text.replace(/[\s().-]/g, "");
-  if (!/^(?:\+94|0094|94|0)?7\d{8}$/.test(compact)) return text;
-  return `+94${compact.slice(-9)}`;
+  if (/^(?:\+94|0094|94|0)?7\d{8}$/.test(compact)) return `+94${compact.slice(-9)}`;
+  const international = compact.startsWith("00") ? `+${compact.slice(2)}` : compact;
+  if (/^\+?[1-9]\d{6,14}$/.test(international)) return international.startsWith("+") ? international : `+${international}`;
+  return text;
 }
 
 export function sanitizeCheckoutField(key, value) {
-  if (key === "phone") return normalizeSriLankanMobile(value);
+  if (key === "phone") return normalizeCheckoutPhone(value);
   const text = cleanCheckoutText(value, key === "notes" || key === "giftMessage");
   if (key !== "email") return text;
   const at = text.lastIndexOf("@");
@@ -64,7 +66,7 @@ export function validateCheckoutForm(input) {
   for (const key of ["firstName", "lastName"]) {
     if (!form[key] || !/\p{L}/u.test(form[key])) errors[key] = `Add a valid ${key === "firstName" ? "first" : "last"} name`;
   }
-  if (!/^\+947\d{8}$/.test(form.phone)) errors.phone = "Use a Sri Lankan mobile number, such as 0771234567";
+  if (!/^\+[1-9]\d{6,14}$/.test(form.phone)) errors.phone = "Enter a valid phone number with its country code, such as +44 7700 900123";
   if (!validEmail(form.email)) errors.email = "Add a valid email address";
   if (form.area !== "pickup" && !DELIVERY_AREAS.some((area) => area.id === form.area)) errors.area = "Choose a delivery method";
   if (form.area !== "pickup") {

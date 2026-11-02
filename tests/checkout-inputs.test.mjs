@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCheckoutPayload, normalizeSriLankanMobile, sanitizeCheckoutForm, validateCheckoutForm } from "../src/lib/checkout-inputs.js";
+import { buildCheckoutPayload, normalizeCheckoutPhone, sanitizeCheckoutForm, validateCheckoutForm } from "../src/lib/checkout-inputs.js";
 
 const form = {
   firstName: "  Test  ", lastName: "සිල්වා", email: "  Test@EXAMPLE.COM ",
@@ -20,12 +20,19 @@ test("paper, finish and perfect binding reach the server contract without client
 
 test("Sri Lankan mobile formats normalize to the same international number", () => {
   for (const value of ["0771234567", "077 123-4567", "+94 (77) 123 4567", "94771234567", "0094771234567", "771234567"]) {
-    assert.equal(normalizeSriLankanMobile(value), "+94771234567");
+    assert.equal(normalizeCheckoutPhone(value), "+94771234567");
   }
 });
 
-test("invalid, foreign, incomplete, or alphabetic phone numbers are rejected", () => {
-  for (const phone of ["077123456", "+447712345678", "0112345678", "0771234567ext8", "abc0771234567"]) {
+test("foreign phone formats normalize to international country-code format", () => {
+  for (const [value, expected] of [["+44 7700 900123", "+447700900123"], ["00447700900123", "+447700900123"], ["1 (202) 555-0123", "+12025550123"]]) {
+    assert.equal(normalizeCheckoutPhone(value), expected);
+    assert.deepEqual(validateCheckoutForm({ ...form, phone: value }), {});
+  }
+});
+
+test("invalid, incomplete, or alphabetic phone numbers are rejected", () => {
+  for (const phone of ["077123456", "+447", "0112345678", "0771234567ext8", "abc0771234567", "+01234567890"]) {
     assert.ok(validateCheckoutForm({ ...form, phone }).phone);
   }
 });
