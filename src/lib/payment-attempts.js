@@ -1,5 +1,7 @@
 import { CheckoutError, formatAmount, minorUnits } from "./payment-core.js";
 import { paymentRevisionFilter } from "./payment-storage.js";
+import { attemptsFor } from "./payment-attempt-history.js";
+export { attemptsFor } from "./payment-attempt-history.js";
 
 export const MAX_PAYMENT_ATTEMPTS = 10;
 // Receipt of money is separate from the administrator's permission to fulfil.
@@ -14,12 +16,6 @@ export function notificationStatus(fields) {
   const token = (value) => value && value !== "null" && value !== "undefined";
   if (fields.status_code === "2" && (token(fields.authorization_token) || token(fields.customer_token) || /AUTHORI[ZS]ATION|PREAPPROVAL/i.test(fields.status_message || ""))) return "authorized";
   return ({ "2": "paid", "0": "pending", "-1": "cancelled", "-2": "failed", "-3": "chargeback" })[fields.status_code];
-}
-
-export function attemptsFor(order) {
-  if (order.paymentAttempts?.length) return order.paymentAttempts.map((attempt) => ({ ...attempt }));
-  // Old orders and outstanding callbacks keep their original gateway reference.
-  return order.paymentStartedAt ? [{ reference: order.orderId, sequence: 1, state: order.paymentStatus, amountMinor: order.totalMinor, currency: order.currency, startedAt: order.paymentStartedAt }] : [];
 }
 
 export function canPreparePayment(order) {

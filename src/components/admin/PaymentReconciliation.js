@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
-import { attemptsFor } from "@/lib/payment-attempts";
+import { attemptsFor } from "@/lib/payment-attempt-history";
 
 const field = "mt-1.5 w-full rounded-md border border-[#e5e5e7] bg-[#f5f5f7] px-3 py-2 text-[14px] font-normal outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]";
 const outcomes = { completed: "Completed — captured payment", failed: "Failed", cancelled: "Cancelled", authorized: "Authorized only — funds held", refunded: "Fully refunded", unknown: "Still under investigation" };

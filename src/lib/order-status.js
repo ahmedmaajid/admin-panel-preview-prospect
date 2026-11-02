@@ -1,3 +1,5 @@
+import { orderBalanceSettled } from "./order-financials.js";
+
 export const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 
 const transitions = {
@@ -16,6 +18,6 @@ export function canTransitionOrder(from, to) {
 export function allowedOrderStatuses(order, sandboxTesting = false) {
   return (transitions[order.status] || []).filter((status) => {
     if (status === "cancelled") return !(order.paymentStartedAt && ["pending", "paid"].includes(order.paymentStatus));
-    return order.paymentStatus === "paid" && !order.paymentReview && (order.channel === "whatsapp" || order.checkoutVersion !== 2 || order.captureVerified === true) && (order.paymentMode !== "sandbox" || sandboxTesting);
+    return orderBalanceSettled(order) && !order.paymentReview && (order.channel === "whatsapp" || order.checkoutVersion !== 2 || order.captureVerified === true) && (order.paymentMode !== "sandbox" || sandboxTesting);
   });
 }

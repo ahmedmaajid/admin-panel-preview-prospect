@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { attemptsFor } from "@/lib/payment-attempts";
+import { attemptsFor } from "@/lib/payment-attempt-history";
 
 const money = (minor) => `LKR ${(Number(minor || 0) / 100).toLocaleString("en-LK", { minimumFractionDigits: 2 })}`;
 const date = (value) => value ? new Date(value).toLocaleString("en-LK") : "—";
