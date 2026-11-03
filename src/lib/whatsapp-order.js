@@ -18,8 +18,8 @@ export function whatsappOrderHref(order, { phone, base }) {
     ].filter(Boolean).join("\n")),
     order.orderAddOns?.length ? `Order extras: ${order.orderAddOns.map(a => a.name).join(", ")}` : "",
     `Delivery fee: ${money(order.feeMinor)}\nTotal: ${money(order.totalMinor)}`,
-    order.isGift ? `Gift message: ${order.giftMessage || "Gift order"}` : "",
-    order.customer.note ? `Note: ${order.customer.note}` : "",
+    order.isGift ? `Gift message:\n${order.giftMessage || "Gift order"}` : "",
+    order.customer.note ? `Order / delivery notes:\n${order.customer.note}` : "",
     formatDeliveryWindow(order.deliveryEstimate),
     `Track: ${base.replace(/\/$/, "")}/track-order?id=${encodeURIComponent(order.trackingId)}`,
   ].filter(Boolean);

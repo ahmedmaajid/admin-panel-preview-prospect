@@ -11,6 +11,7 @@ import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter } from "./triumph-card.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
+import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -88,7 +89,7 @@ export async function priceCheckout(body, owner) {
     const foil = p.foil && p.foil !== "None" ? p.foil : "";
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
-      if (!custom.allowPersonalisation || personalText.length > (custom.maxNameLength || 20)) fail("This personalisation is not available for the product.");
+      if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
@@ -117,7 +118,7 @@ export async function priceCheckout(body, owner) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");
       monogramCover = hasCentreLetter(design);
-      if (monogramCover && p.initials && !/^[A-Za-z]$/.test(p.initials)) fail("Choose one letter for the centre of this cover.");
+      if (monogramCover && p.initials && personalisationLength(p.initials) !== 1) fail("Choose one character for the centre of this cover.");
       if (monogramCover && p.name) fail("This cover uses one centre letter instead of a name.");
       if (monogramCover && p.initials && p.placement !== "Centre") fail("The letter must be placed at the centre of this cover.");
       if (monogramCover && p.initials && !fonts.some(isSouthKoreaSerif)) fail("The centre-letter font is unavailable. Please contact us before ordering.");
@@ -139,7 +140,7 @@ export async function priceCheckout(body, owner) {
       binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre letter: ${p.initials.toUpperCase()} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

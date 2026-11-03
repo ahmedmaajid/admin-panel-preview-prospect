@@ -14,6 +14,7 @@ import CustomPreview from "@/components/product/CustomPreview";
 import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice, textPersonalisationPrice } from "@/lib/customisation-pricing";
+import { centreCharacter, limitPersonalisationText, personalisationLength, personalisationLimit } from "@/lib/personalisation-text";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (n) => `LKR ${money.format(n)}`;
@@ -131,9 +132,12 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
 
   const cover = covers.find((item) => item.id === coverId) ?? covers[0];
   const isTriumphCard = Boolean(cover?.monogram && selection.coverMode !== "solid" && selection.coverMode !== "upload" && !ownFile);
-  const centreLetter = isTriumphCard ? typedInitials.trim().slice(0, 1).toUpperCase() : "";
+  const centreLetter = isTriumphCard ? centreCharacter(typedInitials) : "";
   const personalName = isTriumphCard ? "" : name;
   const personalInitials = isTriumphCard ? centreLetter : initials;
+  const textLimit = personalisationLimit(product);
+  const nameLimit = Math.max(0, textLimit - (personalInitials.trim() ? personalisationLength(personalInitials.trim()) + 1 : 0));
+  const initialsLimit = isTriumphCard ? 1 : Math.max(0, textLimit - (personalName.trim() ? personalisationLength(personalName.trim()) + 1 : 0));
   const centreFont = fonts.find(isSouthKoreaSerif);
   const centreFontReady = Boolean(centreFont && fontReady[centreFont.id] === "ready");
   const colours = cover?.allowsColour && cover.colours?.length
@@ -319,7 +323,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       selection.paper, selection.finish,
       personalName.trim() ? `Name ${mark(personalName)}` : null,
       foilOn ? `${foil.name} foil${isTriumphCard ? ", Centre, South Korea Serif" : `, ${spot.name}, ${font.name}`}` : null,
-      personalInitials.trim() ? isTriumphCard ? `Centre letter ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}` : null,
+      personalInitials.trim() ? isTriumphCard ? `Centre character ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}` : null,
       chosenAddons.length ? chosenAddons.map((item) => item.name).join(", ") : null,
       bandSelected ? `Book band: ${bandColour}` : null,
       ribbonSelected ? `Book ribbon: ${ribbonColour}` : null,
@@ -400,7 +404,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     openBag();
   };
 
-  const personalisationText = [personalName.trim() && `Name ${mark(personalName)}`, personalInitials.trim() && (isTriumphCard ? `Centre letter ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}`), (personalName.trim() || personalInitials.trim()) && `${isTriumphCard ? "Centre, South Korea Serif" : `${spot.name}, ${font.name}`}, ${foil.name}${foilOn ? " foil" : " lettering"}`].filter(Boolean).join(", ");
+  const personalisationText = [personalName.trim() && `Name ${mark(personalName)}`, personalInitials.trim() && (isTriumphCard ? `Centre character ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}`), (personalName.trim() || personalInitials.trim()) && `${isTriumphCard ? "Centre, South Korea Serif" : `${spot.name}, ${font.name}`}, ${foil.name}${foilOn ? " foil" : " lettering"}`].filter(Boolean).join(", ");
   const addonsText = `${addons.filter((item) => picked.includes(item.id)).map((item) => item.name).join(", ") || "None"}${bandSelected ? ` · Book band: ${bandColour}` : ""}${ribbonSelected ? ` · Book ribbon: ${ribbonColour}` : ""}${cardNote ? `. Card message: ${cardNote}` : ""}`;
   const extras = personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
 
@@ -648,29 +652,27 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </div>
             {currentStep.id === "name" && <>
             <section className="bg-white">
-            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the letter you want printed at the centre of this cover. Any letter shown in the product image is just an example." : "A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering."}</p>
+            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the character you want printed at the centre of this cover. Any letter shown in the product image is just an example." : "A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering."}</p>
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               {!isTriumphCard && <input
-                aria-label="Name to personalise"
+                aria-label="Name or text to personalise"
                 value={typedName}
-                maxLength={18}
-                placeholder="Name"
-                onChange={(event) => setName(event.target.value.slice(0, 18))}
+                placeholder="Name or text, e.g. 2027"
+                onChange={(event) => setName(limitPersonalisationText(event.target.value, nameLimit))}
                 className="h-12 min-h-12 w-full min-w-0 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:flex-1"
               />}
               <input
-                aria-label={isTriumphCard ? "Centre letter for cover" : "Initials to personalise"}
+                aria-label={isTriumphCard ? "Centre character for cover" : "Initials or extra text"}
                 value={typedInitials}
-                maxLength={isTriumphCard ? 1 : 3}
-                placeholder={isTriumphCard ? "Letter" : "Initials"}
-                onChange={(event) => setInitials(isTriumphCard ? event.target.value.replace(/[^a-z]/gi, "").slice(0, 1).toUpperCase() : event.target.value.slice(0, 3))}
+                placeholder={isTriumphCard ? "Character" : "Extra text"}
+                onChange={(event) => setInitials(isTriumphCard ? centreCharacter(event.target.value) : limitPersonalisationText(event.target.value, initialsLimit))}
                 className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
               {personalisationPrice > 0 && <span className="shrink-0 text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One letter only. It appears in the centre in South Korea Serif. Leave it blank for a cover without a letter." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One character only: a letter, number or symbol, centred in South Korea Serif. Leave blank for no lettering." : `Use either field or both for names, numbers or symbols, such as “Maya 2027” or “!#”. Up to ${textLimit} characters in total, including spaces.`}</p>
             {textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">Printed lettering is included. Metallic foil adds {rs(foilPrice)}.</p>}
-            {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this letter.</p>}
+            {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this character.</p>}
             </section>
             </>}
             {/* Metallic lettering is charged when its finish is selected. */}
@@ -715,7 +717,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 <p className="mt-5 text-[13px] font-medium">Metallic foil <span className="font-normal text-mid">· adds {rs(foilPrice)}</span></p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{letteringButtons(FOILS.filter((item) => METALLIC_FOILS.has(item.id)))}</div>
                 {foilNotice > 0 && foilOn && <p key={foilNotice} aria-live="polite" className="mt-2 font-montreal text-[13px] font-medium text-[#0e7f77]" style={{ animation: "coin-up 1.15s ease-out forwards" }}>+ {rs(foilPrice)} added</p>}
-                {foilOn && !(personalName.trim() || personalInitials.trim()) && <p className="mt-2 text-[13px] text-[#77614f]">{isTriumphCard ? "Add a centre letter to use metallic foil." : "Add your name or initials to use metallic foil."}</p>}
+                {foilOn && !(personalName.trim() || personalInitials.trim()) && <p className="mt-2 text-[13px] text-[#77614f]">{isTriumphCard ? "Add a centre character to use metallic foil." : "Add your name or initials to use metallic foil."}</p>}
                 </section>
                 </>}
               </div>
@@ -759,6 +761,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 {picked.includes("card") && (
                   <input
                     value={cardNote}
+                    maxLength={500}
                     placeholder="Card message"
                     onChange={(event) => setCardNote(event.target.value)}
                     className="mt-2 h-10 w-full rounded-none border border-[#e7e4de] bg-white px-2 text-[13px] font-normal text-[#111] outline-none"

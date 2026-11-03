@@ -7,8 +7,9 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { ADD_BAG_EVENT, BAG_COUNT_EVENT, BUY_NOW_EVENT, OPEN_BAG_EVENT } from "./bag";
 
 import { calcLineTotal, DELIVERY_AREAS } from "@/config/pricing";
-import { site } from "@/lib/site";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
+import { readJson, CHECKOUT_FORM_KEY } from "@/lib/checkout";
+import { BAG_NOTE_KEY, NOTE_LIMIT, checkoutFormWithBagNote } from "@/lib/order-notes";
 
 const money = new Intl.NumberFormat("en-LK", {
   style: "currency",
@@ -63,7 +64,10 @@ export default function CartDrawer() {
   });
   const [buyNow, setBuyNow] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try { return localStorage.getItem(BAG_NOTE_KEY) || ""; } catch { return ""; }
+  });
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const savedItems = hydrated ? items : [];
 
@@ -91,12 +95,14 @@ export default function CartDrawer() {
   useEffect(() => {
     const onOpen = () => {
       setBuyNow(null);
+      try { setNotes(localStorage.getItem(BAG_NOTE_KEY) || ""); } catch { /* Keep the current draft. */ }
       setOpen(true);
     };
     const onAdd = (event) => {
       const item = event.detail;
       if (!item?.key) return;
       setBuyNow(null);
+      try { setNotes(localStorage.getItem(BAG_NOTE_KEY) || ""); } catch { /* Keep the current draft. */ }
       setItems((current) => {
         const add = item.qty > 0 ? item.qty : 1;
         const existing = current.find((row) => row.key === item.key);
@@ -108,10 +114,14 @@ export default function CartDrawer() {
       const item = event.detail;
       if (!item?.key) return;
       setBuyNow([{ ...item, qty: item.qty > 0 ? item.qty : 1 }]);
+      setNotes("");
       setOpen(true);
     };
     const onSync = (event) => {
-      if (Array.isArray(event.detail)) setItems(event.detail);
+      if (Array.isArray(event.detail)) {
+        setItems(event.detail);
+        try { setNotes(localStorage.getItem(BAG_NOTE_KEY) || ""); } catch { /* Keep the current draft. */ }
+      }
     };
     window.addEventListener("bag:sync", onSync);
     window.addEventListener(OPEN_BAG_EVENT, onOpen);
@@ -190,15 +200,12 @@ export default function CartDrawer() {
     setItems(update);
   };
 
-  const message = [
-    needsPriceConfirmation ? "Hi Colour Press, could you confirm my order and the final price for:" : "Hi Colour Press, I'd like to order:",
-    ...lines.map((item) => `\u2022 ${item.qty} \u00d7 ${item.title} (${item.opts}) ${rs(calcLineTotal(item))}`),
-    `${needsPriceConfirmation ? "Provisional subtotal" : "Subtotal"}: ${rs(total)}`,
-    "Delivery: fee to be confirmed for my address",
-    notes.trim() ? `Notes: ${notes.trim()}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const prepareCheckout = () => {
+    const form = checkoutFormWithBagNote(readJson(sessionStorage, CHECKOUT_FORM_KEY, {}), notes);
+    sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify(form));
+    if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines));
+    setOpen(false);
+  };
 
   return (
     <div
@@ -365,8 +372,13 @@ export default function CartDrawer() {
                       ref={notesRef}
                       id="orderNotes"
                       rows={3}
+                      maxLength={NOTE_LIMIT}
                       value={notes}
-                      onChange={(event) => setNotes(event.target.value)}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setNotes(value);
+                        if (!buyNow) { try { localStorage.setItem(BAG_NOTE_KEY, value); } catch { /* The draft is still passed on when continuing. */ } }
+                      }}
                       placeholder="Gift message, delivery details or anything we should know"
                       className="mt-1.5 block min-h-[84px] w-full resize-y rounded bg-tint px-3.5 py-3 text-[14px] text-ink outline-none placeholder:text-subtle"
                     />
@@ -395,8 +407,7 @@ export default function CartDrawer() {
             {<button
               type="button"
               onClick={() => {
-                if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines));
-                setOpen(false);
+                prepareCheckout();
                 router.push(buyNow ? "/checkout?buy=1" : "/checkout");
               }}
               className="mt-4 flex w-full items-center justify-center rounded-full bg-[#e71880] px-[26px] py-[6px] text-[14px] font-medium text-[#fffdf9] transition-[background-color,scale] duration-[400ms] hover:bg-[#e71890] active:scale-[0.98]"
@@ -407,7 +418,7 @@ export default function CartDrawer() {
             <a
               className="mt-2.5 flex w-full items-center justify-center rounded-full px-[26px] py-[6px] text-[14px] font-medium text-ink shadow-[inset_0_0_0_1px_#cfc3b6] transition-[background-color,scale] duration-[400ms] hover:bg-tint active:scale-[0.98]"
               href={buyNow ? "/checkout?buy=1" : "/checkout"}
-              onClick={() => { if (buyNow) sessionStorage.setItem("cp-buy-now", JSON.stringify(lines)); setOpen(false); }}
+              onClick={prepareCheckout}
             >
               <svg viewBox="0 0 24 24" className={`mr-2 size-[18px] ${icon}`} aria-hidden="true">
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />

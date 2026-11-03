@@ -1,5 +1,6 @@
 import { CheckoutError } from "./payment-core.js";
 import { validateCheckoutForm } from "./checkout-inputs.js";
+import { COMBINED_NOTE_LIMIT } from "./order-notes.js";
 
 function object(value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key) => !keys.includes(key))) throw new CheckoutError("Unexpected checkout fields.");
@@ -31,7 +32,7 @@ export function validateOrderInput(body) {
   if (body.billingAddress !== null) address(body.billingAddress);
   object(body.gift, ["isGift", "message"]);
   if (typeof body.gift.isGift !== "boolean") throw new CheckoutError("Invalid gift option.");
-  text(body.gift.message, 180, false, true); text(body.note, 500, false, true);
+  text(body.gift.message, 180, false, true); text(body.note, COMBINED_NOTE_LIMIT, false, true);
   list(body.orderAddOnSlugs);
   const errors = validateCheckoutForm({
     ...body.customer, showCompany: true, area: body.fulfilment.method,
@@ -52,7 +53,7 @@ export function validateOrderInput(body) {
     for (const key of ["name", "initials", "font", "placement", "foil"]) text(item.personalisation[key]);
     if (item.personalisation.fontId !== undefined) text(item.personalisation.fontId, 100);
     list(item.addOnSlugs);
-    text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500);
+    text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500, false, true);
   }
   return body;
 }

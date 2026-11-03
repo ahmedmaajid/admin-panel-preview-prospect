@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { COMBINED_NOTE_LIMIT } from "../src/lib/order-notes.js";
 import { formatAmount, minorUnits, notificationHash, paymentHash, verifyNotification } from "../src/lib/payment-core.js";
 import { validateOrderInput } from "../src/lib/checkout-validation.js";
 
@@ -42,7 +43,7 @@ test("reject client prices, operator injection, prototype keys, malformed shapes
     (b) => { b.customer = []; }, (b) => { b.fulfilment.method = "free"; },
     (b) => { b.items[0].selection.cover = { $gt: "" }; },
     (b) => { b.items[0].addOnSlugs = ["gift-wrap", "gift-wrap"]; },
-    (b) => { b.customer.email = "not-email"; }, (b) => { b.note = "x".repeat(501); },
+    (b) => { b.customer.email = "not-email"; }, (b) => { b.note = "x".repeat(COMBINED_NOTE_LIMIT + 1); },
     (b) => { Object.defineProperty(b, "__proto__", { value: {}, enumerable: true }); },
   ];
   for (const mutate of mutations) { const body = input(); mutate(body); assert.throws(() => validateOrderInput(body)); }

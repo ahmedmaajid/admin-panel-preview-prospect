@@ -27,6 +27,7 @@ import CheckoutCustomisation from "./CheckoutCustomisation";
 import { openPayHere } from "@/lib/payhere-browser";
 import { formatDeliveryWindow } from "@/lib/delivery-dates";
 import { WHATSAPP_ONLY_CHECKOUT } from "@/config/ordering";
+import { BAG_NOTE_KEY } from "@/lib/order-notes";
 
 const fieldClass =
   "w-full rounded-[8px] border border-[#E5E5E5] bg-white px-3 pt-2 pb-2 text-[15px] font-normal text-[#111] outline-none focus:border-[#CFCFCF]";
@@ -281,7 +282,8 @@ function CheckoutForm({ buy, initial, router }) {
   useEffect(() => {
     sessionStorage.setItem(CHECKOUT_FORM_KEY, JSON.stringify(form));
     sessionStorage.setItem("cp-checkout-addons", JSON.stringify(orderAddons));
-  }, [form, orderAddons]);
+    if (!buy) localStorage.setItem(BAG_NOTE_KEY, form.bagNotes);
+  }, [form, orderAddons, buy]);
 
   useEffect(() => {
     let active = true;
@@ -402,7 +404,7 @@ function CheckoutForm({ buy, initial, router }) {
       }
       orderIdForRecovery = data.orderId;
       if (data.channel === "whatsapp") {
-        sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
+        sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, notesForm: { bagNotes: form.bagNotes, notes: form.notes, gift: form.gift, giftMessage: form.giftMessage }, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
         router.replace(`/checkout/confirmed?order=${encodeURIComponent(data.orderId)}&send=whatsapp`);
         return;
       }
@@ -411,7 +413,7 @@ function CheckoutForm({ buy, initial, router }) {
         return;
       }
       setPreviousOrder(null);
-      if (data.paymentStatus !== "paid") sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
+      if (data.paymentStatus !== "paid") sessionStorage.setItem(`cp-checkout-bag:${data.orderId}`, JSON.stringify({ buyNow: buy, notesForm: { bagNotes: form.bagNotes, notes: form.notes, gift: form.gift, giftMessage: form.giftMessage }, lines: items.map(({ key, qty, config }) => ({ key, qty, config })) }));
       setCreatedOrderId(data.orderId);
       const statusUrl = `/checkout/confirmed?order=${encodeURIComponent(data.orderId)}`;
       if (data.paymentStartedAt || data.paymentStatus !== "unpaid") {
@@ -631,6 +633,11 @@ function CheckoutForm({ buy, initial, router }) {
                   {errors.giftMessage && <span id="giftMessage-error" className="block text-[12px]">{errors.giftMessage}</span>}
                 </label>
               )}
+              {form.bagNotes && <label className={`${fieldClass} block`}>
+                <span className="block text-[13px]">Order notes from your bag</span>
+                <textarea id="bagNotes" value={form.bagNotes} maxLength={CHECKOUT_FIELD_RULES.bagNotes.maxLength} aria-invalid={errors.bagNotes ? true : undefined} aria-describedby={errors.bagNotes ? "bagNotes-error" : undefined} onChange={event => set("bagNotes")(event.target.value)} className="mt-1 min-h-20 w-full resize-y bg-transparent outline-none" />
+                {errors.bagNotes && <span id="bagNotes-error" className="block text-[12px]">{errors.bagNotes}</span>}
+              </label>}
               {form.showNotes ? (
                 <label className={`${fieldClass} block`}>
                   <span className="block text-[13px]">Delivery note</span>

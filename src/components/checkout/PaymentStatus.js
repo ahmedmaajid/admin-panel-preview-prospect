@@ -8,6 +8,7 @@ import { receiptMoney } from "@/lib/order-receipt";
 import { openPayHere } from "@/lib/payhere-browser";
 import { paymentRecovery } from "@/lib/payment-recovery";
 import { site } from "@/lib/site";
+import { BAG_NOTE_KEY, clearSubmittedNotes } from "@/lib/order-notes";
 
 async function clearPurchasedBag(orderId) {
   const clear = () => {
@@ -28,9 +29,14 @@ async function clearPurchasedBag(orderId) {
           return qty > 0 ? [{ ...item, qty }] : [];
         });
         localStorage.setItem("cp-bag", JSON.stringify(bag));
+        if (!bag.length && localStorage.getItem(BAG_NOTE_KEY) === context.notesForm?.bagNotes) localStorage.removeItem(BAG_NOTE_KEY);
         window.dispatchEvent(new CustomEvent("bag:sync", { detail: bag }));
       }
       sessionStorage.removeItem(`cp-checkout-bag:${orderId}`);
+      if (context.notesForm) {
+        const form = JSON.parse(sessionStorage.getItem("cp-checkout-form") || "{}");
+        sessionStorage.setItem("cp-checkout-form", JSON.stringify(clearSubmittedNotes(form, context.notesForm)));
+      }
       sessionStorage.removeItem("cp-checkout-request");
     } catch { /* Browser storage never determines payment truth. */ }
   };

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { checkoutFormWithBagNote } from "@/lib/order-notes";
 
 // Any button can open the bag drawer. The drawer broadcasts the item count
 // so the navbar badge and the hero "Bag (n)" label stay in step.
@@ -21,6 +22,11 @@ export function addToBag(item) {
 export function prepareBuyNow(item) {
   const line = { ...item, qty: item.qty > 0 ? item.qty : 1 };
   sessionStorage.setItem("cp-buy-now", JSON.stringify([line]));
+  // A standalone purchase must not inherit notes from a different bag checkout.
+  try {
+    const form = JSON.parse(sessionStorage.getItem("cp-checkout-form") || "{}");
+    sessionStorage.setItem("cp-checkout-form", JSON.stringify(checkoutFormWithBagNote(form, "")));
+  } catch { /* Checkout still validates its current form. */ }
 }
 
 function readSavedCount() {

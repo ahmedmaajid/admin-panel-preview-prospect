@@ -323,6 +323,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       allowOwnDesign: product.allowOwnDesign !== false,
       ownDesignPrice: product.ownDesignPrice || 0,
       personalisationPrice: product.personalisationPrice || 0,
+      maxNameLength: product.maxNameLength || 20,
       covers: product.covers || [],
       colours: product.colours || [],
       bindings: product.bindings || [],

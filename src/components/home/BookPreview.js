@@ -178,7 +178,7 @@ export default function BookPreview({
 
   // name / monogram
   const raw = name.trim();
-  const letters = raw.replace(/[^\p{L}\p{N}]/gu, "");
+  const letters = raw;
   const mono = letters.length > 0 && letters.length <= 3;
   const style = FONT_STYLES[fontStyle] ?? FONT_STYLES.Classic;
   const text = mono ? letters : raw;

@@ -128,6 +128,7 @@ function serializeProduct(product) {
     allowOwnDesign: ["planner", "notebook"].includes(product.type) || Boolean(product.customisation?.allowOwnDesign),
     ownDesignPrice: Number(product.customisation?.ownDesignPrice) || 0,
     personalisationPrice: Number(product.customisation?.personalisationPrice) || 0,
+    maxNameLength: Number(product.customisation?.maxNameLength) || 20,
     preview: {
       coverImage: covers[0]?.image || image,
       nameArea: { x: 50, y: 78, w: 62, align: "middle" },

@@ -1,5 +1,6 @@
 import { ADD_ONS, DELIVERY_AREAS } from "../config/pricing.js";
 import { products } from "../data/products.js";
+import { combineOrderNotes, NOTE_LIMIT } from "./order-notes.js";
 
 export const CHECKOUT_FIELD_RULES = {
   firstName: { required: true, maxLength: 80 },
@@ -17,6 +18,7 @@ export const CHECKOUT_FIELD_RULES = {
   billPostal: { required: true, inputMode: "numeric", maxLength: 5, pattern: "[0-9]{5}" },
   giftMessage: { maxLength: 180 },
   notes: { maxLength: 500 },
+  bagNotes: { maxLength: NOTE_LIMIT },
 };
 
 // Plain-text cleanup, not HTML sanitisation. Render these values as text, never HTML.
@@ -37,7 +39,7 @@ export function normalizeCheckoutPhone(value) {
 
 export function sanitizeCheckoutField(key, value) {
   if (key === "phone") return normalizeCheckoutPhone(value);
-  const text = cleanCheckoutText(value, key === "notes" || key === "giftMessage");
+  const text = cleanCheckoutText(value, key === "notes" || key === "bagNotes" || key === "giftMessage");
   if (key !== "email") return text;
   const at = text.lastIndexOf("@");
   return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at + 1).toLowerCase()}`;
@@ -129,7 +131,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     lines.push({
       productSlug: product.slug, quantity: item.qty, selection, personalisation,
       addOnSlugs: [...new Set(addOns.filter(Boolean))],
-      designFileName: text(config.file), designFileUrl: text(config.ownDesignUrl), note: text(itemNote),
+      designFileName: text(config.file), designFileUrl: text(config.ownDesignUrl), note: cleanCheckoutText(itemNote, true),
     });
   }
   const orderSlugs = (Array.isArray(orderAddons) ? orderAddons : []).map(addOnSlug);
@@ -144,7 +146,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
         address: form.area === "pickup" ? null : { line1: form.address, city: form.city, district: form.district, postalCode: form.postal, country: "LK" } },
       billingAddress: form.billingDifferent ? { line1: form.billAddress, city: form.billCity, district: form.billDistrict, postalCode: form.billPostal, country: "LK" } : null,
       gift: { isGift: form.gift, message: form.gift ? form.giftMessage : "" },
-      note: form.showNotes ? form.notes : "", items: lines, orderAddOnSlugs: [...new Set(orderSlugs)],
+      note: combineOrderNotes(form.bagNotes, form.showNotes ? form.notes : ""), items: lines, orderAddOnSlugs: [...new Set(orderSlugs)],
     },
   };
 }

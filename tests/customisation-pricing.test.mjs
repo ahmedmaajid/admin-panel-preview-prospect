@@ -116,3 +116,15 @@ test("the original catalogue record is not rewritten during pricing", async () =
   assert.equal(fixture.customisation.personalisationPrice,500);
   assert.equal(fixture.addOns.find(a=>a.slug==="off-white-pages").price,500);
 });
+
+test("years and punctuation pass actual checkout pricing in either text field", async () => {
+  for (const text of ["2027", "!#", "Maya & AJ / 2027", "👩🏽‍🎨!#"]) {
+    assert.equal((await quote({name:text})).items[0].personalisation.text,text);
+    assert.equal((await quote({name:"",initials:text})).items[0].personalisation.text,text);
+  }
+});
+
+test("checkout keeps the product text limit while counting complete Unicode characters", async () => {
+  assert.equal((await quote({name:"❤️".repeat(24)})).items[0].personalisation.text,"❤️".repeat(24));
+  await assert.rejects(quote({name:"x".repeat(25)}),/personalisation is not available/);
+});
