@@ -16,6 +16,7 @@ import { DEFAULT_SOLID_COVER, SOLID_COVERS, SOLID_COVER_ID } from "@/config/soli
 import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
+import { paperUpgradePrice } from "@/lib/customisation-pricing";
 
 const isCloudinaryCover = (src) => src?.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/");
 const coverThumbnailLoader = ({ src, width, quality }) =>
@@ -252,7 +253,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const selectedPage = pages.find((p) => p.value === innerPage);
   const solid = SOLID_COVERS.find((item) => item.name === solidColour) || SOLID_COVERS[0];
   const coverChoiceLabel = coverMode === "solid" ? `${solid.name} solid cover` : coverMode === "upload" ? "Your own artwork" : chosenCover?.name;
-  const price = bindingPrice + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0);
+  const price = bindingPrice + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0) + paperUpgradePrice(paper, product.addons);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
     const delta = nextPrice - price;
@@ -752,7 +753,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
 
             <div className="space-y-6 border-t border-neutral-100 pt-6">
               <p className="font-montreal text-[14px] font-semibold text-neutral-900">Finish and binding</p>
-              {[["Paper", product.paperOptions || [], paper, setPaper], ["Cover finish", product.finishOptions || [], finish, setFinish]].filter(([, options]) => options.length).map(([label, options, value, update]) => <fieldset key={label}><legend className={choiceLabel}>{label}</legend><div className="grid grid-cols-2 gap-2">{options.map(option => <label key={option} className={optionCard(value === option)}><input className="sr-only" type="radio" name={label} value={option} checked={value === option} onChange={() => update(option)} /><span className="font-montreal text-[14px]">{option}</span></label>)}</div></fieldset>)}
+              {[["Paper", product.paperOptions || [], paper, setPaper], ["Cover finish", product.finishOptions || [], finish, setFinish]].filter(([, options]) => options.length).map(([label, options, value, update]) => <fieldset key={label}><legend className={choiceLabel}>{label}</legend><div className="grid grid-cols-2 gap-2">{options.map(option => <label key={option} className={optionCard(value === option)}><input className="sr-only" type="radio" name={label} value={option} checked={value === option} onChange={() => update(option)} /><span className="font-montreal text-[14px]">{option}{label === "Paper" && paperUpgradePrice(option, product.addons) > 0 && <span className="ml-2 text-[12px] text-mid">+ {rs(paperUpgradePrice(option, product.addons))}</span>}</span></label>)}</div></fieldset>)}
             <fieldset>
               <legend className={choiceLabel}>
                 <span>Cover: </span>

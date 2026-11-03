@@ -13,6 +13,7 @@ import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID } from "@/config/solid-covers
 import CustomPreview from "@/components/product/CustomPreview";
 import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
+import { paperUpgradePrice, textPersonalisationPrice } from "@/lib/customisation-pricing";
 
 const money = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (n) => `LKR ${money.format(n)}`;
@@ -154,7 +155,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
-  const personalisationPrice = personalName.trim() || personalInitials.trim() ? product.personalisationPrice || 0 : 0;
+  const personalisationPrice = textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" "));
+  const paperPrice = paperUpgradePrice(selection.paper, product.addons);
   const addonTotal = addons.filter((item) => picked.includes(item.id) && !(foilOn && item.slug === "custom-foiling")).reduce((sum, item) => sum + (item.price || 0), 0);
   const previewAddons = addons
     .filter((item) => picked.includes(item.id))
@@ -163,7 +165,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       if (item.slug === "book-ribbon" || item.id === "book-ribbon") return ["ribbon"];
       return [item.slug || item.id];
     });
-  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
+  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + paperPrice + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
   const bandSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-band");
   const ribbonSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-ribbon");
   useEffect(() => {
@@ -567,7 +569,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 {product.paperOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.paper && selection.paper === value} onClick={() => {
                   onSelect?.({ paper: value });
                   setOptionTouched((current) => ({ ...current, paper: true }));
-                }} className={`${choice(optionTouched.paper && selection.paper === value)} w-full justify-start text-left`}>{value}</button>)}
+                }} className={`${choice(optionTouched.paper && selection.paper === value)} w-full justify-start text-left`}>{value}{paperUpgradePrice(value, product.addons) > 0 && <span className="ml-2 text-[12px] text-mid">+ {rs(paperUpgradePrice(value, product.addons))}</span>}</button>)}
               </div></fieldset>}
               {product.finishOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.finish} className={optionBlock(!optionTouched.finish)}><legend className="mb-3 text-[14px] font-medium">Cover finish</legend><div className="grid grid-cols-2 gap-1">
                 {product.finishOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.finish && selection.finish === value} onClick={() => {
@@ -664,9 +666,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 onChange={(event) => setInitials(isTriumphCard ? event.target.value.replace(/[^a-z]/gi, "").slice(0, 1).toUpperCase() : event.target.value.slice(0, 3))}
                 className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
-              <span className="shrink-0 text-[12px] font-normal text-[#111]">+LKR 500</span>
+              {personalisationPrice > 0 && <span className="shrink-0 text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One letter only. It appears in the centre in South Korea Serif. Leave it blank for a cover without a letter." : "Initials are optional letters added after your name, for example “Maya AJ”. Use either field or both."}</p>
+            {textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">Printed lettering is included. Metallic foil adds {rs(foilPrice)}.</p>}
             {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this letter.</p>}
             </section>
             </>}

@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { paperUpgradePrice, textPersonalisationPrice } from "../src/lib/customisation-pricing.js";
+import { SOLID_COVER_ID, SOLID_COVERS } from "../src/config/solid-covers.js";
+
+// Exercise the real server pricing function with in-memory catalogue records.
+// No database, customer orders, uploads, gateway or email services are used.
+const root = process.cwd();
+const mocks = {
+  "@/models/Product": "export default { find() { return { populate() {return this}, async lean() {return globalThis.pricingProducts} } } }",
+  "@/models/AddOn": "export default { find() { return { async lean() {return []} } } }",
+  "@/models/Category": "export default {}",
+  "@/models/CoverDesign": "export default { find() { return { async lean() {return []} } } }",
+  "@/lib/font-catalogue": 'export async function getPersonalisationFonts() { return [{id:"plain",name:"Plain",fileUrl:"",isActive:true}] }',
+};
+const hooks = registerHooks({ resolve(specifier, context, next) {
+  if (mocks[specifier]) return { url: `data:text/javascript,${encodeURIComponent(mocks[specifier])}`, shortCircuit: true };
+  if (specifier.startsWith("@/")) return next(pathToFileURL(path.join(root, "src", `${specifier.slice(2)}.js`)).href, context);
+  return next(specifier, context);
+} });
+const { priceCheckout } = await import("../src/lib/checkout-pricing.js");
+hooks.deregister();
+
+function product(type = "notebook", extra = {}) {
+  return { _id: "product1", slug: "notebook", name: "Notebook", type, category: {isActive:true}, tags: ["client-2027"],
+    basePrice: 3000, layouts: [{ value: "ruled", label: "Ruled", hardcoverPrice: 3000, softcoverPrice: 2700 }],
+    coverTypes: ["hardcover", "softcover"], bindings: ["hardbound"], spiralColours: [], paperOptions: ["80 gsm Brilliant White", "Premium Off-White"], finishOptions: ["Matte"], innerPages: [],
+    customisation: {allowPersonalisation:true,personalisationPrice:500,maxNameLength:24,placements:["top-centre"]},
+    addOns: [{slug:"custom-foiling",name:"Custom foiling",price:500},{slug:"off-white-pages",name:"Premium off-white pages",price:500},{slug:"book-band",name:"Book band",price:250}], ...extra };
+}
+function body({name="Simone",foil="Teal",paper="80 gsm Brilliant White",quantity=1,addOnSlugs=[],initials=""} = {}) {
+  return {paymentMethod:"whatsapp",fulfilment:{method:"pickup"},orderAddOnSlugs:[],items:[{
+    productSlug:"notebook",quantity,selection:{optionsConfirmed:true,layout:"ruled",coverType:"hardcover",binding:"hardbound",spiralColour:"",paper,finish:"Matte",cover:SOLID_COVER_ID,colour:SOLID_COVERS[0].name,pages:""},
+    personalisation:{name,initials,foil,fontId:"plain",placement:"Top"}, addOnSlugs,designFileUrl:"",note:"",
+  }]};
+}
+async function quote(options = {}, fixture = product()) {
+  globalThis.pricingProducts = [fixture];
+  return priceCheckout(body(options), "owner");
+}
+
+test("printed names and initials are free for notebooks and planners despite old catalogue fees", async () => {
+  for (const type of ["notebook", "planner"]) {
+    for (const foil of ["Teal", "Navy", "Black", "White", "Designer’s Choice (Best Match)"]) {
+      const result = await quote({foil}, product(type));
+      assert.equal(result.items[0].unitPrice, 3000);
+      assert.equal(result.items[0].personalisation.price, 0);
+      assert.equal(result.items[0].personalisation.foil, foil);
+    }
+    assert.equal((await quote({name:"",initials:"AJ"},product(type))).totalMinor,300000);
+  }
+});
+
+test("metallic foiling costs 500 exactly once and never adds the old name fee", async () => {
+  for (const type of ["notebook", "planner"]) {
+    for (const foil of ["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"]) {
+      const result = await quote({foil,addOnSlugs:["custom-foiling"]},product(type));
+      assert.equal(result.totalMinor,350000);
+      assert.equal(result.items[0].personalisation.price,0);
+      assert.equal(result.items[0].addOns.filter(a=>a.name === "Custom foiling").length,1);
+    }
+  }
+});
+
+test("premium off-white adds 500 per notebook, even without any lettering", async () => {
+  const result = await quote({name:"",foil:"",paper:"Premium Off-White",quantity:2});
+  assert.equal(result.items[0].unitPrice,3500);
+  assert.equal(result.totalMinor,700000);
+  assert.deepEqual(result.items[0].addOns,[{name:"Premium off-white pages",price:500}]);
+});
+
+test("white paper remains included and changing back removes a stale paper add-on", async () => {
+  const result = await quote({addOnSlugs:["off-white-pages"]});
+  assert.equal(result.totalMinor,300000);
+  assert.equal(result.items[0].addOns.length,0);
+});
+
+test("paper and foil upgrades combine once each alongside other paid extras", async () => {
+  const result = await quote({foil:"Gold",paper:"Premium Off-White",addOnSlugs:["off-white-pages","custom-foiling","book-band"],quantity:2});
+  assert.equal(result.items[0].unitPrice,4250);
+  assert.equal(result.items[0].lineTotal,8500);
+  assert.deepEqual(Object.fromEntries(result.items[0].addOns.map(a=>[a.name,a.price])),{
+    "Premium off-white pages":500,"Custom foiling":500,"Book band":250,
+  });
+});
+
+test("printed lettering does not retain a stale metallic foil charge", async () => {
+  assert.equal((await quote({foil:"Teal",addOnSlugs:["custom-foiling"]})).totalMinor,300000);
+});
+
+test("unsupported paper cannot be used to bypass a premium paper charge", async () => {
+  await assert.rejects(quote({paper:"Off-white but free"}),/available paper/);
+});
+
+test("paper surcharge works if an older product omitted the separate paper add-on", async () => {
+  const fixture=product(); fixture.addOns=fixture.addOns.filter(a=>a.slug!=="off-white-pages");
+  assert.equal((await quote({paper:"Premium Off-White"},fixture)).totalMinor,350000);
+});
+
+test("client pricing uses the same paper amounts and preserves unrelated product fees", () => {
+  assert.equal(paperUpgradePrice("Premium Off-White"),500);
+  assert.equal(paperUpgradePrice("Premium off white"),500);
+  assert.equal(paperUpgradePrice("80 gsm Brilliant White"),0);
+  assert.equal(paperUpgradePrice(""),0);
+  assert.equal(textPersonalisationPrice({type:"notebook",personalisationPrice:500},"Simone"),0);
+  assert.equal(textPersonalisationPrice({type:"gift-set",personalisationPrice:250},"Simone"),250);
+  assert.equal(textPersonalisationPrice({type:"gift-set",personalisationPrice:250},""),0);
+});
+
+test("the original catalogue record is not rewritten during pricing", async () => {
+  const fixture=product();
+  await quote({},fixture);
+  assert.equal(fixture.customisation.personalisationPrice,500);
+  assert.equal(fixture.addOns.find(a=>a.slug==="off-white-pages").price,500);
+});

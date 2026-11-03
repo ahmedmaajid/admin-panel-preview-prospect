@@ -10,6 +10,7 @@ import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID, findSolidCover } from "@/con
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter } from "./triumph-card.js";
+import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -72,11 +73,20 @@ export async function priceCheckout(body, owner) {
     const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
+    // Lettering finish determines foiling; stale bag add-ons cannot charge print.
+    chosen.delete("custom-foiling");
+    // Paper is selected as a product option; do not also charge a legacy add-on.
+    if (product.paperOptions?.length) {
+      chosen.delete("off-white-pages");
+      const paperPrice = paperUpgradePrice(s.paper, product.addOns);
+      if (paperPrice) addOns.push(addCharge("Premium off-white pages", paperPrice));
+    }
     const p = item.personalisation;
     const requestedCentreLetter = custom.coverDesigns?.some(design => (design.name === s.cover || String(design._id) === s.cover) && hasCentreLetter(design)) && !item.designFileUrl && s.cover !== SOLID_COVER_ID;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
     const selectedFont = resolvePersonalisationFont(fonts, p);
     const foil = p.foil && p.foil !== "None" ? p.foil : "";
+    if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalText.length > (custom.maxNameLength || 20)) fail("This personalisation is not available for the product.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
@@ -90,7 +100,7 @@ export async function priceCheckout(body, owner) {
       if (!addon) fail(`An add-on is unavailable for ${product.name}.`);
       addOns.push(addCharge(addon.name, addon.price));
     }
-    const personalPrice = personalText ? minorUnits(custom.personalisationPrice || 0) : 0;
+    const personalPrice = minorUnits(textPersonalisationPrice(product, personalText));
     unit += personalPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
