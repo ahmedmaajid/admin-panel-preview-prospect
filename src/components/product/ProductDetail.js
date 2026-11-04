@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import BookPreview from "@/components/home/BookPreview";
 import CustomPreview from "@/components/product/CustomPreview";
+import { useCustomerDesignPreview } from "@/lib/use-customer-design-preview";
 import { orderText } from "@/lib/orderText";
 import { catalogueSlug, matchesCatalogueChoice } from "@/config/planner-layouts";
 import { addToBag, openBag, prepareBuyNow } from "@/components/cart/bag";
@@ -199,6 +200,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   }, [bindingPreview]);
   const [ownDesign, setOwnDesign] = useState("");
   const [ownDesignUrl, setOwnDesignUrl] = useState("");
+  const ownPreview = useCustomerDesignPreview(ownDesignUrl, ownDesign);
   const [uploadingDesign, setUploadingDesign] = useState(false);
   const [designUploadError, setDesignUploadError] = useState("");
   const [feesOpen, setFeesOpen] = useState(false);
@@ -409,7 +411,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const coverPhoto = coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
-    render: () => <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-neutral-100 p-8 text-center font-montreal text-mid"><span className="text-[22px]">Your cover, your way</span><span className="max-w-xs text-[14px]">{ownDesign ? `${ownDesign} is uploaded. Your artwork will be used for the printed cover.` : "Upload your print-ready PDF using the options alongside."}</span></div>,
+    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} bare />,
   } : coverMode === "solid" ? {
     key: `solid-${solid.name}-${binding}`,
     label: `${solid.name} solid cover`,

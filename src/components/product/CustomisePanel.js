@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { addToBag, openBag } from "@/components/cart/bag";
 import { ADD_ONS } from "@/config/pricing";
@@ -11,6 +11,8 @@ import { usePersonalisationFonts } from "@/lib/use-personalisation-fonts";
 import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID } from "@/config/solid-covers";
 
 import CustomPreview from "@/components/product/CustomPreview";
+import { allowsBindingAddon } from "@/lib/binding-addons";
+import { useCustomerDesignPreview } from "@/lib/use-customer-design-preview";
 import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice, textPersonalisationPrice } from "@/lib/customisation-pricing";
@@ -64,7 +66,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const covers = product.covers ?? [];
   const bindings = (product.bindings ?? []).filter((item) => item && typeof item === "object");
   const pages = product.pages ?? [];
-  const addons = (product.addons ?? []).filter((item) => item.slug !== "custom-foiling" && !(product.paperOptions?.length && item.slug === "off-white-pages"));
+  const eligibleBinding = selection.binding || bindings[0]?.binding;
+  const addons = (product.addons ?? []).filter((item) => allowsBindingAddon(item, eligibleBinding) && item.slug !== "custom-foiling" && !(product.paperOptions?.length && item.slug === "off-white-pages"));
   const base = product.prices?.softcover ?? product.prices?.hardcover ?? 0;
 
   const [open, setOpen] = useState(editing);
@@ -73,11 +76,14 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const [savedFileUrl, setSavedFileUrl] = useState(saved.ownDesignUrl || "");
   const ownFile = editing ? savedFile : selection.file || "";
   const ownFileUrl = editing ? savedFileUrl : selection.ownDesignUrl || "";
+  const ownPreview = useCustomerDesignPreview(ownFileUrl, ownFile);
   const changeDesign = (file, url) => {
     if (editing) { setSavedFile(file); setSavedFileUrl(url); }
     else onSelect?.({ file, ownDesignUrl: url });
   };
   const [uploadingFile, setUploadingFile] = useState(false);
+  const uploadInputId = useId();
+  const uploadInputRef = useRef(null);
   const [fileUploadError, setFileUploadError] = useState("");
   const coverId = selection.coverId || covers[0]?.id || "";
   const colourId = selection.colourId ?? "";
@@ -467,9 +473,10 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           <p className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 text-[11px] font-normal text-[#111]">
             {previewLarge ? "Click to shrink" : "Click to expand"}
           </p>
+          {ownFile && ownPreview.message && <p role="status" className="px-6 text-center text-[13px] text-mid">{ownPreview.message}</p>}
           <CustomPreview
             colour={selection.coverMode === "solid" ? selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
-            designImage={selection.coverMode === "solid" || ownFile ? "" : isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || ""}
+            designImage={ownFile ? ownPreview.image : selection.coverMode === "solid" ? "" : isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || ""}
             preview={{ ...product.preview, ...(selection.coverMode === "solid" || ownFile ? { coverImage: "" } : {}), insideImage: page?.image || product.preview?.insideImage || "" }}
             name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
             monogram={centreFontReady ? centreLetter : ""}
@@ -530,10 +537,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           <nav aria-label="Customisation steps" className="my-5 flex gap-1.5">{steps.map((item, index) => <button key={`${item.id}-${index}`} type="button" aria-label={`Step ${index + 1}: ${item.label}`} aria-current={index === step ? "step" : undefined} disabled={!optionsComplete && index > 0} onClick={() => { setStep(index); if (item.id === "pages") setView("inside"); }} className={`h-1.5 flex-1 transition-colors disabled:cursor-not-allowed ${index <= step ? "bg-neutral-800" : "bg-neutral-200 hover:bg-neutral-400"}`} />)}</nav>
           <div className="mb-5 flex items-baseline justify-between gap-3"><h2 className="text-[20px] font-normal text-neutral-900">{currentStep?.label}</h2><span className="text-[12px] text-neutral-500">{step + 1} / {steps.length}</span></div>
 
+          <input ref={uploadInputRef} id={uploadInputId} aria-label="Upload your cover design PDF or PNG" type="file" accept="application/pdf,image/png,.pdf,.png" disabled={uploadingFile} className="sr-only" tabIndex={-1} onChange={uploadOwnFile} />
           {currentStep?.id === "options" && (
             <div ref={optionsRef} className="flex flex-col gap-1 pb-5 font-montreal">
               <p className="mb-3 text-[14px] leading-relaxed text-mid">Choose each option before continuing. Your selections will be saved with your order.</p>
-              {!editing && product.clientCatalogue && selection.coverMode !== "collection" && product.allowOwnDesign !== false && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Your cover</legend><div className="grid grid-cols-2 gap-1"><button type="button" aria-pressed={selection.coverMode === "solid"} onClick={() => { onSelect?.({ coverMode: "solid" }); setStep(0); }} className={choice(selection.coverMode === "solid")}>Solid colour</button><button type="button" aria-pressed={selection.coverMode === "upload"} onClick={() => { onSelect?.({ coverMode: "upload" }); setStep(0); }} className={choice(selection.coverMode === "upload")}>Upload PDF or PNG</button></div></fieldset>}
+              {!editing && product.clientCatalogue && selection.coverMode !== "collection" && product.allowOwnDesign !== false && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Your cover</legend><div className="grid grid-cols-2 gap-1"><button type="button" aria-pressed={selection.coverMode === "solid"} onClick={() => { onSelect?.({ coverMode: "solid" }); setStep(0); }} className={choice(selection.coverMode === "solid")}>Solid colour</button><button type="button" disabled={uploadingFile} aria-pressed={selection.coverMode === "upload"} onClick={() => { onSelect?.({ coverMode: "upload" }); setStep(0); uploadInputRef.current?.click(); }} className={choice(selection.coverMode === "upload")}>{uploadingFile ? "Uploading your design…" : "Upload PDF or PNG"}</button></div></fieldset>}
               <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
                 <legend className="sr-only">Cover type</legend>
                 <p className="mb-3 text-[14px] font-medium">Cover type <span className="font-normal text-mid">· {optionTouched.cover ? (selection.cover === "hardcover" ? "Hardcover" : "Softcover") : "Choose one"}</span></p>
@@ -606,10 +614,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                   </button>
                 </p>
               ) : (
-                <label className={`block cursor-pointer rounded-sm border border-dashed border-[#ccc7bd] bg-[#faf9f6] p-4 ${uploadingFile ? "pointer-events-none opacity-60" : "hover:border-[#777]"}`}>
+                <label htmlFor={uploadInputId} className={`block cursor-pointer rounded-sm border border-dashed border-[#ccc7bd] bg-[#faf9f6] p-4 ${uploadingFile ? "pointer-events-none opacity-60" : "hover:border-[#777]"}`}>
                   <span className="block text-[14px] underline underline-offset-4">{uploadingFile ? "Uploading your design…" : "Upload your own PDF or PNG"}</span>
                   <span className="mt-2 block text-[12px] text-[#777]">Print-ready PDF or high-resolution PNG · up to 10 MB{product.ownDesignPrice > 0 ? ` · ${rs(product.ownDesignPrice)} per book` : ""}</span>
-                  <input type="file" accept="application/pdf,image/png,.pdf,.png" disabled={uploadingFile} className="sr-only" onChange={uploadOwnFile} />
                 </label>
               )}
               {fileUploadError && <p role="alert" className="mt-2 text-[13px] text-[#a33]">{fileUploadError}</p>}

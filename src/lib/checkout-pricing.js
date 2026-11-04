@@ -12,6 +12,7 @@ import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter } from "./triumph-card.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
+import { allowsBindingAddon } from "./binding-addons.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -74,6 +75,7 @@ export async function priceCheckout(body, owner) {
     const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
+    if ([...chosen].some((slug) => !allowsBindingAddon({ slug }, binding))) fail("Book ribbons are only available with hardbound or perfect-bound books. Please remove the ribbon or change your binding.");
     // Lettering finish determines foiling; stale bag add-ons cannot charge print.
     chosen.delete("custom-foiling");
     // Paper is selected as a product option; do not also charge a legacy add-on.

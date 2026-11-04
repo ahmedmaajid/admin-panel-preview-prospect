@@ -79,7 +79,7 @@ export default function CustomPreview({
   const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
   const letters = name.trim();
   const mono = letters.length > 0 && letters.length <= 3;
-  const has = (key) => addons.includes(key);
+  const has = (key) => addons.includes(key) && (key !== "ribbon" || !String(binding || "").toLowerCase().includes("spiral"));
   const pattern =
     pageStyle === "dotted"
       ? "dots"

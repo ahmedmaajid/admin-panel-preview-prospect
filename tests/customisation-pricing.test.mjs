@@ -42,6 +42,23 @@ async function quote(options = {}, fixture = product()) {
   return priceCheckout(body(options), "owner");
 }
 
+test("spiral ribbons are rejected at checkout, while bands work for every binding", async () => {
+  for (const binding of ["spiral", "hardbound", "perfectbound"]) {
+    const fixture = product();
+    fixture.bindings = [binding];
+    fixture.spiralColours = ["black"];
+    fixture.addOns.push({slug:"book-ribbon",name:"Book ribbon",price:200});
+    globalThis.pricingProducts = [fixture];
+    const request = body({name:"",foil:"",addOnSlugs:["book-ribbon"]});
+    request.items[0].selection.binding = binding;
+    request.items[0].selection.spiralColour = binding === "spiral" ? "black" : "";
+    if (binding === "spiral") await assert.rejects(priceCheckout(request,"owner"),/Book ribbons are only available/);
+    else assert.equal((await priceCheckout(request,"owner")).totalMinor,320000);
+    request.items[0].addOnSlugs = ["book-band"];
+    assert.equal((await priceCheckout(request,"owner")).totalMinor,325000);
+  }
+});
+
 test("printed names and initials are free for notebooks and planners despite old catalogue fees", async () => {
   for (const type of ["notebook", "planner"]) {
     for (const foil of ["Teal", "Navy", "Black", "White", "Designer’s Choice (Best Match)"]) {

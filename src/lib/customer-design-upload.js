@@ -1,4 +1,7 @@
 const MAX_DESIGN_BYTES = 10 * 1024 * 1024;
+// Only an in-memory shortcut. Originals remain the saved production files.
+const recentFiles = new Map();
+export const customerDesignFile = (url) => recentFiles.get(url);
 const designType = (file) => file.name.toLowerCase().endsWith(".pdf") && file.type === "application/pdf" ? "PDF" : file.name.toLowerCase().endsWith(".png") && file.type === "image/png" ? "PNG" : "";
 
 export async function uploadCustomerDesign(file, productSlug) {
@@ -31,5 +34,7 @@ export async function uploadCustomerDesign(file, productSlug) {
   if (!response.ok || typeof result?.secure_url !== "string" || typeof result?.public_id !== "string") {
     throw new Error("The design could not be uploaded. Please try again.");
   }
+  recentFiles.set(result.secure_url, file);
+  if (recentFiles.size > 3) recentFiles.delete(recentFiles.keys().next().value);
   return { name: file.name, url: result.secure_url, publicId: result.public_id };
 }
