@@ -20,6 +20,7 @@ export async function GET(request) {
         { label: "Total order value", value: money(financials.totalValue), detail: "All orders, including adjustments, cancelled and test orders" },
         { label: "Payment applied to orders", value: money(financials.paidValue), detail: `Overpayments excluded: ${money(financials.creditValue)}` },
         { label: "Pending payment value", value: money(financials.pendingValue), detail: "Remaining balances across all orders" },
+        { label: "Refunds recorded", value: money(financials.refundValue), detail: "Money returned separately, after correcting any reversed records" },
       ],
       orders: orders.map((order) => ({ id: order.orderId, customer: order.customer.name, item: order.items[0]?.name || "Order", status: order.status, total: `LKR ${(orderFinancials(order).totalMinor / 100).toLocaleString("en-LK")}` })),
       fulfilment: { count: processing, detail: "Orders currently in production." },

@@ -17,12 +17,12 @@ export function adjustmentAmount(value) {
 export function validateAdjustmentRequest(body) {
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       Object.keys(body).some(key => !["action", "orderId", "updatedAt", "requestId", "note", "amount", "reverses"].includes(key)) ||
-      !["charge", "discount", "reverse", "receive"].includes(body.action) ||
+      !["charge", "discount", "reverse", "receive", "refund", "reverse-refund"].includes(body.action) ||
       typeof body.orderId !== "string" || body.orderId.length > 100 || !body.orderId ||
       typeof body.updatedAt !== "string" || Number.isNaN(Date.parse(body.updatedAt)) ||
       typeof body.requestId !== "string" || !/^[a-zA-Z0-9-]{16,80}$/.test(body.requestId) ||
       typeof body.note !== "string" || !body.note.trim() || body.note.length > 500) fail("Add a description and reload the order before saving.");
-  if (body.action === "reverse") {
+  if (["reverse", "reverse-refund"].includes(body.action)) {
     if (typeof body.reverses !== "string" || !body.reverses || body.amount !== undefined) fail("Choose the adjustment to reverse.");
   } else {
     if (body.reverses !== undefined) fail("Invalid adjustment request.");
@@ -31,15 +31,35 @@ export function validateAdjustmentRequest(body) {
 }
 
 export function adjustmentUpdate(order, body, admin, at = new Date()) {
-  const reason = financialEditReason(order);
+  const reason = financialEditReason(order, { allowCancelled: ["refund", "reverse-refund"].includes(body.action) });
   if (reason) fail(reason, 409);
   const financials = orderFinancials(order);
   const audit = { key: body.requestId, admin: String(admin._id), adminName: admin.displayName || admin.username || String(admin._id), at, note: body.note.trim() };
+  if (["refund", "reverse-refund"].includes(body.action)) {
+    const refunds = order.manualRefundEvents || [];
+    let amountMinor;
+    let valueReductionMinor;
+    if (body.action === "refund") {
+      amountMinor = adjustmentAmount(body.amount);
+      if (amountMinor > financials.receivedMinor) fail("The refund cannot exceed the net payment still held for this order. Reload and check the amount actually received.", 409);
+      // Settle existing overpayment first, then reduce only the remaining order value.
+      valueReductionMinor = Math.max(0, amountMinor - financials.creditMinor);
+      if (refunds.filter(entry => entry.kind === "refund").length >= 100) fail("This order has reached its refund record limit.", 409);
+    } else {
+      const original = refunds.find(entry => entry.key === body.reverses && entry.kind === "refund");
+      if (!original || refunds.some(entry => entry.reverses === body.reverses)) fail("This refund record is missing or already reversed.", 409);
+      amountMinor = -original.amountMinor;
+      valueReductionMinor = -(original.valueReductionMinor || 0);
+      if (financials.totalMinor - valueReductionMinor > MAX_MINOR) fail("Reversing this refund would exceed the order value limit. Review later extra charges first.", 409);
+    }
+    return { $push: { manualRefundEvents: { ...audit, kind: body.action === "refund" ? "refund" : "reverse", amountMinor, valueReductionMinor,
+      ...(body.action === "reverse-refund" ? { reverses: body.reverses } : {}) } }, $inc: { paymentRevision: 1 } };
+  }
   if (body.action === "receive") {
     if (!order.orderAdjustments?.length) fail("Use the original payment confirmation for an order without adjustments.", 409);
     const amountMinor = adjustmentAmount(body.amount);
     if (financials.dueMinor <= 0 || amountMinor !== financials.dueMinor) fail("The balance changed. Reload and confirm only the remaining balance actually received.", 409);
-    const receivedMinor = (order.channel === "whatsapp" ? financials.receivedMinor : (order.adminReceivedMinor || 0)) + amountMinor;
+    const receivedMinor = (order.channel === "whatsapp" ? financials.grossReceivedMinor : (order.adminReceivedMinor || 0)) + amountMinor;
     return { $set: { adminReceivedMinor: receivedMinor, ...(order.channel === "whatsapp" ? { paymentStatus: "paid", paidAt: order.paidAt || at } : {}) },
       $push: { manualPaymentEvents: { ...audit, from: order.paymentStatus, to: "paid", amountMinor } }, $inc: { paymentRevision: 1 } };
   }
@@ -62,10 +82,13 @@ export async function saveOrderAdjustment(Model, body, admin) {
   validateAdjustmentRequest(body);
   const current = await Model.findOne({ orderId: body.orderId }).lean();
   if (!current) fail("Order not found.", 404);
-  const prior = [...(current.orderAdjustments || []), ...(current.manualPaymentEvents || [])].find(entry => entry.key === body.requestId);
+  const priorRefund = (current.manualRefundEvents || []).find(entry => entry.key === body.requestId);
+  const prior = priorRefund || [...(current.orderAdjustments || []), ...(current.manualPaymentEvents || [])].find(entry => entry.key === body.requestId);
   if (prior) {
     const matches = prior.admin === String(admin._id) && prior.note === body.note.trim() &&
-      (body.action === "receive" ? prior.amountMinor === adjustmentAmount(body.amount) && !prior.kind :
+      (priorRefund ? (body.action === "refund" && prior.kind === "refund" && prior.amountMinor === adjustmentAmount(body.amount) || body.action === "reverse-refund" && prior.kind === "reverse" && prior.reverses === body.reverses) :
+        body.action === "receive" ? prior.amountMinor === adjustmentAmount(body.amount) && !prior.kind :
+        ["refund", "reverse-refund"].includes(body.action) ? false :
         prior.kind === body.action && (body.action === "reverse" ? prior.reverses === body.reverses : prior.deltaMinor === adjustmentAmount(body.amount) * (body.action === "discount" ? -1 : 1)));
     if (!matches) fail("This save reference was already used. Reload the order.", 409);
     return current;
@@ -76,7 +99,7 @@ export async function saveOrderAdjustment(Model, body, admin) {
     status: current.status, paymentStatus: current.paymentStatus,
     paymentReview: current.paymentReview === undefined ? { $exists: false } : current.paymentReview,
     ...(current.channel !== "whatsapp" ? { captureVerified: true } : {}),
-    "orderAdjustments.key": { $ne: body.requestId }, "manualPaymentEvents.key": { $ne: body.requestId } }, update, { returnDocument: "after", runValidators: true }).lean();
+    "orderAdjustments.key": { $ne: body.requestId }, "manualPaymentEvents.key": { $ne: body.requestId }, "manualRefundEvents.key": { $ne: body.requestId } }, update, { returnDocument: "after", runValidators: true }).lean();
   if (!order) fail("The order changed. Reload it before saving again.", 409);
   return order;
 }

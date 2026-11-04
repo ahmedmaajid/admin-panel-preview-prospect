@@ -78,6 +78,7 @@ const OrderSchema = new Schema(
     manualPaymentEvents: [{ key: String, from: String, to: String, admin: String, adminName: String, at: Date, note: String, amountMinor: Number }],
     // WhatsApp: total verified offline receipts; PayHere: additional offline receipts only.
     adminReceivedMinor: { type: Number, min: 0 },
+    manualRefundEvents: [{ key: String, kind: { type: String, enum: ["refund", "reverse"] }, amountMinor: Number, valueReductionMinor: Number, reverses: String, note: String, admin: String, adminName: String, at: Date }],
     orderAdjustments: [{ key: String, kind: { type: String, enum: ["charge", "discount", "reverse"] }, deltaMinor: Number, note: String, admin: String, adminName: String, at: Date, reverses: String }],
     paymentReviewReasons: [String],
     paymentAttempts: [{ reference: String, sequence: Number, state: String, amountMinor: Number, currency: String, startedAt: Date, quoteSnapshot: Schema.Types.Mixed }],

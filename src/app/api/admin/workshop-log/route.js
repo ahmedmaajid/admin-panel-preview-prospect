@@ -21,7 +21,7 @@ export async function GET(request) {
     }
     const filter = Object.keys(range).length ? { createdAt: range } : {};
     const [online, offline] = await Promise.all([
-      Order.find(filter).select("orderId orderReference channel createdAt customer items status paymentStatus paymentMode paymentReview fulfilment total totalMinor orderAdjustments adminReceivedMinor orderAddOns isGift giftMessage").sort({ createdAt: -1 }).limit(10001).lean(),
+      Order.find(filter).select("orderId orderReference channel createdAt customer items status paymentStatus paymentMode paymentReview fulfilment total totalMinor orderAdjustments adminReceivedMinor manualRefundEvents orderAddOns isGift giftMessage").sort({ createdAt: -1 }).limit(10001).lean(),
       WorkshopOrder.find(filter).sort({ createdAt: -1 }).limit(10001).lean(),
     ]);
     if (online.length > 10000 || offline.length > 10000) return json({ message: "Choose a narrower date range to export up to 10,000 orders at a time." }, 413);

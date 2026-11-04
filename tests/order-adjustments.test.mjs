@@ -8,7 +8,7 @@ import { workshopRows, workshopCsv } from "../src/lib/workshop-log.js";
 
 const admin = { _id: "admin1", displayName: "Shop Admin" };
 const stamp = "2026-11-02T10:00:00.000Z";
-const fixture = extra => ({ _id: "one", orderId: "CPTEST", updatedAt: stamp, paymentRevision: 0, channel: "whatsapp", status: "confirmed", paymentStatus: "unpaid", total: 3000, totalMinor: 300000, currency: "LKR", paymentMode: "live", orderAdjustments: [], manualPaymentEvents: [], items: [{ name: "Notebook", quantity: 1, lineTotal: 3000 }], ...extra });
+const fixture = extra => ({ _id: "one", orderId: "CPTEST", updatedAt: stamp, paymentRevision: 0, channel: "whatsapp", status: "confirmed", paymentStatus: "unpaid", total: 3000, totalMinor: 300000, currency: "LKR", paymentMode: "live", orderAdjustments: [], manualPaymentEvents: [], manualRefundEvents: [], items: [{ name: "Notebook", quantity: 1, lineTotal: 3000 }], ...extra });
 const request = (extra = {}) => ({ action: "charge", orderId: "CPTEST", updatedAt: stamp, requestId: "adjustment-00000001", note: "Art paper inserts", amount: "700", ...extra });
 function repository(initial, beforeWrite) {
   let saved = structuredClone(initial);
@@ -22,9 +22,9 @@ function repository(initial, beforeWrite) {
           (typeof filter.paymentReview === "object" ? saved.paymentReview !== undefined : filter.paymentReview !== saved.paymentReview) ||
           (filter.captureVerified === true && saved.captureVerified !== true)) return null;
       if (!revisionMatches || new Date(filter.updatedAt).getTime() !== new Date(saved.updatedAt).getTime() ||
-          saved.orderAdjustments.some(entry => entry.key === filter["orderAdjustments.key"].$ne) || saved.manualPaymentEvents.some(entry => entry.key === filter["manualPaymentEvents.key"].$ne)) return null;
+          saved.orderAdjustments.some(entry => entry.key === filter["orderAdjustments.key"].$ne) || saved.manualPaymentEvents.some(entry => entry.key === filter["manualPaymentEvents.key"].$ne) || (saved.manualRefundEvents || []).some(entry => entry.key === filter["manualRefundEvents.key"].$ne)) return null;
       Object.assign(saved, structuredClone(update.$set || {}));
-      for (const [key, entry] of Object.entries(update.$push || {})) saved[key].push(structuredClone(entry));
+      for (const [key, entry] of Object.entries(update.$push || {})) (saved[key] ||= []).push(structuredClone(entry));
       saved.paymentRevision = (saved.paymentRevision || 0) + (update.$inc?.paymentRevision || 0);
       saved.updatedAt = new Date(new Date(saved.updatedAt).getTime() + 1).toISOString();
       return structuredClone(saved);
@@ -36,7 +36,7 @@ test("extra charges and discounts preserve checkout, items and payment status", 
   const original = fixture(); const model = repository(original);
   let order = await saveOrderAdjustment(model, request(), admin);
   order = await saveOrderAdjustment(model, request({ action: "discount", amount: "200", updatedAt: order.updatedAt, requestId: "adjustment-00000002", note: "Agreed bulk discount" }), admin);
-  assert.deepEqual(orderFinancials(order), { originalMinor: 300000, adjustmentMinor: 50000, totalMinor: 350000, receivedMinor: 0, dueMinor: 350000, creditMinor: 0 });
+  assert.deepEqual(orderFinancials(order), { originalMinor: 300000, adjustmentMinor: 50000, priceAdjustmentMinor: 50000, refundReductionMinor: 0, totalMinor: 350000, grossReceivedMinor: 0, refundedMinor: 0, receivedMinor: 0, dueMinor: 350000, creditMinor: 0 });
   assert.equal(order.totalMinor, original.totalMinor); assert.equal(order.total, original.total);
   assert.deepEqual(order.items, original.items); assert.equal(order.paymentStatus, "unpaid");
   assert.equal(order.orderAdjustments[0].adminName, "Shop Admin");
@@ -73,6 +73,136 @@ test("discount after payment shows an overpayment without fabricating a refund",
   assert.equal(orderFinancials(order).creditMinor, 50000);
   assert.equal(orderFinancials(order).receivedMinor, 300000);
   assert.equal(order.paymentStatus, "paid"); assert.equal(order.manualPaymentEvents.length, 0);
+});
+
+test("a ribbon refund clears credit without reducing sales twice or touching receipts", async () => {
+  const original = fixture({paymentStatus:"paid",emailEvents:[{key:"original-email"}]});
+  const model = repository(original);
+  let order = await saveOrderAdjustment(model,request({action:"discount",amount:"200",note:"Ribbon unavailable"}),admin);
+  order = await saveOrderAdjustment(model,request({action:"refund",amount:"200",note:"Bank transfer refund ABC",updatedAt:order.updatedAt,requestId:"refund-000000001"}),admin);
+  const totals = orderFinancials(order);
+  assert.equal(totals.totalMinor,280000);
+  assert.equal(totals.grossReceivedMinor,300000);
+  assert.equal(totals.refundedMinor,20000);
+  assert.equal(totals.receivedMinor,280000);
+  assert.equal(totals.creditMinor,0);
+  assert.equal(totals.dueMinor,0);
+  assert.equal(order.totalMinor,300000);
+  assert.deepEqual(order.items,original.items);
+  assert.deepEqual(order.emailEvents,original.emailEvents);
+  assert.equal(order.paymentStatus,"paid");
+  assert.equal(order.manualPaymentEvents.length,0);
+  assert.equal(order.manualRefundEvents[0].adminName,"Shop Admin");
+});
+
+test("partial refunds, retries and record corrections preserve an audit trail", async () => {
+  const model = repository(fixture({paymentStatus:"paid"}));
+  let order = await saveOrderAdjustment(model,request({action:"discount",amount:"200"}),admin);
+  const refund = request({action:"refund",amount:"75",updatedAt:order.updatedAt,requestId:"refund-000000001"});
+  order = await saveOrderAdjustment(model,refund,admin);
+  await saveOrderAdjustment(model,refund,admin);
+  assert.equal(orderFinancials(order).creditMinor,12500);
+  assert.equal(model.value().manualRefundEvents.length,1);
+  await assert.rejects(saveOrderAdjustment(model,{...refund,amount:"76"},admin),/already used/);
+  await assert.rejects(saveOrderAdjustment(model,{...refund,action:"charge"},admin),/already used/);
+  const reversal=request({action:"reverse-refund",amount:undefined,reverses:refund.requestId,updatedAt:order.updatedAt,requestId:"refund-reverse-001",note:"Wrong refund reference; record correction"});
+  order=await saveOrderAdjustment(model,reversal,admin);
+  await saveOrderAdjustment(model,reversal,admin);
+  assert.equal(order.manualRefundEvents.length,2);
+  assert.equal(orderFinancials(order).refundedMinor,0);
+  assert.equal(orderFinancials(order).creditMinor,20000);
+  assert.equal(orderFinancials(order).totalMinor,280000);
+  await assert.rejects(saveOrderAdjustment(model,{...reversal,updatedAt:order.updatedAt,requestId:"refund-reverse-002"},admin),/already reversed/);
+});
+
+test("refund limits, unpaid orders and concurrent saves cannot invent or duplicate money", async () => {
+  await assert.rejects(saveOrderAdjustment(repository(fixture()),request({action:"refund",amount:"1"}),admin),/net payment/);
+  const model=repository(fixture({paymentStatus:"paid"}));
+  let order=await saveOrderAdjustment(model,request({action:"discount",amount:"200"}),admin);
+  await assert.rejects(saveOrderAdjustment(model,request({action:"refund",amount:"3000.01",updatedAt:order.updatedAt}),admin),/already used/);
+  await assert.rejects(saveOrderAdjustment(model,request({action:"refund",amount:"3000.01",updatedAt:order.updatedAt,requestId:"refund-too-large1"}),admin),/net payment/);
+  const refund=request({action:"refund",amount:"200",updatedAt:order.updatedAt,requestId:"refund-000000001"});
+  const results=await Promise.allSettled([saveOrderAdjustment(model,refund,admin),saveOrderAdjustment(model,{...refund,requestId:"refund-000000002"},admin)]);
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal(orderFinancials(model.value()).refundedMinor,20000);
+  await assert.rejects(saveOrderAdjustment(model,{...refund,amount:"2800.01",updatedAt:model.value().updatedAt,requestId:"refund-000000003"},admin),/net payment/);
+});
+
+test("later receipts after a refund retain gross payment history for WhatsApp and PayHere", async () => {
+  for(const channel of ["whatsapp","payhere"]) {
+    const transaction={paymentId:"P1",amountMinor:300000,state:"paid"};
+    const model=repository(fixture({channel,paymentStatus:"paid",captureVerified:true,paymentTransactions:[transaction],manualRefundEvents:undefined}));
+    let order=await saveOrderAdjustment(model,request({action:"discount",amount:"200"}),admin);
+    order=await saveOrderAdjustment(model,request({action:"refund",amount:"200",updatedAt:order.updatedAt,requestId:"refund-000000001"}),admin);
+    order=await saveOrderAdjustment(model,request({action:"charge",amount:"100",updatedAt:order.updatedAt,requestId:"charge-000000001"}),admin);
+    assert.equal(orderFinancials(order).dueMinor,10000);
+    order=await saveOrderAdjustment(model,request({action:"receive",amount:"100",updatedAt:order.updatedAt,requestId:"receipt-000000001"}),admin);
+    assert.equal(orderFinancials(order).grossReceivedMinor,310000);
+    assert.equal(orderFinancials(order).receivedMinor,290000);
+    assert.equal(orderFinancials(order).totalMinor,290000);
+    assert.equal(orderFinancials(order).dueMinor,0);
+    assert.deepEqual(order.paymentTransactions,[transaction]);
+  }
+});
+
+test("partial and full refunds work directly without creating a discount", async () => {
+  for (const amount of ["200", "3000"]) {
+    const model=repository(fixture({paymentStatus:"paid"}));
+    const order=await saveOrderAdjustment(model,request({action:"refund",amount}),admin);
+    const totals=orderFinancials(order);
+    const expected=300000-Number(amount)*100;
+    assert.equal(totals.totalMinor,expected);
+    assert.equal(totals.receivedMinor,expected);
+    assert.equal(totals.dueMinor,0);
+    assert.equal(totals.creditMinor,0);
+    assert.equal(order.orderAdjustments.length,0);
+    assert.equal(order.manualRefundEvents[0].valueReductionMinor,Number(amount)*100);
+    assert.equal(order.totalMinor,300000);
+    assert.equal(order.paymentStatus,"paid");
+    if(amount==="3000") assert.ok(!allowedOrderStatuses(order).includes("processing"));
+  }
+});
+
+test("refund uses existing discount credit first and reduces only the remainder", async () => {
+  const model=repository(fixture({paymentStatus:"paid"}));
+  let order=await saveOrderAdjustment(model,request({action:"discount",amount:"200"}),admin);
+  order=await saveOrderAdjustment(model,request({action:"refund",amount:"500",updatedAt:order.updatedAt,requestId:"refund-000000001"}),admin);
+  assert.equal(order.manualRefundEvents[0].valueReductionMinor,30000);
+  assert.equal(orderFinancials(order).totalMinor,250000);
+  assert.equal(orderFinancials(order).receivedMinor,250000);
+  assert.equal(orderFinancials(order).dueMinor,0);
+});
+
+test("direct refund corrections restore value and payment without erasing records", async () => {
+  const model=repository(fixture({paymentStatus:"paid"}));
+  let order=await saveOrderAdjustment(model,request({action:"refund",amount:"200"}),admin);
+  order=await saveOrderAdjustment(model,request({action:"reverse-refund",amount:undefined,reverses:"adjustment-00000001",requestId:"refund-reverse-001",updatedAt:order.updatedAt}),admin);
+  assert.equal(orderFinancials(order).totalMinor,300000);
+  assert.equal(orderFinancials(order).receivedMinor,300000);
+  assert.equal(orderFinancials(order).refundedMinor,0);
+  assert.equal(order.manualRefundEvents.length,2);
+  assert.equal(order.manualRefundEvents[1].valueReductionMinor,-20000);
+});
+
+test("legacy credit-only refund records remain unchanged and can be corrected", async () => {
+  const original=fixture({paymentStatus:"paid",orderAdjustments:[{key:"discount-original",kind:"discount",deltaMinor:-20000}],manualRefundEvents:[{key:"refund-original",kind:"refund",amountMinor:20000}]});
+  assert.equal(orderFinancials(original).totalMinor,280000);
+  assert.equal(orderFinancials(original).receivedMinor,280000);
+  const order=await saveOrderAdjustment(repository(original),request({action:"reverse-refund",amount:undefined,reverses:"refund-original"}),admin);
+  assert.equal(orderFinancials(order).totalMinor,280000);
+  assert.equal(orderFinancials(order).receivedMinor,300000);
+});
+
+test("cancelled paid orders permit refund records but retain other adjustment protections", async () => {
+  const model=repository(fixture({status:"cancelled",paymentStatus:"paid"}));
+  const order=await saveOrderAdjustment(model,request({action:"refund",amount:"3000"}),admin);
+  assert.equal(order.status,"cancelled");
+  assert.equal(orderFinancials(order).totalMinor,0);
+  assert.equal(orderFinancials(order).receivedMinor,0);
+  await assert.rejects(saveOrderAdjustment(model,request({action:"charge",updatedAt:order.updatedAt,requestId:"charge-000000001"}),admin),/Cancelled orders/);
+  for(const extra of [{paymentReview:true,paymentStatus:"paid"},{channel:"payhere",paymentStatus:"paid",captureVerified:false},{channel:"payhere",paymentStatus:"pending"}]) {
+    await assert.rejects(saveOrderAdjustment(repository(fixture(extra)),request({action:"refund",amount:"200"}),admin));
+  }
 });
 
 test("reversals preserve history and cannot reverse the same adjustment twice", async () => {
