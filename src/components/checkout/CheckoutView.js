@@ -19,8 +19,8 @@ import {
   personalLine,
   productFor,
   readJson,
-  suggestAddons,
 } from "@/lib/checkout";
+import { availableCheckoutAddons, withoutItemGiftWrap } from "@/lib/checkout-addons";
 import { site } from "@/lib/site";
 import { buildCheckoutPayload, CHECKOUT_FIELD_RULES, sanitizeCheckoutField, sanitizeCheckoutForm } from "@/lib/checkout-inputs";
 import CheckoutCustomisation from "./CheckoutCustomisation";
@@ -125,11 +125,11 @@ function MobileOrderBar({ items, summaryRef, onOpen }) {
   </nav>;
 }
 
-function Summary({ items, orderAddons, areaId, deliveryEstimate, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
+function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId, deliveryEstimate, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
   const [showAll, setShowAll] = useState(false);
   const totals = orderTotals(items, orderAddons, areaId);
   const area = deliveryChoice(areaId);
-  const ideas = suggestAddons(items, orderAddons);
+  const ideas = availableCheckoutAddons(checkoutAddons, orderAddons, items);
   return (
     <div>
       <h2 className="text-[18px] font-medium text-[#111]">Your order</h2>
@@ -200,6 +200,7 @@ function Summary({ items, orderAddons, areaId, deliveryEstimate, onQty, onRemove
         </p>
       </div>
       <DeliveryNotice items={items} areaId={areaId} deliveryEstimate={deliveryEstimate} className="mt-5 hidden md:block" />
+      {addonsUnavailable && <p role="status" className="mt-5 text-sm">Gift-wrap options could not load. Please refresh to try again.</p>}
       {ideas.length > 0 && (
         <div className="mt-5">
           <p className="text-[14px] font-medium text-[#111]">Add a finishing touch</p>
@@ -235,7 +236,7 @@ function clientSnapshot(buy) {
   });
 }
 
-export default function CheckoutView() {
+export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = false }) {
   const router = useRouter();
   const params = useSearchParams();
   const buy = params.get("buy") === "1";
@@ -248,17 +249,18 @@ export default function CheckoutView() {
       </div>
     );
   }
-  return <CheckoutForm buy={buy} initial={JSON.parse(snapshot)} router={router} />;
+  return <CheckoutForm buy={buy} initial={JSON.parse(snapshot)} router={router} checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable} />;
 }
 
-function CheckoutForm({ buy, initial, router }) {
+function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable }) {
   const [items, setItems] = useState(initial.items);
   const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
   const [errors, setErrors] = useState({});
   const [payHereReady, setPayHereReady] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const mobileSummary = useRef(null);
-  const [orderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
+  const [selectedOrderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
+  const orderAddons = withoutItemGiftWrap(selectedOrderAddons, items);
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [priceNotice, setPriceNotice] = useState("");
@@ -519,7 +521,7 @@ function CheckoutForm({ buy, initial, router }) {
         </button>
         {summaryOpen && (
           <div className="pt-4">
-            <Summary
+            <Summary checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable}
               items={items}
               orderAddons={orderAddons}
               areaId={form.area}
@@ -682,7 +684,7 @@ function CheckoutForm({ buy, initial, router }) {
         <div className="hidden bg-[#EFEFEF] md:block" aria-hidden="true" />
 
         <aside className="hidden h-fit rounded-[12px] border border-[#EFEFEF] bg-[#FAFAFA] p-5 md:sticky md:top-6 md:block md:self-start">
-          <Summary
+          <Summary checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable}
             previewLimit={2}
             items={items}
             orderAddons={orderAddons}

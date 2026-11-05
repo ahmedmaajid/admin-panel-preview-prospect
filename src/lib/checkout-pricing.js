@@ -13,6 +13,7 @@ import { hasCentreLetter } from "./triumph-card.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
+import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -33,6 +34,8 @@ export async function priceCheckout(body, owner) {
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
     .populate({ path: "addOns", match: { isActive: true } }).lean();
   const bySlug = new Map(products.map((product) => [product.slug, product]));
+  const giftWrap = await AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean();
+  for (const product of products) product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
   const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
   for (const product of products) product.customisation.coverDesigns = collectionCovers;
   const verified = new Set();
@@ -146,9 +149,10 @@ export async function priceCheckout(body, owner) {
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });
-  const orderAddOns = body.orderAddOnSlugs.map((slug) => {
+  const itemGiftWrap = items.some(item => item.addOns.some(addon => addon.name === giftWrap?.name));
+  const orderAddOns = body.orderAddOnSlugs.filter(slug => slug !== "gift-wrap" || !itemGiftWrap).map((slug) => {
     const addon = orderAllowed.get(slug);
-    if (!addon || slug !== "gift-wrap") fail("Gift wrap is currently unavailable. Remove it and try again, or contact us for help.");
+    if (!addon || !ORDER_ADDON_SLUGS.includes(slug)) fail("Gift wrap is currently unavailable. Remove it and try again, or contact us for help.");
     return { name: addon.name, price: minorUnits(addon.price) / 100 };
   });
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);

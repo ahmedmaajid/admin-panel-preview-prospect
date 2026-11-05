@@ -6,7 +6,6 @@ export { validateCheckoutForm as validateForm } from "./checkout-inputs.js";
 
 export const CHECKOUT_FORM_KEY = "cp-checkout-form";
 export const ORDER_KEY = "cp-orders";
-export const SUGGEST_SLUGS = ["gift-wrap"];
 export const GIFT_LIMIT = 180;
 
 const whole = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 });
@@ -80,15 +79,6 @@ export function itemAddons(item) {
     ...named.map((name) => ({ name, price: productAddons.find((row) => row.name === name)?.price ?? ADD_ONS.find((row) => row.name === name)?.price ?? 0, source: "item" })),
     ...extra.map((row) => ({ name: row.name, price: productAddons.find((add) => add.slug === row.slug || add.name === row.name)?.price ?? ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price ?? 0, source: "line" })),
   ];
-}
-
-export function suggestAddons(items, orderAddons) {
-  const taken = new Set([
-    ...orderAddons.map((row) => row.slug),
-    ...items.flatMap((item) => itemAddons(item).map((row) => ADD_ONS.find((add) => add.name === row.name)?.slug).filter(Boolean)),
-  ]);
-  const slugs = new Set(items.flatMap((item) => (productFor(item)?.addons || []).map((row) => row.id || row.slug)));
-  return ADD_ONS.filter((row) => SUGGEST_SLUGS.includes(row.slug) && slugs.has(row.slug) && !taken.has(row.slug)).slice(0, 3);
 }
 
 export function deliveryChoice(id) {

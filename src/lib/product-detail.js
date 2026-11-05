@@ -1,7 +1,8 @@
 import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
 // Register every referenced model in each serverless runtime before populate().
-import "@/models/AddOn";
+import AddOn from "@/models/AddOn";
+import { withGiftWrap } from "./checkout-addons.js";
 import "@/models/Category";
 import "@/models/CoverCollection";
 import CoverDesign from "@/models/CoverDesign";
@@ -156,6 +157,8 @@ export async function getProductDetailBySlug(slug) {
     .populate("addOns", "name slug price image description")
     .lean();
   if (product?.category) {
+    const giftWrap = await AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean();
+    product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
     product.customisation.coverDesigns = await CoverDesign.find({ isActive: true }).sort({ order: 1, name: 1 }).populate("collection", "name").lean();
     return serializeProduct(product);
   }

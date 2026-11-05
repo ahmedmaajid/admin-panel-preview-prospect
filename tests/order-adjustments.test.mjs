@@ -10,6 +10,36 @@ const admin = { _id: "admin1", displayName: "Shop Admin" };
 const stamp = "2026-11-02T10:00:00.000Z";
 const fixture = extra => ({ _id: "one", orderId: "CPTEST", updatedAt: stamp, paymentRevision: 0, channel: "whatsapp", status: "confirmed", paymentStatus: "unpaid", total: 3000, totalMinor: 300000, currency: "LKR", paymentMode: "live", orderAdjustments: [], manualPaymentEvents: [], manualRefundEvents: [], items: [{ name: "Notebook", quantity: 1, lineTotal: 3000 }], ...extra });
 const request = (extra = {}) => ({ action: "charge", orderId: "CPTEST", updatedAt: stamp, requestId: "adjustment-00000001", note: "Art paper inserts", amount: "700", ...extra });
+
+test("cancelled WhatsApp order can record a missed partial receipt then its refund without reopening or notifying", async () => {
+  const model = repository(fixture({ status: "cancelled" }));
+  let order = await saveOrderAdjustment(model, request({ action: "receive", amount: "500", note: "Verified earlier bank deposit" }), admin);
+  assert.equal(order.status, "cancelled");
+  assert.equal(order.paymentStatus, "unpaid");
+  assert.equal(orderFinancials(order).receivedMinor, 50000);
+  assert.equal(order.emailEvents, undefined);
+  order = await saveOrderAdjustment(model, request({ action: "refund", amount: "500", updatedAt: order.updatedAt, requestId: "refund-missed-00001" }), admin);
+  assert.equal(orderFinancials(order).receivedMinor, 0);
+  assert.equal(order.status, "cancelled");
+  assert.equal(order.emailEvents, undefined);
+});
+
+test("cancelled receipt rejects excess, reviewed orders and unverified PayHere", () => {
+  assert.throws(() => adjustmentUpdate(fixture({ status: "cancelled" }), request({ action: "receive", amount: "3001" }), admin), /balance changed/);
+  assert.throws(() => adjustmentUpdate(fixture({ status: "cancelled", paymentReview: true }), request({ action: "receive" }), admin), /review/);
+  assert.throws(() => adjustmentUpdate(fixture({ status: "cancelled", channel: "payhere" }), request({ action: "receive" }), admin), /Cancelled/);
+});
+
+test("a full missed receipt remains cancelled and retries are idempotent", async () => {
+  const model = repository(fixture({ status: "cancelled" }));
+  const body = request({ action: "receive", amount: "3000" });
+  await saveOrderAdjustment(model, body, admin);
+  const order = await saveOrderAdjustment(model, body, admin);
+  assert.equal(order.status, "cancelled");
+  assert.equal(order.paymentStatus, "paid");
+  assert.equal(order.manualPaymentEvents.length, 1);
+  assert.equal(orderFinancials(order).receivedMinor, 300000);
+});
 function repository(initial, beforeWrite) {
   let saved = structuredClone(initial);
   return {

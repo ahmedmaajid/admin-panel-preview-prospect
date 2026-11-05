@@ -31,7 +31,8 @@ export function validateAdjustmentRequest(body) {
 }
 
 export function adjustmentUpdate(order, body, admin, at = new Date()) {
-  const reason = financialEditReason(order, { allowCancelled: ["refund", "reverse-refund"].includes(body.action) });
+  const cancelledReceipt = body.action === "receive" && order.status === "cancelled" && order.channel === "whatsapp";
+  const reason = financialEditReason(order, { allowCancelled: cancelledReceipt || ["refund", "reverse-refund"].includes(body.action) });
   if (reason) fail(reason, 409);
   const financials = orderFinancials(order);
   const audit = { key: body.requestId, admin: String(admin._id), adminName: admin.displayName || admin.username || String(admin._id), at, note: body.note.trim() };
@@ -56,12 +57,13 @@ export function adjustmentUpdate(order, body, admin, at = new Date()) {
       ...(body.action === "reverse-refund" ? { reverses: body.reverses } : {}) } }, $inc: { paymentRevision: 1 } };
   }
   if (body.action === "receive") {
-    if (!order.orderAdjustments?.length) fail("Use the original payment confirmation for an order without adjustments.", 409);
+    if (!cancelledReceipt && !order.orderAdjustments?.length) fail("Use the original payment confirmation for an order without adjustments.", 409);
     const amountMinor = adjustmentAmount(body.amount);
-    if (financials.dueMinor <= 0 || amountMinor !== financials.dueMinor) fail("The balance changed. Reload and confirm only the remaining balance actually received.", 409);
+    if (financials.dueMinor <= 0 || amountMinor > financials.dueMinor || (!cancelledReceipt && amountMinor !== financials.dueMinor)) fail("The balance changed. Reload and confirm only the remaining balance actually received.", 409);
     const receivedMinor = (order.channel === "whatsapp" ? financials.grossReceivedMinor : (order.adminReceivedMinor || 0)) + amountMinor;
-    return { $set: { adminReceivedMinor: receivedMinor, ...(order.channel === "whatsapp" ? { paymentStatus: "paid", paidAt: order.paidAt || at } : {}) },
-      $push: { manualPaymentEvents: { ...audit, from: order.paymentStatus, to: "paid", amountMinor } }, $inc: { paymentRevision: 1 } };
+    const paymentStatus = amountMinor === financials.dueMinor ? "paid" : order.paymentStatus;
+    return { $set: { adminReceivedMinor: receivedMinor, ...(order.channel === "whatsapp" ? { paymentStatus, ...(paymentStatus === "paid" ? { paidAt: order.paidAt || at } : {}) } : {}) },
+      $push: { manualPaymentEvents: { ...audit, from: order.paymentStatus, to: paymentStatus, amountMinor } }, $inc: { paymentRevision: 1 } };
   }
   if (body.action !== "reverse" && (order.orderAdjustments || []).filter(entry => entry.kind !== "reverse").length >= 100) fail("This order has reached its adjustment limit. Existing entries can still be reversed.", 409);
   let deltaMinor;

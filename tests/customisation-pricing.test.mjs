@@ -11,7 +11,7 @@ import { SOLID_COVER_ID, SOLID_COVERS } from "../src/config/solid-covers.js";
 const root = process.cwd();
 const mocks = {
   "@/models/Product": "export default { find() { return { populate() {return this}, async lean() {return globalThis.pricingProducts} } } }",
-  "@/models/AddOn": "export default { find() { return { async lean() {return []} } } }",
+  "@/models/AddOn": "export default { findOne() { return { async lean() { return globalThis.pricingGiftWrap || null } } }, find() { return { async lean() {return globalThis.pricingGiftWrap?.showAtCheckout ? [globalThis.pricingGiftWrap] : []} } } }",
   "@/models/Category": "export default {}",
   "@/models/CoverDesign": "export default { find() { return { async lean() {return []} } } }",
   "@/lib/font-catalogue": 'export async function getPersonalisationFonts() { return [{id:"plain",name:"Plain",fileUrl:"",isActive:true}] }',
@@ -41,6 +41,25 @@ async function quote(options = {}, fixture = product()) {
   globalThis.pricingProducts = [fixture];
   return priceCheckout(body(options), "owner");
 }
+
+test("gift wrap is priced per customised book from the active catalogue and not charged again at checkout", async () => {
+  globalThis.pricingGiftWrap = {slug:"gift-wrap", name:"Gift wrap", price:650, isActive:true, showAtCheckout:true};
+  try {
+    for (const type of ["notebook", "planner"]) {
+      globalThis.pricingProducts = [product(type)];
+      const request = body({name:"",foil:"",quantity:2,addOnSlugs:["gift-wrap"]});
+      request.orderAddOnSlugs = ["gift-wrap"];
+      const result = await priceCheckout(request,"owner");
+      assert.equal(result.items[0].unitPrice,3650);
+      assert.equal(result.totalMinor,730000);
+      assert.deepEqual(result.orderAddOns,[]);
+    }
+    globalThis.pricingGiftWrap.showAtCheckout = false;
+    assert.equal((await quote({name:"",foil:"",addOnSlugs:["gift-wrap"]})).totalMinor,365000);
+    globalThis.pricingGiftWrap = null;
+    await assert.rejects(quote({name:"",foil:"",addOnSlugs:["gift-wrap"]}), /add-on/i);
+  } finally { globalThis.pricingGiftWrap = null; }
+});
 
 test("spiral ribbons are rejected at checkout, while bands work for every binding", async () => {
   for (const binding of ["spiral", "hardbound", "perfectbound"]) {
