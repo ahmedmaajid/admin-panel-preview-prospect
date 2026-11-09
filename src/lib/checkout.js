@@ -82,7 +82,7 @@ export function itemAddons(item) {
 }
 
 export function deliveryChoice(id) {
-  if (id === "pickup") return { id: "pickup", label: "Pickup", fee: FULFILMENT.pickup.fee, time: "when ready" };
+  if (id === "pickup") return { id: "pickup", label: `Pickup — ${FULFILMENT.pickup.location}`, fee: FULFILMENT.pickup.fee, time: "when ready" };
   return DELIVERY_AREAS.find((area) => area.id === id) || null;
 }
 

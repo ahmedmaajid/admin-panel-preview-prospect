@@ -659,7 +659,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             </div>
             {currentStep.id === "name" && <>
             <section className="bg-white">
-            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the character you want printed at the centre of this cover. Any letter shown in the product image is just an example." : "A name, a few initials, a personal touch. Leave these blank if you prefer your cover without lettering."}</p>
+            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the character you want printed at the centre of this cover. Any letter shown in the product image is just an example." : "A name, a few initials, a personal touch. Leave these blank if you do not want to add personalisation."}</p>
+            {!isTriumphCard && !ownFile && !["solid", "upload"].includes(selection.coverMode) && <aside aria-label="Text included on your cover" className="mb-6 rounded-md bg-[#f5f3ef] px-4 py-4 text-[14px] leading-7 text-neutral-700 sm:px-5">
+              <p className="mb-1 text-[13px] font-medium text-neutral-900">Text included on your cover</p>
+              <p>Please note that “2027” and any other text appearing on the cover mockup are for display purposes and will be included by default. These can be removed upon request - please provide instructions under <span className="font-medium text-neutral-900">{"'Order Notes'"}</span></p>
+            </aside>}
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               {!isTriumphCard && <input
                 aria-label="Name or text to personalise"

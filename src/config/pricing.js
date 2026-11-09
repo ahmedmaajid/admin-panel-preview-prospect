@@ -48,7 +48,7 @@ export const DELIVERY_AFTER_DISPATCH = "Delivery is 2 to 4 working days after di
 
 export const FULFILMENT = {
   delivery: { label: "Delivery", fee: DELIVERY_AREAS[0].fee },
-  pickup: { label: "Pickup (in person or PickMe Flash)", fee: 0 },
+  pickup: { label: "Pickup — Piliyandala (in person or PickMe Flash)", location: "Piliyandala", fee: 0 },
 };
 
 // Price of one layout in one cover type

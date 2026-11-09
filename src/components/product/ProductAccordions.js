@@ -1,6 +1,6 @@
 "use client";
 
-import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, PROCESSING_TIME } from "@/config/pricing";
+import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, FULFILMENT, PROCESSING_TIME } from "@/config/pricing";
 
 const rs = (n) => `LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const addOn = (slug) => ADD_ONS.find((a) => a.slug === slug);
@@ -100,7 +100,7 @@ function sectionsFor(product) {
           </li>
         ))}
         <li>Processing: {PROCESSING_TIME} before dispatch, as every book is made to order.</li>
-        <li>Free pickup, in person or by PickMe Flash.</li>
+        <li>Free pickup from {FULFILMENT.pickup.location}, in person or by PickMe Flash.</li>
       </ul>
     ),
   });

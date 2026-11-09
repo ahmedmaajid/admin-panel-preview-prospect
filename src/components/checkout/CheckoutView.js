@@ -602,7 +602,7 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
                     name="delivery"
                     checked={form.area === "pickup"}
                     onChange={() => set("area")("pickup")}
-                    title="Pickup"
+                    title={`Pickup — ${FULFILMENT.pickup.location}`}
                     detail={`${FULFILMENT.pickup.fee === 0 ? "Free" : lkr(FULFILMENT.pickup.fee)}, when ready`}
                   />
                 </div>
