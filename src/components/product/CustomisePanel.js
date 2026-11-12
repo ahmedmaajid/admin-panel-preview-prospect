@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { addToBag, openBag } from "@/components/cart/bag";
+import { BAND_COLOURS, RIBBON_COLOURS } from "@/config/book-accessories";
 import { ADD_ONS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { BUILTIN_FONTS, isSouthKoreaSerif } from "@/config/fonts";
@@ -35,17 +36,6 @@ const FOILS = [
   { id: "designer", name: "Designer’s Choice (Best Match)", hex: "#8b8176", stops: ["#8b8176", "#8b8176"] },
 ];
 const METALLIC_FOILS = new Set(["gold", "silver", "rose"]);
-const BAND_COLOURS = [
-  ["Velvet Plum", "#48152F"], ["Scarlet", "#E3183B"], ["Dusty Rose", "#B77F8C"],
-  ["Nude", "#D8B8A9"], ["Grape", "#5633A1"], ["Mint", "#78CFC0"],
-  ["White", "#F2F1EC"], ["Powder Purple", "#A18BD5"], ["Sand", "#C9A77F"],
-  ["Silver", "#BFC2C6"], ["Plum Purple", "#39218B"], ["Watermelon Candy", "#F34E83"],
-  ["Sky", "#238DC6"], ["Green Balsam", "#8A9E91"], ["Black", "#171923"],
-];
-const RIBBON_COLOURS = [
-  ["White", "#F5F3EE"], ["Black", "#171717"], ["Navy", "#182B49"], ["Light Pink", "#F2C6D2"],
-  ["Hot Pink", "#E91E73"], ["Red", "#C92335"], ["Burgundy", "#641D35"], ["Cream", "#E9DCC2"],
-];
 const PLACES = [
   { id: "top", name: "Top", align: "items-start justify-center pt-3" },
   { id: "bottom", name: "Bottom", align: "items-end justify-center pb-3" },

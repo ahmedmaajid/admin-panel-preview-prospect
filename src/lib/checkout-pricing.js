@@ -9,7 +9,8 @@ import { FULFILMENT } from "@/config/pricing";
 import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID, findSolidCover } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
-import { hasCentreLetter } from "./triumph-card.js";
+import { hasCentreLetter, centreLetterPreview } from "./triumph-card.js";
+import { mockupSnapshot } from "./order-mockup.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
@@ -110,6 +111,8 @@ export async function priceCheckout(body, owner) {
     unit += personalPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
+    let mockupImage = "";
+    let mockupColour = "";
     let monogramCover = false;
     if (ownDesignUrl) {
       if (!custom.allowOwnDesign && !["planner", "notebook"].includes(product.type)) fail("This product does not accept an uploaded cover.");
@@ -119,10 +122,13 @@ export async function priceCheckout(body, owner) {
       const solid = findSolidCover(s.colour);
       if (!solid) fail("Choose an available solid cover colour.");
       cover = { name: "Solid colour", thumbnail: "", priceAdd: 0 };
+      mockupColour = solid.hex;
     } else if (custom.coverDesigns?.length) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");
       monogramCover = hasCentreLetter(design);
+      mockupImage = monogramCover ? centreLetterPreview(design) : design.image?.url || design.thumbnail || "";
+      mockupColour = design.colours?.find(colour => colour.name === s.colour)?.hex || "";
       if (monogramCover && p.initials && personalisationLength(p.initials) !== 1) fail("Choose one character for the centre of this cover.");
       if (monogramCover && p.name) fail("This cover uses one centre letter instead of a name.");
       if (monogramCover && p.initials && p.placement !== "Centre") fail("The letter must be placed at the centre of this cover.");
@@ -144,6 +150,7 @@ export async function priceCheckout(body, owner) {
       layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
       binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
+      ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], note: item.note }) } : {}),
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
       note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,

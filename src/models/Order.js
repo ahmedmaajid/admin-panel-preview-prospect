@@ -24,6 +24,11 @@ const OrderItemSchema = new Schema(
     ownDesignUrl: String,                            // customer's PDF on Cloudinary
     designFileName: String,
     note: String,
+    // Resolved preview inputs for new orders; no migration of customer records.
+    mockup: { type: new Schema({
+      version: Number, designImage: String, colourHex: String, centre: Boolean,
+      addons: [String], bandColour: String, ribbonColour: String,
+    }, { _id: false }), default: undefined },
 
     personalisation: {
       text: String,        // "SHASHI"

@@ -35,6 +35,7 @@ const hooks=registerHooks({ resolve(specifier, context, next){
   return next(specifier,context);
 }});
 const {POST}=await import('../src/app/api/orders/create/route.js');
+const {receiptFor}=await import('../src/lib/order-access.js');
 hooks.deregister();
 
 const customer={firstName:'Test',lastName:'Buyer',phone:'+94771234567',email:'test@example.invalid',area:'pickup'};
@@ -65,6 +66,16 @@ test('a bag note reaches WhatsApp without opening the separate checkout delivery
   const {saved,message}=await create(checkoutFormWithBagNote(customer,'Wrap separately! #2027'));
   assert.equal(saved.customer.note,'Order note:\nWrap separately! #2027');
   assert.ok(message.includes('Wrap separately! #2027'));
+});
+
+test('admin mockup metadata and private uploaded assets stay out of the customer receipt',async()=>{
+  const {saved}=await create(customer);
+  saved.items[0].mockup={version:1,designImage:'/images/covers/private-preview.png'};
+  saved.items[0].ownDesignUrl='https://example.invalid/private.pdf';
+  const receipt=receiptFor(saved);
+  assert.equal(receipt.items[0].mockup,undefined);
+  assert.equal(receipt.items[0].ownDesignUrl,undefined);
+  assert.equal(saved.items[0].mockup.version,1);
 });
 
 test('both note fields can use their full 500-character allowances without blocking checkout',async()=>{

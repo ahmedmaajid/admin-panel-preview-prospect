@@ -90,6 +90,15 @@ test("printed names and initials are free for notebooks and planners despite old
   }
 });
 
+test("checkout saves authoritative solid mockup data while keeping prices unchanged", async () => {
+  const result = await quote({name:"Maya 2027",foil:"Teal"});
+  assert.equal(result.totalMinor,300000);
+  assert.equal(result.items[0].mockup.version,1);
+  assert.equal(result.items[0].mockup.colourHex,SOLID_COVERS[0].hex);
+  assert.equal(result.items[0].mockup.designImage,"");
+  assert.equal(result.items[0].personalisation.text,"Maya 2027");
+});
+
 test("metallic foiling costs 500 exactly once and never adds the old name fee", async () => {
   for (const type of ["notebook", "planner"]) {
     for (const foil of ["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"]) {
