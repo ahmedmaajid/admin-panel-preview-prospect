@@ -20,8 +20,12 @@ function address(value) {
   if (value.country !== "LK" || !/^\d{5}$/.test(value.postalCode)) throw new CheckoutError("Check your Sri Lankan address and postal code.");
 }
 export function validateOrderInput(body) {
-  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs", "acceptedTotalMinor"]);
+  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs", "acceptedTotalMinor", "couponCode"]);
   if (body.currency !== "LKR" || !["payhere", "whatsapp"].includes(body.paymentMethod)) throw new CheckoutError("Unsupported payment method or currency.");
+  if (body.couponCode !== undefined) {
+    if (typeof body.couponCode !== "string" || body.couponCode.length > 80 || (body.couponCode && !/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(body.couponCode.trim()))) throw new CheckoutError("Enter a valid promo code.");
+    body.couponCode = body.couponCode.trim().toUpperCase();
+  }
   if (body.paymentMethod === "whatsapp" && (!Number.isSafeInteger(body.acceptedTotalMinor) || body.acceptedTotalMinor <= 0)) throw new CheckoutError("Review your order total before confirming.");
   object(body.customer, ["firstName", "lastName", "email", "phone", "company"]);
   for (const key of ["firstName", "lastName", "email", "phone", "company"]) text(body.customer[key], key === "email" ? 254 : 120, key !== "company");
@@ -56,4 +60,23 @@ export function validateOrderInput(body) {
     text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500, false, true);
   }
   return body;
+}
+
+// Coupon previews need the same strict cart contract as order creation, but do
+// not require customer details because no order or customer record is created.
+export function validateCouponQuoteInput(body) {
+  object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs", "acceptedTotalMinor", "couponCode"]);
+  if (body.currency !== "LKR" || !body.fulfilment || !["pickup", "delivery"].includes(body.fulfilment.method) || body.fulfilment.areaId !== body.fulfilment.method) throw new CheckoutError("Choose a valid delivery method.");
+  object(body.fulfilment, ["method", "areaId", "address"]);
+  const quoteBody = {
+    ...body,
+    paymentMethod: "payhere",
+    customer: { firstName: "Checkout", lastName: "Customer", email: "checkout@example.invalid", phone: "+94771234567", company: "" },
+    fulfilment: { method: body.fulfilment.method, areaId: body.fulfilment.method, address: body.fulfilment.method === "pickup" ? null : { line1: "Checkout quote", city: "Colombo", district: "Colombo", postalCode: "00100", country: "LK" } },
+    billingAddress: null,
+    gift: { isGift: false, message: "" },
+    note: "",
+  };
+  delete quoteBody.acceptedTotalMinor;
+  return validateOrderInput(quoteBody);
 }

@@ -2,6 +2,7 @@ import { getPersonalisationFonts } from "@/lib/font-catalogue";
 import { isSouthKoreaSerif, resolvePersonalisationFont } from "@/config/fonts";
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
+import Coupon from "@/models/Coupon";
 import "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
@@ -15,6 +16,7 @@ import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pri
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
 import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
+import { calculateCouponDiscount, validateCouponCode } from "./coupon.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -29,7 +31,8 @@ function designUrl(url, slug, owner) {
     return asset.toString();
   } catch { fail("Please upload your cover PDF or PNG again in this browser before ordering."); }
 }
-export async function priceCheckout(body, owner) {
+export async function priceCheckout(body, owner, { allowPricingReview = false } = {}) {
+  const couponCode = validateCouponCode(body.couponCode);
   const products = await Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
     .populate("category", "isActive")
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
@@ -55,7 +58,7 @@ export async function priceCheckout(body, owner) {
   const fonts = body.items.some(item => item.personalisation.name || item.personalisation.initials) ? await getPersonalisationFonts() : [];
   const items = body.items.map((item) => {
     const product = bySlug.get(item.productSlug);
-    const reviewOrder = body.paymentMethod === "whatsapp" && product?.tags?.includes("pricing-review") && product?.tags?.includes("client-2027");
+    const reviewOrder = (body.paymentMethod === "whatsapp" || allowPricingReview) && product?.tags?.includes("pricing-review") && product?.tags?.includes("client-2027");
     if (product?.tags?.includes("pricing-review") && !reviewOrder) fail("Prices are awaiting confirmation. Please contact Colour Press before ordering.");
     if (!product || (product.acceptingOrders === false && !reviewOrder) || !product.category?.isActive) fail("A product is no longer available. Please refresh your bag.");
     const s = item.selection;
@@ -164,7 +167,10 @@ export async function priceCheckout(body, owner) {
   });
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
   const feeMinor = minorUnits(FULFILMENT[body.fulfilment.method].fee);
-  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0);
+  const couponDoc = couponCode ? await Coupon.findOne({ code: couponCode }).lean() : null;
+  const coupon = couponCode ? calculateCouponDiscount(couponDoc, subtotalMinor) : null;
+  const discountMinor = coupon?.discountAmountMinor || 0;
+  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor;
   if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) fail("The order amount is invalid.");
-  return { items, orderAddOns, subtotalMinor, feeMinor, totalMinor };
+  return { items, orderAddOns, subtotalMinor, feeMinor, discountMinor, ...(coupon ? { coupon } : {}), totalMinor };
 }

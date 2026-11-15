@@ -17,6 +17,7 @@ export function whatsappOrderHref(order, { phone, base }) {
       money(item.lineMinor),
     ].filter(Boolean).join("\n")),
     order.orderAddOns?.length ? `Order extras: ${order.orderAddOns.map(a => a.name).join(", ")}` : "",
+    order.coupon ? `Promo code (${order.coupon.code}): -${money(order.discountMinor || order.coupon.discountAmountMinor)}` : "",
     `Delivery fee: ${money(order.feeMinor)}\nTotal: ${money(order.totalMinor)}`,
     order.isGift ? `Gift message:\n${order.giftMessage || "Gift order"}` : "",
     order.customer.note ? `Order / delivery notes:\n${order.customer.note}` : "",

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { calcLineTotal, DELIVERY_AREAS, FULFILMENT } from "@/config/pricing";
 import {
   CHECKOUT_FORM_KEY,
@@ -125,9 +125,10 @@ function MobileOrderBar({ items, summaryRef, onOpen }) {
   </nav>;
 }
 
-function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId, deliveryEstimate, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity }) {
+function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId, deliveryEstimate, onQty, onRemove, onAddSuggest, onRemoveAddon, onEdit, editingLocked, previewLimit = Infinity, couponCode, onCouponCodeChange, onApplyCoupon, onRemoveCoupon, coupon, couponBusy, couponError, couponNotice }) {
   const [showAll, setShowAll] = useState(false);
   const totals = orderTotals(items, orderAddons, areaId);
+  const displayAddons = coupon?.orderAddOns || orderAddons;
   const area = deliveryChoice(areaId);
   const ideas = availableCheckoutAddons(checkoutAddons, orderAddons, items);
   return (
@@ -177,9 +178,9 @@ function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId
       <div className="mt-2 space-y-2 border-t border-[#E5E5E5] pt-4 text-[14px] font-normal text-[#111]">
         <p className="flex justify-between text-[16px] font-medium">
           <span>Subtotal</span>
-          <span>{lkr(totals.subtotal)}</span>
+          <span>{lkr(coupon ? coupon.subtotalMinor / 100 : totals.subtotal)}</span>
         </p>
-        {orderAddons.map((row) => (
+        {displayAddons.map((row) => (
           <p key={row.slug} className="flex justify-between">
             <span>{row.name}</span>
             <span className="flex items-center gap-3">
@@ -190,13 +191,18 @@ function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId
             </span>
           </p>
         ))}
+        <div className="rounded-[10px] border border-[#EFEFEF] bg-[#FAFAFA] p-3.5">
+          {coupon ? <div className="flex items-center justify-between gap-3"><div><p className="text-[13px] font-medium text-[#111]">Promo code applied</p><p className="mt-1 text-[13px] text-[#707070]">{coupon.coupon.code}</p></div><button type="button" onClick={onRemoveCoupon} className="min-h-9 rounded-full border border-[#E5E5E5] bg-white px-3 text-[13px] text-[#444] transition-colors hover:bg-[#F5F5F5]">Remove</button></div> : <><p className="text-[13px] font-medium text-[#111]">Have a promo code?</p><p id={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} className="mt-1 text-[12px] leading-relaxed text-[#707070]">Enter your code below and apply it to see your updated total.</p><form onSubmit={onApplyCoupon} className="mt-3 flex gap-2"><label className="sr-only" htmlFor={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`}>Promo code</label><input id={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`} aria-describedby={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} value={couponCode} maxLength={40} onChange={event => onCouponCodeChange(event.target.value.toUpperCase())} placeholder="Enter code" autoCapitalize="characters" className="min-h-10 min-w-0 flex-1 rounded-[8px] border border-[#E5E5E5] bg-white px-3 text-[14px] text-[#111] outline-none transition-colors placeholder:text-[#999] focus:border-[#CFCFCF]"/><button type="submit" disabled={couponBusy || !couponCode.trim()} className="min-h-10 rounded-full bg-[#111] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-not-allowed disabled:opacity-45">{couponBusy ? "Checking…" : "Apply"}</button></form></>}
+          {couponError && <p role="alert" className="mt-2 text-xs text-red-700">{couponError}</p>}{couponNotice && <p role="status" className="mt-2 text-xs text-neutral-600">{couponNotice}</p>}
+        </div>
+        {coupon && <p className="flex justify-between text-green-800"><span>Coupon ({coupon.coupon.code})</span><span>−{lkr(coupon.discountMinor / 100)}</span></p>}
         <p className="flex justify-between">
           <span>Delivery{area ? `, ${area.label}` : ""}</span>
-          <span>{area ? lkr(area.fee) : "Select an area"}</span>
+          <span>{coupon ? lkr(coupon.feeMinor / 100) : area ? lkr(area.fee) : "Select an area"}</span>
         </p>
         <p className="flex justify-between text-[16px] font-medium">
           <span>Total</span>
-          <span>{lkr(totals.total)}</span>
+          <span>{lkr(coupon ? coupon.totalMinor / 100 : totals.total)}</span>
         </p>
       </div>
       <DeliveryNotice items={items} areaId={areaId} deliveryEstimate={deliveryEstimate} className="mt-5 hidden md:block" />
@@ -260,7 +266,12 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   const [summaryOpen, setSummaryOpen] = useState(true);
   const mobileSummary = useRef(null);
   const [selectedOrderAddons, setOrderAddons] = useState(Array.isArray(initial.addons) ? initial.addons : []);
-  const orderAddons = withoutItemGiftWrap(selectedOrderAddons, items);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [couponNotice, setCouponNotice] = useState("");
+  const orderAddons = useMemo(() => withoutItemGiftWrap(selectedOrderAddons, items), [selectedOrderAddons, items]);
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [priceNotice, setPriceNotice] = useState("");
@@ -331,6 +342,42 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   };
   const pickup = form.area === "pickup";
   const totals = orderTotals(items, orderAddons, form.area);
+  const couponFingerprint = JSON.stringify([items, orderAddons, form.area]);
+  const currentCoupon = coupon?.fingerprint === couponFingerprint ? coupon : null;
+
+  const checkCoupon = useCallback(async (code, fingerprint = couponFingerprint) => {
+    const { payload, errors: quoteErrors } = buildCheckoutPayload({ items, orderAddons, form, validateCustomer: false, couponCode: code });
+    if (Object.keys(quoteErrors).length || !payload) throw new Error(Object.values(quoteErrors)[0] || "Check your bag and try again.");
+    payload.paymentMethod = "payhere";
+    const session = await fetch("/api/checkout/session", { method: "POST", cache: "no-store" });
+    if (!session.ok) throw new Error("Checkout is temporarily unavailable. Please try again shortly.");
+    const response = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(payload) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "This promo code could not be applied.");
+    return { ...data, fingerprint };
+  }, [items, orderAddons, form, couponFingerprint]);
+
+  const applyCoupon = async (event) => {
+    event.preventDefault();
+    const code = couponCode.trim().toUpperCase();
+    if (!code) return;
+    setCouponBusy(true); setCouponError(""); setCouponNotice(""); setCoupon(null);
+    try { setCoupon(await checkCoupon(code)); setCouponCode(code); }
+    catch (error) { setCouponError(error.message); }
+    finally { setCouponBusy(false); }
+  };
+
+  useEffect(() => {
+    if (!couponCode || !coupon || coupon.fingerprint === couponFingerprint) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setCouponBusy(true); setCouponError(""); setCouponNotice("Checking your updated order…");
+      try { const updated = await checkCoupon(couponCode, couponFingerprint); if (active) { setCoupon(updated); setCouponNotice(""); } }
+      catch (error) { if (active) { setCoupon(null); setCouponError(error.message); setCouponNotice(""); } }
+      finally { if (active) setCouponBusy(false); }
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [couponFingerprint, couponCode, coupon, checkCoupon]);
 
   const goErrors = (next) => {
     setErrors(next);
@@ -344,12 +391,16 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   const pay = async (afterOrderId = "") => {
     if (submissionLock.current) return;
     if (typeof afterOrderId !== "string") afterOrderId = "";
+    if (couponCode.trim() && !currentCoupon) {
+      setSubmissionMessage(couponBusy ? "Your promo code is still being checked. Please wait and review the updated total." : "Apply or clear the promo code before continuing.");
+      return;
+    }
     if (!whatsappCheckout && (!payHereReady || !window.payhere?.startPayment)) {
       setSubmissionMessage("Secure payment is still loading. Please try again in a moment.");
       return;
     }
-    const { payload, errors: next } = buildCheckoutPayload({ items, orderAddons, form });
-    if (whatsappCheckout && payload) { payload.paymentMethod = "whatsapp"; payload.acceptedTotalMinor = Math.round(totals.total * 100); }
+    const { payload, errors: next } = buildCheckoutPayload({ items, orderAddons, form, couponCode: currentCoupon ? couponCode : "" });
+    if (whatsappCheckout && payload) { payload.paymentMethod = "whatsapp"; payload.acceptedTotalMinor = currentCoupon ? currentCoupon.totalMinor : Math.round(totals.total * 100); }
     if (Object.keys(next).length) {
       goErrors(next);
       return;
@@ -422,7 +473,7 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
         router.replace(statusUrl);
         return;
       }
-      if (data.totalMinor !== Math.round(totals.total * 100)) {
+      if (data.totalMinor !== (currentCoupon?.totalMinor ?? Math.round(totals.total * 100))) {
         sessionStorage.setItem(`cp-payment-note:${data.orderId}`, "Your order total has been updated to the latest catalogue price. Review the amount below before paying.");
         router.replace(`/checkout/payment?order=${encodeURIComponent(data.orderId)}`);
         return;
@@ -484,7 +535,7 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
     );
   }
 
-  const payLabel = whatsappCheckout ? submitting ? "Confirming your order…" : "Confirm Order & Send to WhatsApp" : submitting ? "Preparing secure payment…" : !payHereReady ? "Loading secure payment…" : `Pay ${lkr(totals.total)}`;
+  const payLabel = whatsappCheckout ? submitting ? "Confirming your order…" : "Confirm Order & Send to WhatsApp" : submitting ? "Preparing secure payment…" : !payHereReady ? "Loading secure payment…" : `Pay ${lkr(currentCoupon ? currentCoupon.totalMinor / 100 : totals.total)}`;
   const checkoutError = submissionMessage || errors.items || errors.orderAddons;
 
   return (
@@ -517,11 +568,12 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
           onClick={() => setSummaryOpen((open) => !open)}
         >
           <span className="underline">{summaryOpen ? "Hide order summary" : "Show order summary"}</span>
-          <span>{lkr(totals.total)}</span>
+          <span>{lkr(currentCoupon ? currentCoupon.totalMinor / 100 : totals.total)}</span>
         </button>
         {summaryOpen && (
           <div className="pt-4">
             <Summary checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable}
+              couponCode={couponCode} onCouponCodeChange={setCouponCode} onApplyCoupon={applyCoupon} onRemoveCoupon={() => { setCoupon(null); setCouponCode(""); setCouponError(""); setCouponNotice(""); }} coupon={currentCoupon} couponBusy={couponBusy} couponError={couponError} couponNotice={couponNotice}
               items={items}
               orderAddons={orderAddons}
               areaId={form.area}
@@ -685,6 +737,7 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
 
         <aside className="hidden h-fit rounded-[12px] border border-[#EFEFEF] bg-[#FAFAFA] p-5 md:sticky md:top-6 md:block md:self-start">
           <Summary checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable}
+            couponCode={couponCode} onCouponCodeChange={setCouponCode} onApplyCoupon={applyCoupon} onRemoveCoupon={() => { setCoupon(null); setCouponCode(""); setCouponError(""); setCouponNotice(""); }} coupon={currentCoupon} couponBusy={couponBusy} couponError={couponError} couponNotice={couponNotice}
             previewLimit={2}
             items={items}
             orderAddons={orderAddons}

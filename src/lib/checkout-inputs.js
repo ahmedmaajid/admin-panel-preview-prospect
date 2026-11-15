@@ -89,9 +89,9 @@ export function validateCheckoutForm(input) {
 
 // Frontend contract for the future POST /api/orders/create endpoint.
 // Deliberately excludes prices, totals, payment status and card details.
-export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
+export function buildCheckoutPayload({ items, orderAddons = [], form: input, validateCustomer = true, couponCode = "" }) {
   const form = sanitizeCheckoutForm(input);
-  const errors = validateCheckoutForm(form);
+  const errors = validateCustomer ? validateCheckoutForm(form) : {};
   const lines = [];
   if (!Array.isArray(items) || !items.length || items.length > 50) errors.items = "Your bag must contain between 1 and 50 items";
   const addOnSlug = (row, product) => ADD_ONS.find((addon) => addon.slug === row?.slug || addon.name === row?.name)?.slug
@@ -141,12 +141,13 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input }) {
     errors: {},
     payload: {
       currency: "LKR", paymentMethod: "payhere",
-      customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone, company: form.showCompany ? form.company : "" },
+      customer: { firstName: form.firstName || "Checkout", lastName: form.lastName || "Customer", email: form.email || "checkout@example.invalid", phone: form.phone || "+94771234567", company: form.showCompany ? form.company : "" },
       fulfilment: { method: form.area === "pickup" ? "pickup" : "delivery", areaId: form.area,
-        address: form.area === "pickup" ? null : { line1: form.address, city: form.city, district: form.district, postalCode: form.postal, country: "LK" } },
+        address: form.area === "pickup" ? null : { line1: form.address || "Checkout quote", city: form.city || "Colombo", district: form.district || "Colombo", postalCode: form.postal || "00100", country: "LK" } },
       billingAddress: form.billingDifferent ? { line1: form.billAddress, city: form.billCity, district: form.billDistrict, postalCode: form.billPostal, country: "LK" } : null,
       gift: { isGift: form.gift, message: form.gift ? form.giftMessage : "" },
       note: combineOrderNotes(form.bagNotes, form.showNotes ? form.notes : ""), items: lines, orderAddOnSlugs: [...new Set(orderSlugs)],
+      ...(couponCode ? { couponCode } : {}),
     },
   };
 }

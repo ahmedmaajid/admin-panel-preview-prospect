@@ -24,7 +24,7 @@ export function receiptFor(order) {
     whatsappUrl: order.channel === "whatsapp" ? whatsappOrderHref(order, { phone: site.contact.whatsapp, base: site.url }) : null,
     paymentReceived: order.channel === "whatsapp" ? order.paymentStatus === "paid" : hasVerifiedPayment(order),
     paymentExpiresAt: order.paymentExpiresAt, paymentStartedAt: order.paymentStartedAt, recoveryStartedAt: order.recoveryStartedAt,
-    total: order.totalMinor / 100, subtotal: order.subtotalMinor / 100, fulfilmentFee: order.feeMinor / 100,
+    total: order.totalMinor / 100, subtotal: order.subtotalMinor / 100, fulfilmentFee: order.feeMinor / 100, discountMinor: order.discountMinor || 0, coupon: order.coupon || null,
     items: order.items.map(({ ownDesignUrl: _privateAsset, mockup: _adminPreview, ...item }) => item),
     orderAddons: order.orderAddOns, customer: { name: order.customer.name, email: order.customer.email, phone: order.customer.phone },
     fulfilment: { method: order.fulfilment.type, label: order.fulfilment.type === "pickup" ? "Collection" : "Delivery",

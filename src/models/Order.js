@@ -67,6 +67,8 @@ const OrderSchema = new Schema(
     requestHash: { type: String, select: false },
     subtotalMinor: Number,
     feeMinor: Number,
+    discountMinor: { type: Number, default: 0, min: 0 },
+    coupon: { type: new Schema({ code: String, discountType: { type: String, enum: ["fixed", "percentage"] }, discountValue: Number, discountAmount: Number, discountAmountMinor: Number }, { _id: false }), default: undefined },
     totalMinor: Number,
     currency: { type: String, enum: ["LKR"] },
     paymentMode: { type: String, enum: ["sandbox", "live"] },

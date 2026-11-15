@@ -38,14 +38,32 @@ export function nextPaymentAttempt(order, now = new Date(), acknowledgement = {}
   if (new Date(order.paymentExpiresAt) <= now) throw new CheckoutError("Refresh the order price before paying.", 409);
   if (attempts.length >= MAX_PAYMENT_ATTEMPTS) throw new CheckoutError("Please contact Colour Press before trying another payment.", 409);
   const sequence = attempts.length + 1;
-  return { reference: `${order.orderReference || order.orderId}-A${String(sequence).padStart(2, "0")}`, sequence, state: "pending", amountMinor: order.totalMinor, currency: order.currency, startedAt: now, quoteSnapshot: { totalMinor: order.totalMinor, subtotalMinor: order.subtotalMinor, feeMinor: order.feeMinor, items: order.items || [], orderAddOns: order.orderAddOns || [] } };
+  return { reference: `${order.orderReference || order.orderId}-A${String(sequence).padStart(2, "0")}`, sequence, state: "pending", amountMinor: order.totalMinor, currency: order.currency, startedAt: now, quoteSnapshot: { totalMinor: order.totalMinor, subtotalMinor: order.subtotalMinor, feeMinor: order.feeMinor, discountMinor: order.discountMinor || 0, coupon: order.coupon || null, items: order.items || [], orderAddOns: order.orderAddOns || [] } };
 }
 
 // Metadata only. Card details, private cover text, notes and upload URLs are excluded.
 export function gatewayItems(order) {
   const clean = (value, max) => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, max);
-  const fields = { items: clean(order.items.map((item) => `${item.name} x ${item.quantity}`).join(", "), 180), custom_1: order.orderReference || order.orderId };
-  const rows = order.items.map((item) => ({ name: item.name, code: item.productCode || String(item.product || "product"), quantity: item.quantity, unitMinor: item.unitMinor }));
+  const fields = { items: clean([order.items.map((item) => `${item.name} x ${item.quantity}`).join(", "), order.coupon?.code ? `Promo ${order.coupon.code}` : ""].filter(Boolean).join(", "), 180), custom_1: order.orderReference || order.orderId };
+  const merchandise = order.items.map((item) => ({ name: item.name, code: item.productCode || String(item.product || "product"), quantity: item.quantity, unitMinor: item.unitMinor }));
+  const merchandiseMinor = merchandise.reduce((sum, row) => sum + row.unitMinor * row.quantity, 0);
+  const discountMinor = order.discountMinor || 0;
+  if (!Number.isSafeInteger(discountMinor) || discountMinor < 0 || discountMinor > merchandiseMinor) throw new CheckoutError("The saved coupon breakdown needs investigation.", 409);
+  // Allocate the coupon proportionally across merchandise rows, then split a
+  // row when cents cannot be evenly divided by its quantity. PayHere receives
+  // only non-negative item amounts and the rows still sum to the saved total.
+  const allocations = merchandise.map(row => merchandiseMinor ? Number(BigInt(discountMinor) * BigInt(row.unitMinor) * BigInt(row.quantity) / BigInt(merchandiseMinor)) : 0);
+  let remainder = discountMinor - allocations.reduce((sum, amount) => sum + amount, 0);
+  for (let i = 0; remainder > 0 && i < allocations.length; i = (i + 1) % allocations.length) { allocations[i]++; remainder--; }
+  const rows = merchandise.flatMap((row, index) => {
+    const lineTotal = row.unitMinor * row.quantity - allocations[index];
+    const low = Math.floor(lineTotal / row.quantity);
+    const highCount = lineTotal % row.quantity;
+    const result = [];
+    if (row.quantity - highCount > 0) result.push({ ...row, quantity: row.quantity - highCount, unitMinor: low });
+    if (highCount > 0) result.push({ ...row, quantity: highCount, unitMinor: low + 1 });
+    return result;
+  });
   if (order.feeMinor) rows.push({ name: "Delivery", code: "delivery", quantity: 1, unitMinor: order.feeMinor });
   for (const addon of order.orderAddOns || []) rows.push({ name: addon.name, code: "order-addon", quantity: 1, unitMinor: minorUnits(addon.price) });
   if (rows.reduce((sum, row) => sum + row.unitMinor * row.quantity, 0) !== order.totalMinor) throw new CheckoutError("The saved order breakdown needs investigation.", 409);
