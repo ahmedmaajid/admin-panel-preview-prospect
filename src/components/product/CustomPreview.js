@@ -65,6 +65,7 @@ export default function CustomPreview({
   onView,
   binding = "",
   spiralColour = "black",
+  spiralColourHex = "",
   // bare: fill the parent with no backdrop, cropped to the book (used in the product gallery)
   bare = false,
   // customiser placement: "top" | "bottom" | "right"; falls back to preview.nameArea
@@ -91,7 +92,7 @@ export default function CustomPreview({
   const coverArt = designImage || preview.coverImage || "";
   const usePhoto = Boolean(coverArt);
   const spiral = String(binding || "").toLowerCase().includes("spiral");
-  const wire = spiralColour === "white"
+  const wire = spiralColourHex ? [spiralColourHex, spiralColourHex, spiralColourHex] : spiralColour === "white"
     ? ["#FFFFFF", "#E7E4DD", "#BDB9B0"]
     : ["#555555", "#1C1C1C", "#050505"];
   const motion = "motion-reduce:!transition-none motion-reduce:!animate-none";

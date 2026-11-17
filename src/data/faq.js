@@ -1,6 +1,6 @@
 // FAQ copy. Every answer is backed by the pricing config, site settings or corporate data;
 // numbers are read from those files so they stay in sync when the client changes them.
-import { ADD_ONS, BINDINGS, COVER_TYPES, DELIVERY_AFTER_DISPATCH, DELIVERY_AREAS, FOIL_COLOURS, FROM_PRICE, FULFILMENT, LAYOUTS, PROCESSING_TIME } from "@/config/pricing";
+import { ADD_ONS, DELIVERY_AFTER_DISPATCH, DELIVERY_AREAS, FOIL_COLOURS, FROM_PRICE, FULFILMENT, LAYOUTS, PROCESSING_TIME } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { services, steps, howIntro } from "@/data/corporate";
 
@@ -41,7 +41,7 @@ export const faqGroups = [
     items: [
       { q: "What can I personalise?", a: "Every planner and notebook can carry a name or initials. You choose the font style and where it sits on the cover, and the preview shows how it will read." },
       { q: "Which foil colours are available?", a: `${list(FOIL_COLOURS.map((c, i) => (i ? lower(c) : c)))}.` },
-      { q: "Which covers and bindings can I choose?", a: `${COVER_TYPES.map((c, i) => (i ? lower(c.label) : c.label)).join(" or ")}, each ${BINDINGS.map((b) => lower(b.label)).join(" or ")}. The binding does not change the price.` },
+      { q: "Which covers and bindings can I choose?", a: "Available cover types, bindings and Spiral colours vary by product. Any additional binding price is shown beside that choice on the product page." },
       { q: "Which page styles do notebooks come in?", a: "Ruled, dotted, blank or mixed (ruled and dotted)." },
       { q: "Which extras can I add?", a: `${list(extras.map((a) => `${lower(a.name)} (${lkr(a.price)})`))}.`.replace(/^./, (c) => c.toUpperCase()) },
       { q: "How long does a personalised order take?", a: `Each book is made to order and takes ${PROCESSING_TIME} to make. ${DELIVERY_AFTER_DISPATCH}` },

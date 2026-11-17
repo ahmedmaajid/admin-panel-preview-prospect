@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { requireActiveAdmin, isSameOrigin } from "@/lib/admin-request";
+import { boundedText, requireBrowserOrigin } from "@/lib/checkout-security";
+import connectDB from "@/lib/mongodb";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
+import { BINDING_PRICING_KEY, bindingPricingFor, cleanBindingPricing } from "@/lib/binding-pricing";
+import { invalidateStorefrontProducts } from "@/lib/redis-cache";
+
+const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function GET(request) {
+  if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+  try {
+    await connectDB();
+    const saved = await BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean();
+    return json({ settings: bindingPricingFor(saved) });
+  } catch {
+    return json({ message: "Binding pricing is unavailable." }, 503);
+  }
+}
+
+export async function PUT(request) {
+  try { requireBrowserOrigin(request); } catch { return json({ message: "Request not allowed." }, 403); }
+  const actor = await requireActiveAdmin(request);
+  if (!actor || !isSameOrigin(request)) return json({ message: "Please sign in again." }, 401);
+  try {
+    const body = cleanBindingPricing(JSON.parse(await boundedText(request, 2048)));
+    await connectDB();
+    const settings = await BindingPricingSettings.findOneAndUpdate(
+      { key: BINDING_PRICING_KEY },
+      { $set: { ...body, updatedBy: String(actor.admin._id) }, $setOnInsert: { key: BINDING_PRICING_KEY } },
+      { upsert: true, returnDocument: "after", runValidators: true },
+    ).lean();
+    await invalidateStorefrontProducts();
+    return json({ settings: bindingPricingFor(settings), message: "Price management saved. Product pages and new orders now use these prices and options." });
+  } catch (error) {
+    return json({ message: error instanceof SyntaxError ? "Invalid request." : error.message || "Could not save binding pricing." }, 400);
+  }
+}

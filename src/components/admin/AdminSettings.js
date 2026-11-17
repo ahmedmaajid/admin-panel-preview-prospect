@@ -5,7 +5,6 @@ import { adminFetch } from "@/lib/admin-fetch";
 
 const input = "mt-1 w-full rounded-sm bg-neutral-100 px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-blue-500/30 disabled:opacity-50";
 
-
 function CredentialSettings() {
   const [username, setUsername] = useState(""); const [currentPassword, setCurrentPassword] = useState(""); const [newPassword, setNewPassword] = useState(""); const [confirmation, setConfirmation] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
   useEffect(() => { adminFetch("/api/admin/settings").then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.message); setUsername(data.username); }).catch((error) => setMessage(error.message || "Unable to load settings.")); }, []);

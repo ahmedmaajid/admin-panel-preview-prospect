@@ -23,7 +23,7 @@ const mocks = {
   "@/lib/email/events": "export function emailEvent({ orderId, customer }, kind) { return { key: `${orderId}:${kind}`, kind, recipient: customer.email, state: 'pending', createdAt: new Date() }; }",
   "@/lib/delivery-estimate": "export async function currentDeliveryEstimate() { return { source: 'normal', calculatedAt: new Date() }; }",
 };
-mocks["@/lib/checkout-security"] = `export const requireBrowserOrigin = () => {}; export const requireOwner = () => 'isolated-test-owner'; export const readCheckoutJson = request => request.json(); export const limitCheckout = async () => {}; export const requestNetwork = () => 'isolated-test-network';`;
+mocks["@/lib/checkout-security"] = `export const requireBrowserOrigin = () => {}; export const boundedText = request => request.text(); export const requireOwner = () => 'isolated-test-owner'; export const readCheckoutJson = request => request.json(); export const limitCheckout = async () => {}; export const requestNetwork = () => 'isolated-test-network';`;
 mocks["@/lib/admin-request"] = `export async function requireActiveAdmin() { return globalThis.couponTestAdmin || null; } export const isSameOrigin = () => true;`;
 const hooks = registerHooks({
   resolve(specifier, context, next) {
@@ -62,6 +62,11 @@ try {
     coverTypes: ["hardcover"], bindings: ["hardbound"], spiralColours: [], innerPages: [], isActive: true,
     tags: ["pricing-review", "client-2027"],
   });
+  const spiralProduct = await Product.create({
+    name: "Coupon Spiral Planner", slug: "coupon-spiral-planner", type: "planner", category: category._id,
+    basePrice: 5000, layouts: [{ label: "Weekly", value: "weekly", hardcoverPrice: 5000, softcoverPrice: 4500 }],
+    coverTypes: ["hardcover"], bindings: ["spiral", "hardbound"], spiralColours: ["black", "white"], innerPages: [], isActive: true,
+  });
   await AddOn.create({ name: "Gift wrap", slug: "gift-wrap", price: 500, showAtCheckout: true, isActive: true });
   const savedCoupon = await Coupon.create({ code: "WELCOME300", discountType: "fixed", discountValue: 300, minimumOrderAmount: 4000, isActive: true });
   const payload = {
@@ -97,6 +102,24 @@ try {
   const adminUpdate = await adminDetail.PATCH(new NextRequest(`http://localhost:3000/api/admin/coupons/${createdCoupon._id}`, { method: "PATCH", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: JSON.stringify({ code: "ADMIN50", discountType: "fixed", discountValue: 50, minimumOrderAmount: null, startsAt: null, expiresAt: null, isActive: true }) }), { params: Promise.resolve({ id: createdCoupon._id }) });
   assert.equal(adminUpdate.status, 200);
   assert.equal((await adminUpdate.json()).coupon.isActive, true);
+  const bindingPricingRoute = await import("../src/app/api/admin/settings/binding-pricing/route.js");
+  const bindingPricingSave = await bindingPricingRoute.PUT(new NextRequest("http://localhost:3000/api/admin/settings/binding-pricing", { method: "PUT", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: JSON.stringify({ bindings: [{ value: "spiral", label: "Spiral bound", surcharge: 450, active: true }, { value: "hardbound", label: "Hardbound", surcharge: 250, active: true }, { value: "perfectbound", label: "Perfect bound", surcharge: 0, active: true }, { value: "linen-bound", label: "Linen bound", surcharge: 800, active: true }], spiralColours: [{ value: "black", label: "Black", hex: "#202020", active: true }, { value: "white", label: "White", hex: "#F5F3EE", active: true }, { value: "rose-gold", label: "Rose gold", hex: "#B76E79", active: true }] }) }));
+  assert.equal(bindingPricingSave.status, 200);
+  assert.equal((await bindingPricingRoute.GET(new NextRequest("http://localhost:3000/api/admin/settings/binding-pricing"))).status, 200);
+  payload.acceptedTotalMinor = 595000;
+  const hardboundQuote = await priceCheckout(payload, "isolated-test-owner");
+  assert.equal(hardboundQuote.items[0].unitMinor, 525000);
+  assert.deepEqual(hardboundQuote.items[0].addOns, [{ name: "Hardbound surcharge", price: 250 }]);
+  await Product.updateOne({ _id: spiralProduct._id }, { $addToSet: { bindings: "linen-bound", spiralColours: "rose-gold" } });
+  const spiralPayload = { ...payload, items: payload.items.map(item => ({ ...item, productSlug: spiralProduct.slug, selection: { ...item.selection, binding: "spiral", spiralColour: "rose-gold" } })) };
+  const spiralQuote = await priceCheckout(spiralPayload, "isolated-test-owner");
+  assert.equal(spiralQuote.items[0].unitMinor, 545000);
+  assert.equal(spiralQuote.items[0].spiralColourLabel, "Rose gold");
+  assert.deepEqual(spiralQuote.items[0].addOns, [{ name: "Spiral binding surcharge", price: 450 }]);
+  const newBindingPayload = { ...payload, items: payload.items.map(item => ({ ...item, productSlug: spiralProduct.slug, selection: { ...item.selection, binding: "linen-bound", spiralColour: "" } })) };
+  const newBindingQuote = await priceCheckout(newBindingPayload, "isolated-test-owner");
+  assert.equal(newBindingQuote.items[0].unitMinor, 580000);
+  assert.equal(newBindingQuote.items[0].bindingLabel, "Linen bound");
   const adminDelete = await adminDetail.DELETE(new NextRequest(`http://localhost:3000/api/admin/coupons/${createdCoupon._id}`, { method: "DELETE", headers: { origin: "http://localhost:3000" } }), { params: Promise.resolve({ id: createdCoupon._id }) });
   assert.equal(adminDelete.status, 204);
   const create = await import("../src/app/api/orders/create/route.js");
@@ -104,7 +127,7 @@ try {
   const result = await response.json();
   assert.equal(response.status, 200, JSON.stringify(result));
   const order = await TestOrder.findOne({ orderId: result.orderId }).lean();
-  assert.equal(order.totalMinor, 570000);
+  assert.equal(order.totalMinor, 595000);
   assert.equal(order.discountMinor, 30000);
   assert.deepEqual(order.coupon, { code: "WELCOME300", discountType: "fixed", discountValue: 300, discountAmount: 300, discountAmountMinor: 30000 });
   assert.match(result.whatsappUrl, /Promo%20code/);
@@ -117,7 +140,7 @@ try {
   await assert.rejects(Coupon.create({ code: "WELCOME300", discountType: "fixed", discountValue: 100, isActive: true }), error => error.code === 11000);
   await Coupon.updateOne({ _id: savedCoupon._id }, { $set: { isActive: false } });
   await assert.rejects(priceCheckout(payload, "isolated-test-owner"), /not active/);
-  console.log("PASS: isolated server pricing applies the coupon to merchandise, preserves delivery, snapshots the order and generates the matching WhatsApp amount.");
+  console.log("PASS: isolated server pricing applies coupons and the admin-managed Spiral surcharge, preserves delivery, snapshots orders and generates the matching WhatsApp amount.");
   console.log("PASS: order placement revalidates the coupon after deactivation.");
 } finally {
   if (mongoose.connection.readyState === 1) {

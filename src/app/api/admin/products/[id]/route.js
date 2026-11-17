@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
 import Product from "@/models/Product";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
+import connectDB from "@/lib/mongodb";
+import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 import { parseProductInput, ProductInputError } from "@/lib/product-input";
 import { validateProductReferences } from "@/lib/product-references";
@@ -33,7 +36,10 @@ export async function PUT(request, context) {
     try { body = JSON.parse(raw); } catch { return json({ message: "Invalid product details." }, 400); }
     const updatedAt = new Date(body.updatedAt);
     if (!body.updatedAt || Number.isNaN(updatedAt.getTime())) return json({ message: "Reload the product before saving." }, 400);
-    const data = parseProductInput(body);
+    await connectDB();
+    const savedPricing = await BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean();
+    const pricing = bindingPricingFor(savedPricing);
+    const data = parseProductInput(body, { bindingValues: new Set(pricing.bindings.map((item) => item.value)), spiralColourValues: new Set(pricing.spiralColours.map((item) => item.value)) });
     await validateProductReferences(data);
     const previous = await Product.findById(id).lean();
     if (await Product.exists({ _id: { $ne: id }, $or: [{ slug: data.slug }, { previousSlugs: data.slug }] })) return json({ message: "That URL is already reserved by another product." }, 409);

@@ -1,10 +1,12 @@
 import { createHash } from "crypto";
 import { cache } from "react";
-import { BINDINGS, COVER_TYPES } from "@/config/pricing";
+import { COVER_TYPES } from "@/config/pricing";
 import connectDB from "@/lib/mongodb";
 import { getRedisJson, getStorefrontCacheVersion, setRedisJson } from "@/lib/redis-cache";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
+import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
 
 const CATEGORY_IDS = { "2027-year-planners": "planners" };
 const SORTS = {
@@ -108,10 +110,12 @@ async function getFacets(baseFilter, categoryScope, categories) {
     } },
   ]);
   const activeIds = new Set(result.categories.map((row) => String(row._id)));
+  const pricing = bindingPricingFor(await BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean());
+  const activeBindingValues = new Set(pricing.bindings.filter((option) => option.active).map((option) => option.value));
   return {
     categories: categories.filter((category) => activeIds.has(String(category._id))).map(publicCategory),
     layout: groupOptions(result.layouts), cover: groupOptions(result.covers, COVER_TYPES),
-    binding: groupOptions(result.bindings, BINDINGS), pages: groupOptions(result.pages),
+    binding: groupOptions(result.bindings.filter((row) => activeBindingValues.has(row._id)), pricing.bindings.filter((option) => option.active)), pages: groupOptions(result.pages),
     colour: [], price: priceBands(result.prices.map((row) => row._id).filter(Number.isFinite)),
     personal: result.personal.length > 0,
   };

@@ -6,6 +6,9 @@ import AddOn from "@/models/AddOn";
 import Category from "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import Product from "@/models/Product";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
+import connectDB from "@/lib/mongodb";
+import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 
 const MAX_REQUEST_SIZE = 64_000;
@@ -43,12 +46,15 @@ async function listProducts(request) {
     ];
   }
 
-  const products = await Product.find(filter)
+  const [products, savedPricing] = await Promise.all([Product.find(filter)
     .select("name slug type category shortDescription description basePrice quoteOnly images coverTypes bindings spiralColours layouts isActive isFeatured isNewArrival tags createdAt")
     .populate("category", "name")
     .sort({ updatedAt: -1 })
     .limit(200)
-    .lean();
+    .lean(), BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean()]);
+  const pricing = bindingPricingFor(savedPricing);
+  const bindingLabels = new Map(pricing.bindings.map((option) => [option.value, option.label]));
+  const spiralColourLabels = new Map(pricing.spiralColours.map((option) => [option.value, option.label]));
 
   return json({
     products: products.map((product) => ({
@@ -63,8 +69,8 @@ async function listProducts(request) {
       quoteOnly: Boolean(product.quoteOnly),
       image: product.images?.[0]?.url || "",
       coverTypes: product.coverTypes || [],
-      bindings: product.bindings || [],
-      spiralColours: product.spiralColours || [],
+      bindings: (product.bindings || []).map((value) => bindingLabels.get(value) || value),
+      spiralColours: (product.spiralColours || []).map((value) => spiralColourLabels.get(value) || value),
       layouts: (product.layouts || []).map((layout) => layout.label),
       isActive: product.isActive !== false,
       isFeatured: Boolean(product.isFeatured),
@@ -86,13 +92,14 @@ export async function GET(request) {
     }
 
     const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
-    const [categories, covers, addOns] = await Promise.all([
+    const [categories, covers, addOns, savedPricing] = await Promise.all([
       Category.find().select("name").sort({ order: 1, name: 1 }).lean(),
       CoverDesign.find(includeInactive ? {} : { isActive: { $ne: false } }).select("name code image thumbnail priceAdd isActive").sort({ order: 1, name: 1 }).lean(),
       AddOn.find(includeInactive ? {} : { isActive: true }).select("name price isActive").sort({ order: 1, name: 1 }).lean(),
+      BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean(),
     ]);
 
-    return json({ categories, covers, addOns });
+    return json({ categories, covers, addOns, bindingPricing: bindingPricingFor(savedPricing) });
   } catch {
     return json({ message: "Unable to load product options. Please retry." }, 503);
   }
@@ -108,7 +115,10 @@ export async function POST(request) {
       return json({ message: "Please sign in again." }, 401);
     }
 
-    const productData = parseProductInput(await readJson(request));
+    await connectDB();
+    const savedPricing = await BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean();
+    const pricing = bindingPricingFor(savedPricing);
+    const productData = parseProductInput(await readJson(request), { bindingValues: new Set(pricing.bindings.map((item) => item.value)), spiralColourValues: new Set(pricing.spiralColours.map((item) => item.value)) });
     await validateProductReferences(productData);
 
     if (await Product.exists({ previousSlugs: productData.slug })) return json({ message: "That URL is reserved by an existing record." }, 409);

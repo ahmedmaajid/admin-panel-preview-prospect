@@ -53,7 +53,7 @@ export function optionLine(item) {
   const cover = config.cover || "";
   const allows = product?.covers?.find((row) => row.name === cover)?.allowsColour;
   const pages = config.pages || "";
-  return [cover, config.paper, config.finish, config.binding, config.spiralColour ? `${config.spiralColour} spiral` : "", allows ? config.colour : "", pages].filter(Boolean).join(", ");
+  return [cover, config.paper, config.finish, config.binding, config.spiralColour ? `${config.spiralColourLabel || config.spiralColour} spiral` : "", allows ? config.colour : "", pages].filter(Boolean).join(", ");
 }
 
 export function personalLine(item) {

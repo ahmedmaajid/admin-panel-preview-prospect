@@ -151,9 +151,11 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const isGift = product.type === "gift-set";
   const previewSrc = selection.coverMode === "solid" ? product.images?.[0]?.url || "" : (!ownFile && cover?.image) || product.images?.[0]?.url || "";
 
-  const bindingPrice = (editing ? product.prices?.[selection.cover] : selection.price) ?? (binding
+  const bindingBasePrice = (editing ? product.prices?.[selection.cover] : selection.price) ?? (binding
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
+  const bindingSurcharge = Number(binding?.bindingSurcharge) || 0;
+  const bindingPrice = bindingBasePrice + bindingSurcharge;
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
   const personalisationPrice = textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" "));
   const paperPrice = paperUpgradePrice(selection.paper, product.addons);
@@ -353,7 +355,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       unitPrice: total,
       qty,
       img: previewSrc,
-      checkoutProduct: { ...product, prices: { ...product.prices, [selection.cover || binding?.cover || "hardcover"]: bindingPrice } },
+      // Preserve the product's per-cover base price. The binding surcharge is
+      // derived separately and the checkout server recalculates both values.
+      checkoutProduct: product,
       config: {
         ...saved,
         sku: product.sku,
@@ -367,7 +371,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         cover: selection.coverMode === "solid" ? SOLID_COVER_ID : ownFile || cover?.name,
         colour: showColour ? selection.coverMode === "solid" ? selection.solidColour : colour?.name : "",
         binding: binding?.name,
+        bindingLabel: binding?.bindingLabel || BINDING_DETAILS[binding?.binding]?.label || binding?.name,
         spiralColour: selection.binding === "spiral" ? selection.spiralColour || "black" : "",
+        spiralColourLabel: selection.binding === "spiral" ? product.spiralColourOptions?.find((item) => item.value === selection.spiralColour)?.label || selection.spiralColour || "black" : "",
         pages: page?.name ?? page?.label ?? "",
         paper: selection.paper || saved.paper || "", finish: selection.finish || saved.finish || "",
         name: personalName,
@@ -483,6 +489,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             onView={setView}
             binding={[binding?.binding, binding?.id, binding?.name].filter(Boolean).join(" ")}
             spiralColour={selection.spiralColour || "black"}
+            spiralColourHex={product.spiralColourOptions?.find((item) => item.value === selection.spiralColour)?.hex}
           />
         </div>
         <div className={`relative z-10 min-h-0 min-w-0 flex-1 flex-col bg-white md:w-1/2 ${previewLarge ? "hidden" : "flex"}`}>
@@ -552,7 +559,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                 <p className="mb-3 text-[14px] font-medium">Binding <span className="font-normal text-mid">· {optionTouched.binding ? BINDING_DETAILS[selection.binding]?.label || "Selected" : "Choose one"}</span></p>
                 <div className="grid grid-cols-2 gap-1">
                   {bindings.filter((item) => item.cover === selection.cover).map((item) => {
-                    const detail = BINDING_DETAILS[item.binding] || { label: item.name, description: item.note };
+                    const detail = BINDING_DETAILS[item.binding] || { label: item.bindingLabel || item.name, description: item.note };
                     return <button key={item.id} type="button" aria-pressed={optionTouched.binding && bindingId === item.id} onClick={() => {
                       onSelect?.({ binding: item.binding || item.id });
                       setOptionTouched((current) => ({ ...current, binding: true }));
@@ -560,12 +567,13 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                       {detail.image && <span className="relative mb-2 block size-12"><Image src={detail.image} alt="" fill sizes="48px" className="object-contain" /></span>}
                       <span className="text-[15px] font-medium">{detail.label}</span>
                       <span className="mt-1 text-[13px] leading-snug text-mid">{detail.description}</span>
+                      {Number(item.bindingSurcharge) > 0 && <span className="mt-1 text-[12px] font-medium text-[#51483f]">+ {rs(Number(item.bindingSurcharge))}</span>}
                     </button>;
                   })}
                 </div>
               </fieldset>
               {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className="grid grid-cols-2 gap-1">
-                {product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value === "white" ? "White" : "Black"}</button>)}
+                {product.spiralColourOptions?.length ? product.spiralColourOptions.map((option) => <button key={option.value} type="button" aria-pressed={selection.spiralColour === option.value} onClick={() => onSelect?.({ spiralColour: option.value })} className={choice(selection.spiralColour === option.value)}><span className="mr-2 inline-block size-3 rounded-full border" style={{ backgroundColor: option.hex }} />{option.label}</button>) : product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value}</button>)}
               </div></fieldset>}
               {product.paperOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.paper} className={optionBlock(!optionTouched.paper)}><legend className="mb-3 text-[14px] font-medium">Paper</legend><div className="flex flex-col gap-1">
                 {product.paperOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.paper && selection.paper === value} onClick={() => {

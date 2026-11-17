@@ -20,7 +20,7 @@ export async function GET(request) {
     // WhatsApp orders receive their ID at submission; PayHere orders after
     // verified capture. Both remain trackable after cancellation or refund.
     const order = await Order.findOne({ trackingId: token })
-      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.spiralColour items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor discountMinor coupon orderAddOns currency paymentMode paymentStatus")
+      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.bindingLabel items.spiralColour items.spiralColourLabel items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name subtotalMinor totalMinor feeMinor discountMinor coupon orderAddOns currency paymentMode paymentStatus")
       .lean();
     if (!order) return response({ message: "We couldn't find an order for that tracking ID." }, 404);
     return response({ order: {
@@ -39,7 +39,7 @@ export async function GET(request) {
       coupon: order.coupon || null,
       orderAddOns: order.orderAddOns || [],
       deliveryEstimate: order.deliveryEstimate || null,
-      items: order.items.map(({ name, quantity, image, unitMinor, lineMinor, layout, coverType, binding, spiralColour, innerPages, cover, colour, personalisation, addOns }) => ({
+      items: order.items.map(({ name, quantity, image, unitMinor, lineMinor, layout, coverType, binding, bindingLabel, spiralColour, spiralColourLabel, innerPages, cover, colour, personalisation, addOns }) => ({
         name,
         quantity,
         image: typeof image === "string" && (/^\/(?!\/)/.test(image) || /^https:\/\/(?:res\.cloudinary\.com|images\.pexels\.com)\//.test(image)) ? image : null,
@@ -49,8 +49,8 @@ export async function GET(request) {
           layout?.label && !name?.toLowerCase().replace(/&/g, "and").includes(layout.label.toLowerCase()) && { label: "Layout", value: layout.label },
           coverType && { label: "Cover type", value: coverType === "hardcover" ? "Hardcover" : "Softcover" },
           cover?.name && { label: "Cover", value: cover.name },
-          binding && { label: "Binding", value: binding === "hardbound" ? "Hardbound" : "Spiral" },
-          spiralColour && { label: "Spiral colour", value: spiralColour },
+          binding && { label: "Binding", value: bindingLabel || (binding === "hardbound" ? "Hardbound" : binding === "spiral" ? "Spiral" : binding) },
+          spiralColour && { label: "Spiral colour", value: spiralColourLabel || spiralColour },
           innerPages?.label && { label: "Pages", value: innerPages.label },
           colour?.name && { label: "Colour", value: colour.name },
           personalisation?.text && { label: "Personalisation", value: personalisation.text },

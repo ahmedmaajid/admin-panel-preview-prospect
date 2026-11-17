@@ -1,7 +1,7 @@
 const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
 const coverTypes = new Set(["hardcover", "softcover"]);
-const bindings = new Set(["spiral", "hardbound", "perfectbound"]);
-const spiralColours = new Set(["black", "white"]);
+const defaultBindings = new Set(["spiral", "hardbound", "perfectbound"]);
+const defaultSpiralColours = new Set(["black", "white"]);
 const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
 const objectIdPattern = /^[a-f0-9]{24}$/i;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -71,7 +71,7 @@ function cleanRows(value, label, max, mapper) {
   });
 }
 
-export function parseProductInput(body) {
+export function parseProductInput(body, { bindingValues = defaultBindings, spiralColourValues = defaultSpiralColours } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) fail("Invalid product details.");
 
   const name = cleanText(body.name, "Product name", { required: true, max: 200 });
@@ -123,11 +123,11 @@ export function parseProductInput(body) {
   if (selectedPlacements.some((value) => !placements.has(value))) fail("Select valid personalisation placements.");
 
   const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
-  const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 3);
-  const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 2);
+  const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 30);
+  const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 30);
   if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
-  if (selectedBindings.some((value) => !bindings.has(value))) fail("Select valid bindings.");
-  if (selectedSpiralColours.some((value) => !spiralColours.has(value))) fail("Select valid spiral colours.");
+  if (selectedBindings.some((value) => !bindingValues.has(value))) fail("Select valid bindings from Price Management.");
+  if (selectedSpiralColours.some((value) => !spiralColourValues.has(value))) fail("Select valid spiral colours from Price Management.");
   if (selectedBindings.includes("spiral") && selectedSpiralColours.length === 0) fail("Select at least one spiral colour.");
 
   return {

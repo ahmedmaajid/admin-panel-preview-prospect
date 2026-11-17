@@ -33,7 +33,6 @@ const COVER_NOTE = {
   hardcover: "A firm board that holds its shape on a desk.",
   softcover: "A lighter cover, easier to carry in a bag.",
 };
-const BIND_LABEL = { hardbound: "Hardbound", spiral: "Spiral bound", perfectbound: "Perfect bound" };
 const BIND_NOTE = {
   hardbound: "A traditional book finish with a firm spine.",
   spiral: "Opens flat, and the pages turn on a wire.",
@@ -142,6 +141,7 @@ export default function ProductDetail(props) {
 
 function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice }) {
   const router = useRouter();
+  const bindingLabels = { hardbound: "Hardbound", spiral: "Spiral bound", perfectbound: "Perfect bound", ...Object.fromEntries((product.bindingOptions || []).map((item) => [item.value, item.label])) };
   const covers = product.coverTypes?.length
     ? product.coverTypes
     : ["hardcover"];
@@ -172,7 +172,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     bindings.includes("hardbound") ? "hardbound" : bindings[0],
   );
   const [bindingStep, setBindingStep] = useState("binding");
-  const spiralColours = product.spiralColours?.length ? product.spiralColours : SPIRAL_COLOURS.map((item) => item.value);
+  const spiralColourOptions = product.spiralColourOptions?.length ? product.spiralColourOptions : SPIRAL_COLOURS;
+  const spiralColours = product.spiralColours?.length ? product.spiralColours : spiralColourOptions.map((item) => item.value);
   const [spiralColour, setSpiralColour] = useState(spiralColours.includes("black") ? "black" : spiralColours[0]);
   const [innerPage, setInnerPage] = useState(pages.some(page => page.value === initialPageChoice) ? initialPageChoice : pages[0]?.value ?? "");
   const [paper, setPaper] = useState(product.paperOptions?.[0] || "");
@@ -244,18 +245,18 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const showStickyBar = barOn && !actionsVisible;
 
   const layout = layouts.find((l) => l.value === layoutValue) ?? layouts[0];
-  // TODO: confirm binding prices with the client. Hardbound and spiral bound currently cost the same.
   const bindingPrice =
     layout[`${cover}Price`] ??
     product.prices[cover] ??
     product.prices.hardcover;
+  const bindingSurcharge = Number(product.bindingOptions?.find((item) => item.value === binding)?.surcharge) || 0;
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
   const displayName = product.clientCatalogue && coverMode === "collection" && chosenCover ? `${chosenCover.name} — ${product.name}` : product.name;
   const selectedPage = pages.find((p) => p.value === innerPage);
   const solid = SOLID_COVERS.find((item) => item.name === solidColour) || SOLID_COVERS[0];
   const coverChoiceLabel = coverMode === "solid" ? `${solid.name} solid cover` : coverMode === "upload" ? "Your own artwork" : chosenCover?.name;
-  const price = bindingPrice + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0) + paperUpgradePrice(paper, product.addons);
+  const price = bindingPrice + bindingSurcharge + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0) + paperUpgradePrice(paper, product.addons);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
     const delta = nextPrice - price;
@@ -281,7 +282,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     layouts.length > 1 ? layout.label : null,
     coverMode === "upload" ? `Own design: ${ownDesign || "PDF pending"}` : coverMode === "solid" ? `Solid ${solid.name}` : chosenCover?.name,
     COVER_LABEL[cover],
-    BIND_LABEL[binding] || binding,
+    bindingLabels[binding] || binding,
     binding === "spiral" ? `${spiralColour} spiral` : null,
     pageLabel,
     paper,
@@ -306,8 +307,10 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       coverType: cover,
       cover: coverMode === "solid" ? SOLID_COVER_ID : coverMode === "upload" ? ownDesign : chosenCover?.name || "",
       bindingId: `${cover}-${binding}`,
-      binding: `${COVER_LABEL[cover]} ${BIND_LABEL[binding] || binding}`,
+      binding: `${COVER_LABEL[cover]} ${bindingLabels[binding] || binding}`,
+      bindingLabel: bindingLabels[binding] || binding,
       spiralColour: binding === "spiral" ? spiralColour : "",
+      spiralColourLabel: binding === "spiral" ? spiralColourOptions.find((item) => item.value === spiralColour)?.label || spiralColour : "",
       pageId: innerPage || "",
       pages: pageLabel || "",
       paper, finish,
@@ -329,6 +332,9 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       covers: product.covers || [],
       colours: product.colours || [],
       bindings: product.bindings || [],
+      bindingOptions: product.bindingOptions || [],
+      spiralColours: product.spiralColours || [],
+      spiralColourOptions: product.spiralColourOptions || [],
       pages: product.pages || [],
       addons: product.addons || [],
       images: product.images || [],
@@ -388,7 +394,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     sku: product.sku || product.slug,
     qty,
     cover: coverMode === "solid" ? "Solid colour" : coverMode === "upload" ? ownDesign : chosenCover?.name,
-    binding: `${COVER_LABEL[cover] || cover} ${BIND_LABEL[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
+    binding: `${COVER_LABEL[cover] || cover} ${bindingLabels[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
     colour: coverMode === "solid" ? solid.name : colourName,
     pages: pageLabel,
     paper, finish,
@@ -411,17 +417,17 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const coverPhoto = coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
-    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} bare />,
+    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
   } : coverMode === "solid" ? {
     key: `solid-${solid.name}-${binding}`,
     label: `${solid.name} solid cover`,
-    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} colour={solid.hex} designImage="" binding={binding} spiralColour={spiralColour} bare />,
+    render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} colour={solid.hex} designImage="" binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
   } : chosenCover && spiral
     ? {
         // a flat photo can't show the binding, so draw it on the board with the coil
         key: `design-${chosenCover.id}-spiral`,
         label: chosenCover.name,
-        render: () => <CustomPreview designImage={chosenCover.image} binding={binding} spiralColour={spiralColour} bare />,
+        render: () => <CustomPreview designImage={chosenCover.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
       }
     : chosenCover
     ? {
@@ -490,7 +496,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const barLine = [
     layout.label,
     coverChoiceLabel,
-    BIND_LABEL[binding] || binding,
+    bindingLabels[binding] || binding,
     binding === "spiral" ? `${spiralColour} wire` : null,
     pageLabel,
   ]
@@ -511,7 +517,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       >
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-3 sm:h-[76px] sm:gap-5 md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
           <span className="relative grid size-10 shrink-0 place-items-center sm:size-12">
-            {product.clientCatalogue ? coverMode === "solid" ? <CustomPreview preview={{ coverImage: "" }} colour={solid.hex} binding={binding} spiralColour={spiralColour} bare /> : coverMode === "upload" ? <span className="text-[11px]">PDF</span> : chosenCover && <Image src={chosenCover.mockup || chosenCover.image} alt="" fill sizes="48px" className="object-contain" /> : <BookPreview {...preview} className="w-[80%]" />}
+            {product.clientCatalogue ? coverMode === "solid" ? <CustomPreview preview={{ coverImage: "" }} colour={solid.hex} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare /> : coverMode === "upload" ? <span className="text-[11px]">PDF</span> : chosenCover && <Image src={chosenCover.mockup || chosenCover.image} alt="" fill sizes="48px" className="object-contain" /> : <BookPreview {...preview} className="w-[80%]" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-montreal text-[15px] font-normal text-head sm:text-[16px]">
@@ -629,7 +635,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                   <span className="block text-[16px] font-semibold text-neutral-900">{product.clientCatalogue ? "Choose your finish and binding" : "Choose your cover and finish"}</span>
                   <span className="mt-2 block text-[15px] leading-relaxed text-mid">{product.clientCatalogue ? "Choose your options, then add your personal touches in Customise this." : `Explore ${coverDesigns.length || "our"} cover designs, choose your binding and make it yours.`}</span>
                   <span className="mt-1 block truncate text-[14px] font-normal text-mid">
-                    {[layouts.length > 1 ? layout.label : null, coverChoiceLabel, COVER_LABEL[cover], BIND_LABEL[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
+                    {[layouts.length > 1 ? layout.label : null, coverChoiceLabel, COVER_LABEL[cover], bindingLabels[binding] || binding, pageLabel, colourName].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="flex w-full items-center justify-center gap-2 border-t border-neutral-200 pt-4 text-[13px] font-medium text-neutral-900">
@@ -805,7 +811,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 <legend className={choiceLabel}>
                   <span>Binding:</span>
                   {bindingStep === "binding" && <span className="text-[13px] font-medium text-mid/70">
-                    {BIND_LABEL[binding] || binding}
+                    {bindingLabels[binding] || binding}
                   </span>}
                 </legend>
                 <div className="relative overflow-hidden">
@@ -823,16 +829,17 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                       />
                       <span className="flex min-w-0 flex-col gap-3">
                         <span className="relative block h-16 w-12 shrink-0 overflow-hidden bg-neutral-50">
-                          <Image src={BIND_IMAGE[b]} alt="" fill sizes="48px" className="object-cover" />
+                          <Image src={BIND_IMAGE[b] || BIND_IMAGE.hardbound} alt="" fill sizes="48px" className="object-cover" />
                         </span>
                         <span>
-                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{BIND_LABEL[b] || b}</span>
+                        <span className="block font-montreal text-[15px] font-medium text-[#111]">{bindingLabels[b] || b}</span>
                         {BIND_NOTE[b] && <span className="mt-0.5 block font-glacial text-[15px] leading-snug font-normal text-mid">{BIND_NOTE[b]}</span>}
+                        {Number(product.bindingOptions?.find((item) => item.value === b)?.surcharge) > 0 && <span className="mt-1 block font-montreal text-[13px] font-medium text-[#51483f]">+ LKR {Number(product.bindingOptions.find((item) => item.value === b).surcharge).toLocaleString("en-LK")}</span>}
                         </span>
                       </span>
                     </label>
                     <button type="button" onClick={() => setBindingPreview(b)} className="mx-3 my-3 text-left text-[12px] text-mid underline underline-offset-4 hover:text-neutral-900">
-                      View {BIND_LABEL[b]?.toLowerCase() || b} image
+                      View {bindingLabels[b]?.toLowerCase() || b} image
                     </button>
                     </div>
                   ))}
@@ -842,13 +849,14 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                   <p className={`${choiceLabel} mb-3`}>Choose spiral colour <span className="text-[13px] font-medium text-mid/70 capitalize">{spiralColour}</span></p>
                 <div className="grid grid-cols-2 gap-3">
                   {spiralColours.map((value) => {
-                    const label = SPIRAL_COLOURS.find((item) => item.value === value)?.label || value;
+                    const colourOption = spiralColourOptions.find((item) => item.value === value);
+                    const label = colourOption?.label || value;
                     return (
                       <label key={value} className="cursor-pointer">
                         <input type="radio" name="spiral-colour" value={value} checked={spiralColour === value} onChange={() => setSpiralColour(value)} className="peer sr-only" />
                         <span className="block rounded-md bg-neutral-50 p-2 transition-colors hover:bg-[#f1eeea] peer-checked:bg-[#eae5df] peer-focus-visible:bg-[#e7e1da]">
                           <span className="relative block aspect-square overflow-hidden rounded-sm bg-neutral-50">
-                            <Image src={`/images/products/bindings/${value === "white" ? "white" : "black"}_spiral_closeup.png`} alt={`${label} spiral binding close-up`} fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />
+                            {value === "black" || value === "white" ? <Image src={`/images/products/bindings/${value}_spiral_closeup.png`} alt={`${label} spiral binding close-up`} fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" /> : <span className="absolute inset-0 grid place-items-center text-sm text-neutral-500" style={{ backgroundColor: `${colourOption?.hex || "#ddd"}22` }}><span className="size-10 rounded-full border shadow-sm" style={{ backgroundColor: colourOption?.hex || "#ddd" }} /></span>}
                           </span>
                           <span className="block py-3 text-center font-montreal text-[15px] font-medium text-neutral-900">{label}</span>
                         </span>
@@ -1046,14 +1054,14 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         }}
       />}
       {bindingPreview && (
-        <div role="dialog" aria-modal="true" aria-label={`${BIND_LABEL[bindingPreview]} image`} className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" onClick={() => setBindingPreview("")}>
+        <div role="dialog" aria-modal="true" aria-label={`${bindingLabels[bindingPreview]} image`} className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" onClick={() => setBindingPreview("")}>
           <div className="relative w-full max-w-[600px] bg-[#f7f5f0] p-4 sm:p-6" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between gap-4">
-              <h2 className="font-montreal text-[17px]">{BIND_LABEL[bindingPreview]}</h2>
+              <h2 className="font-montreal text-[17px]">{bindingLabels[bindingPreview]}</h2>
               <button type="button" autoFocus onClick={() => setBindingPreview("")} className="text-[14px] underline underline-offset-4">Close</button>
             </div>
             <div className="relative h-[min(70vh,650px)] w-full">
-              <Image src={BIND_IMAGE[bindingPreview]} alt={`${BIND_LABEL[bindingPreview]} example`} fill sizes="(max-width: 640px) 100vw, 600px" className="object-contain" />
+              <Image src={BIND_IMAGE[bindingPreview] || BIND_IMAGE.hardbound} alt={`${bindingLabels[bindingPreview]} example`} fill sizes="(max-width: 640px) 100vw, 600px" className="object-contain" />
             </div>
           </div>
         </div>

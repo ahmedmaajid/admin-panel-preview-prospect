@@ -8,6 +8,8 @@ import "@/models/CoverCollection";
 import CoverDesign from "@/models/CoverDesign";
 import { getProductBySlug as getStaticProductBySlug } from "@/lib/products";
 import Product from "@/models/Product";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
+import { BINDING_PRICING_KEY, bindingPricingFor } from "./binding-pricing.js";
 import { centreLetterPreview, hasCentreLetter } from "@/lib/triumph-card";
 
 const CATEGORY_IDS = { "2027-year-planners": "planners" };
@@ -26,12 +28,7 @@ const LEGACY_PRODUCT_SLUGS = {
 };
 const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
 
-const bindingName = (cover, binding) => {
-  const coverLabel = cover === "hardcover" ? "Hardcover" : "Softcover";
-  return `${coverLabel} ${binding === "spiral" ? "spiral bound" : binding === "perfectbound" ? "perfect bound" : "hardbound"}`;
-};
-
-function serializeProduct(product) {
+function serializeProduct(product, pricing = bindingPricingFor(null)) {
   const category = product.category;
   const covers = (product.customisation?.coverDesigns || []).map((cover) => ({
     id: String(cover._id),
@@ -47,14 +44,21 @@ function serializeProduct(product) {
     colours: (cover.colours || []).map((colour) => ({ name: colour.name, hex: colour.hex })),
     price: Number(cover.priceAdd) || 0,
   }));
+  const activeBindings = pricing.bindings.filter((option) => option.active);
+  const activeBindingValues = new Set(activeBindings.map((option) => option.value));
   const bindings = (product.coverTypes || []).flatMap((cover) =>
-    (product.bindings || []).map((binding) => ({
+    (product.bindings || []).filter((binding) => activeBindingValues.has(binding)).map((binding) => {
+      const option = activeBindings.find((item) => item.value === binding);
+      return {
       id: `${cover}-${binding}`,
       cover,
       binding,
-      name: bindingName(cover, binding),
+      name: `${cover === "hardcover" ? "Hardcover" : "Softcover"} ${option.label}`,
+      bindingLabel: option.label,
+      bindingSurcharge: option.surcharge,
       note: binding === "spiral" ? "Opens flat for easy writing" : "A clean, traditional book finish",
-    })),
+    };
+    }),
   );
   const pages = (product.innerPages || []).map((page) => ({
     id: page.value,
@@ -103,7 +107,9 @@ function serializeProduct(product) {
     })),
     coverTypes: product.coverTypes || [],
     bindings,
-    spiralColours: product.spiralColours || [],
+    bindingOptions: activeBindings,
+    spiralColourOptions: pricing.spiralColours.filter((option) => option.active && (product.spiralColours || []).includes(option.value)),
+    spiralColours: pricing.spiralColours.filter((option) => option.active && (product.spiralColours || []).includes(option.value)).map((option) => option.value),
     innerPages: (product.innerPages || []).map((page) => ({
       label: page.label,
       value: page.value,
@@ -151,16 +157,20 @@ export async function getProductDetailBySlug(slug) {
   await connection();
   await connectDB();
   const canonicalSlug = legacySlug || slug;
-  const product = await Product.findOne({ $or: [{ slug: canonicalSlug }, { previousSlugs: canonicalSlug }], isActive: true })
+  const [product, pricingSettings] = await Promise.all([
+    Product.findOne({ $or: [{ slug: canonicalSlug }, { previousSlugs: canonicalSlug }], isActive: true })
     .populate("category", "name slug")
     .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
     .populate("addOns", "name slug price image description")
-    .lean();
+    .lean(),
+    BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean(),
+  ]);
   if (product?.category) {
     const giftWrap = await AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean();
     product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
     product.customisation.coverDesigns = await CoverDesign.find({ isActive: true }).sort({ order: 1, name: 1 }).populate("collection", "name").lean();
-    return serializeProduct(product);
+    const bindingPricing = bindingPricingFor(pricingSettings);
+    return { ...serializeProduct(product, bindingPricing), bindingPricing };
   }
 
   // Keep unrelated legacy informational pages working, but never serve a stale

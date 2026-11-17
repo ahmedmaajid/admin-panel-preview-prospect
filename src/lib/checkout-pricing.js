@@ -3,6 +3,7 @@ import { isSouthKoreaSerif, resolvePersonalisationFont } from "@/config/fonts";
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
 import Coupon from "@/models/Coupon";
+import BindingPricingSettings from "@/models/BindingPricingSettings";
 import "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
@@ -17,6 +18,7 @@ import { personalisationLength, personalisationLimit } from "./personalisation-t
 import { allowsBindingAddon } from "./binding-addons.js";
 import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
 import { calculateCouponDiscount, validateCouponCode } from "./coupon.js";
+import { BINDING_PRICING_KEY, bindingPricingFor } from "./binding-pricing.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -33,12 +35,18 @@ function designUrl(url, slug, owner) {
 }
 export async function priceCheckout(body, owner, { allowPricingReview = false } = {}) {
   const couponCode = validateCouponCode(body.couponCode);
-  const products = await Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
+  const [products, giftWrap, bindingPricingSettings] = await Promise.all([
+    Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
     .populate("category", "isActive")
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
-    .populate({ path: "addOns", match: { isActive: true } }).lean();
+    .populate({ path: "addOns", match: { isActive: true } }).lean(),
+    AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean(),
+    BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean(),
+  ]);
+  const bindingPricing = bindingPricingFor(bindingPricingSettings);
+  const activeBindings = bindingPricing.bindings.filter((option) => option.active);
+  const activeSpiralColours = bindingPricing.spiralColours.filter((option) => option.active);
   const bySlug = new Map(products.map((product) => [product.slug, product]));
-  const giftWrap = await AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean();
   for (const product of products) product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
   const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
   for (const product of products) product.customisation.coverDesigns = collectionCovers;
@@ -71,15 +79,17 @@ export async function priceCheckout(body, owner, { allowPricingReview = false } 
     if (product.layouts.length && !layout) fail(`Choose a valid layout for ${product.name}.`);
     if (!product.layouts.length && s.layout && s.layout !== "default") fail("Invalid layout.");
     if (product.coverTypes.length && !product.coverTypes.includes(s.coverType)) fail("Choose a valid cover type.");
-    const binding = ["spiral", "hardbound", "perfectbound"].find((value) =>
-      [value, `${s.coverType === "hardcover" ? "Hardcover" : "Softcover"} ${value === "spiral" ? "Spiral bound" : value === "perfectbound" ? "Perfect bound" : "Hardbound"}`.toLowerCase(),
-        `${s.coverType} ${value === "spiral" ? "spiral bound" : value === "perfectbound" ? "perfect bound" : "hard bound"}`].includes(s.binding?.toLowerCase()));
+    const requestedBinding = String(s.binding || "").trim().toLowerCase();
+    const bindingOption = activeBindings.find((option) => option.value === requestedBinding || option.label.toLowerCase() === requestedBinding || `${s.coverType} ${option.label}`.toLowerCase() === requestedBinding);
+    const binding = bindingOption?.value;
     if (product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
-    if (binding === "spiral" && !product.spiralColours.includes(s.spiralColour)) fail("Choose an available spiral colour.");
+    if (binding && !bindingOption) fail("This binding is no longer available. Please refresh your bag.");
+    if (binding === "spiral" && (!product.spiralColours.includes(s.spiralColour) || !activeSpiralColours.some((colour) => colour.value === s.spiralColour))) fail("Choose an available spiral colour.");
     if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
     let unit = minorUnits(layout ? layout[`${s.coverType}Price`] : product.basePrice);
     const addOns = [];
     const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
+    if (bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
     if ([...chosen].some((slug) => !allowsBindingAddon({ slug }, binding))) fail("Book ribbons are only available with hardbound or perfect-bound books. Please remove the ribbon or change your binding.");
@@ -151,7 +161,8 @@ export async function priceCheckout(body, owner, { allowPricingReview = false } 
     return {
       product: product._id, productCode: product.slug, name: product.name, image: product.images?.[0]?.url || "",
       layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
-      binding, spiralColour: binding === "spiral" ? s.spiralColour : undefined, innerPages, cover,
+      binding, bindingLabel: bindingOption?.label, spiralColour: binding === "spiral" ? s.spiralColour : undefined,
+      spiralColourLabel: binding === "spiral" ? activeSpiralColours.find((colour) => colour.value === s.spiralColour)?.label : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
       ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], note: item.note }) } : {}),
       colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",

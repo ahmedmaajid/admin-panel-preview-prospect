@@ -12,6 +12,7 @@ const root = process.cwd();
 const mocks = {
   "@/models/Product": "export default { find() { return { populate() {return this}, async lean() {return globalThis.pricingProducts} } } }",
   "@/models/AddOn": "export default { findOne() { return { async lean() { return globalThis.pricingGiftWrap || null } } }, find() { return { async lean() {return globalThis.pricingGiftWrap?.showAtCheckout ? [globalThis.pricingGiftWrap] : []} } } }",
+  "@/models/BindingPricingSettings": "export default { findOne() { return { async lean() { return globalThis.pricingBindingSettings || null } } } }",
   "@/models/Category": "export default {}",
   "@/models/CoverDesign": "export default { find() { return { async lean() {return []} } } }",
   "@/lib/font-catalogue": 'export async function getPersonalisationFonts() { return [{id:"plain",name:"Plain",fileUrl:"",isActive:true}] }',
@@ -74,8 +75,30 @@ test("spiral ribbons are rejected at checkout, while bands work for every bindin
     if (binding === "spiral") await assert.rejects(priceCheckout(request,"owner"),/Book ribbons are only available/);
     else assert.equal((await priceCheckout(request,"owner")).totalMinor,320000);
     request.items[0].addOnSlugs = ["book-band"];
-    assert.equal((await priceCheckout(request,"owner")).totalMinor,325000);
+    assert.equal((await priceCheckout(request,"owner")).totalMinor,binding === "spiral" ? 355000 : 325000);
   }
+});
+
+test("spiral binding adds the configured global surcharge and other bindings do not", async () => {
+  const fixture = product();
+  fixture.bindings = ["spiral", "hardbound"];
+  fixture.spiralColours = ["black", "white"];
+  globalThis.pricingProducts = [fixture];
+  const request = body({name:"",foil:""});
+  request.items[0].selection.binding = "spiral";
+  request.items[0].selection.spiralColour = "black";
+
+  globalThis.pricingBindingSettings = null;
+  assert.equal((await priceCheckout(request, "owner")).items[0].unitPrice, 3300);
+  globalThis.pricingBindingSettings = { spiralSurcharge: 450 };
+  const spiral = await priceCheckout(request, "owner");
+  assert.equal(spiral.items[0].unitPrice, 3450);
+  assert.deepEqual(spiral.items[0].addOns, [{ name: "Spiral binding surcharge", price: 450 }]);
+
+  request.items[0].selection.binding = "hardbound";
+  request.items[0].selection.spiralColour = "";
+  assert.equal((await priceCheckout(request, "owner")).items[0].unitPrice, 3000);
+  globalThis.pricingBindingSettings = null;
 });
 
 test("printed names and initials are free for notebooks and planners despite old catalogue fees", async () => {

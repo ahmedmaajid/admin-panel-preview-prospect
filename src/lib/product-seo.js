@@ -24,7 +24,8 @@ function displayedPrice(product) {
   const cover = product.coverTypes?.includes("hardcover") ? "hardcover" : product.coverTypes?.[0] || "hardcover";
   const layout = product.layouts?.[0];
   const base = layout?.[`${cover}Price`] ?? product.prices?.[cover] ?? product.basePrice;
-  const price = Number(base) + Number(product.covers?.[0]?.price || 0) + Number(product.innerPages?.[0]?.priceAdd || product.innerPages?.[0]?.price || 0);
+  const defaultBinding = product.bindingOptions?.find((option) => option.value === "hardbound") || product.bindingOptions?.[0];
+  const price = Number(base) + Number(defaultBinding?.surcharge || 0) + Number(product.covers?.[0]?.price || 0) + Number(product.innerPages?.[0]?.priceAdd || product.innerPages?.[0]?.price || 0);
   return Number.isFinite(price) && price > 0 ? price : null;
 }
 
