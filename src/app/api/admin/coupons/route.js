@@ -46,7 +46,7 @@ export async function GET(request) {
       Coupon.countDocuments(filter),
     ]);
     const stale = coupons.filter(coupon => coupon.status === "reserved" && coupon.reservationExpiresAt && new Date(coupon.reservationExpiresAt) <= now);
-    if (stale.length) {
+    if (stale.length && process.env.COLOURPRESS_READ_ONLY_PREVIEW !== "1") {
       await Promise.all(stale.map(coupon => releaseTerminalCouponReservation(Coupon, Order, coupon.reservedOrderId, now)));
       coupons = await Coupon.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean();
     }

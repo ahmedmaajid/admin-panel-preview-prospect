@@ -22,6 +22,27 @@ async function validSession(token) {
 
 export async function proxy(request) {
   const pathname = request.nextUrl.pathname;
+
+  if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") {
+    const safeMethod = request.method === "GET" || request.method === "HEAD";
+    if (!safeMethod && pathname !== "/api/admin/login") {
+      return NextResponse.json({ message: "This local preview is read-only." }, { status: 405, headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") return NextResponse.next();
+    if (pathname === "/admin/login" || pathname === "/api/admin/login") return NextResponse.next();
+
+    if (pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")) {
+      return NextResponse.json({ message: "This local preview is read-only." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin/")) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+  }
+
+  if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin/")) return NextResponse.next();
+
   if (pathname === "/admin/login" || pathname === "/api/admin/login") return NextResponse.next();
   if (await validSession(request.cookies.get("admin_session")?.value)) return NextResponse.next();
   if (pathname.startsWith("/api/admin/")) return NextResponse.json({ message: "Please sign in again." }, { status: 401, headers: { "Cache-Control": "no-store" } });
@@ -29,4 +50,4 @@ export async function proxy(request) {
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

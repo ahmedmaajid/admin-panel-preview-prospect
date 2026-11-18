@@ -31,6 +31,7 @@ export async function passwordMatches(password, stored) {
 
 async function bootstrapAdmin() {
   if (await Admin.exists({})) return true;
+  if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") return false;
   const username = sanitizeUsername(process.env.ADMIN_USERNAME);
   const password = process.env.ADMIN_PASSWORD;
   if (!username || !validPassword(password)) return false;
@@ -47,8 +48,10 @@ export async function authenticateAdmin(credentials) {
   if (!configured) return { status: "unconfigured" };
   const admin = await Admin.findOne({ username: credentials.username, active: true }).select("+passwordHash");
   if (!admin || !(await passwordMatches(credentials.password, admin.passwordHash))) return { status: "invalid" };
-  admin.lastLoginAt = new Date();
-  await admin.save();
+  if (process.env.COLOURPRESS_READ_ONLY_PREVIEW !== "1") {
+    admin.lastLoginAt = new Date();
+    await admin.save();
+  }
   return { status: "ok", admin };
 }
 
@@ -73,6 +76,7 @@ export async function loginIsLimited(request) {
 }
 
 export async function recordFailedLogin(request) {
+  if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") return;
   const now = new Date();
   const attempts = activeAttempts(await LoginAttempt.findOne({ clientKey: clientKey(request) }), now);
   attempts.push(now);
@@ -85,6 +89,7 @@ export async function recordFailedLogin(request) {
 }
 
 export async function clearLoginAttempts(request) {
+  if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") return;
   await LoginAttempt.deleteOne({ clientKey: clientKey(request) });
 }
 

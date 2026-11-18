@@ -14,6 +14,7 @@ export default async function connectDB() {
       serverSelectionTimeoutMS: 5000,
       maxPoolSize: 10,
       bufferCommands: false,
+      ...(process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1" ? { autoIndex: false, autoCreate: false } : {}),
     });
   }
   try {
