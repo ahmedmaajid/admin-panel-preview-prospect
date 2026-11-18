@@ -5,6 +5,7 @@ import { requireBrowserOrigin, requireOwner, readCheckoutJson, limitCheckout } f
 import { CheckoutError, paymentConfig, formatAmount, paymentHash } from "@/lib/payment-core";
 import { attemptsFor, nextPaymentAttempt, gatewayItems, quoteMatches, paymentStartCondition } from "@/lib/payment-attempts";
 import { requirePaymentStorage } from "@/lib/payment-storage";
+import Coupon from "@/models/Coupon";
 
 export async function POST(request) {
   try {
@@ -17,6 +18,7 @@ export async function POST(request) {
     const order = await privateOrder(request, body.orderId);
     if (order.channel === "whatsapp") throw new CheckoutError("This order uses payment arranged through WhatsApp.", 409);
     await requirePaymentStorage(Order, true);
+    if (order.coupon?.couponId && !await Coupon.exists({ _id: order.coupon.couponId, status: "reserved", reservedOrderId: order.orderId, reservationExpiresAt: { $gt: new Date() } })) throw new CheckoutError("This coupon reservation has expired. Reopen checkout to refresh the order before paying.", 409);
     if (order.paymentMode !== config.mode || order.paymentMerchant !== config.merchantId || order.totalMinor > config.maxMinor) throw new CheckoutError("This checkout is unavailable. Contact Colour Press.", 409);
     if (!quoteMatches(order, body)) return NextResponse.json({ message: "The order price changed. Please review it before paying.", code: "QUOTE_CHANGED" }, { status: 409, headers: { "Cache-Control": "no-store" } });
     const attempt = nextPaymentAttempt(order, new Date(), body);

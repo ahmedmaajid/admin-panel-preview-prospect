@@ -17,7 +17,8 @@ export async function POST(request) {
     if (!body.couponCode) throw new CheckoutError("Enter a promo code.");
     await connectDB();
     const quote = await priceCheckout(body, owner, { allowPricingReview: WHATSAPP_ONLY_CHECKOUT });
-    return json({ coupon: quote.coupon, subtotalMinor: quote.subtotalMinor, feeMinor: quote.feeMinor, orderAddOns: quote.orderAddOns, totalMinor: quote.totalMinor, discountMinor: quote.discountMinor });
+    const coupon = quote.coupon ? { code: quote.coupon.code, discountType: quote.coupon.discountType, discountValue: quote.coupon.discountValue, discountAmountMinor: quote.coupon.discountAmountMinor } : null;
+    return json({ coupon, subtotalMinor: quote.subtotalMinor, feeMinor: quote.feeMinor, orderAddOns: quote.orderAddOns, totalMinor: quote.totalMinor, discountMinor: quote.discountMinor });
   } catch (error) {
     return json({ message: error instanceof CheckoutError ? error.message : "Unable to check this promo code. Please retry." }, error.status || 503);
   }

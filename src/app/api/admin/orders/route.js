@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { requireActiveAdmin, isSameOrigin } from "@/lib/admin-request";
 import connectDB from "@/lib/mongodb";
 import Order from "@/models/Order";
+import Coupon from "@/models/Coupon";
 import { emailEvent } from "@/lib/email/events";
 import { scheduleOrderEmails } from "@/lib/email/after-response";
 import { ORDER_STATUSES, canTransitionOrder } from "@/lib/order-status";
 import { readCheckoutJson, requireBrowserOrigin } from "@/lib/checkout-security";
 import { financialAggregationStages, orderBalanceSettled, orderFinancials } from "@/lib/order-financials";
+import { releaseCouponForOrder } from "@/lib/coupon-lifecycle";
 
 const STATUSES = ORDER_STATUSES;
 // Sandbox fulfilment is only a local test and must never be enabled on a deployment.
@@ -83,6 +85,7 @@ export async function PATCH(request) {
     const shouldNotify = ["processing", "shipped", "delivered", "cancelled"].includes(body.status);
     const order = await Order.findOneAndUpdate({ _id: current._id, updatedAt: new Date(body.updatedAt), paymentRevision: current.paymentRevision === undefined ? { $exists: false } : current.paymentRevision, status: current.status, paymentStatus: current.paymentStatus, paymentReview: current.paymentReview, ...(current.captureVerified === true ? { captureVerified: true } : {}) },
       { $set: { status: body.status }, $push: { statusEvents: { from: current.status, to: body.status, admin: String(actor.admin._id), at: new Date(), reason }, ...(shouldNotify ? { emailEvents: emailEvent(current, body.status, reason) } : {}) } }, { returnDocument: "after" }).lean();
+    if (order && body.status === "cancelled") await releaseCouponForOrder(Coupon, order, { allowBeforeExpiry: true });
     if (order && shouldNotify) {
       scheduleOrderEmails(order.orderId, [`${order.orderId}/${body.status}`]);
       return json({ order });

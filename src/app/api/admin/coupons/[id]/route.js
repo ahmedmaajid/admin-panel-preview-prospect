@@ -1,11 +1,27 @@
 import { NextResponse } from "next/server";
 import { isSameOrigin, requireActiveAdmin } from "@/lib/admin-request";
-import { parseCouponInput } from "@/lib/coupon";
 import connectDB from "@/lib/mongodb";
 import Coupon from "@/models/Coupon";
+import Order from "@/models/Order";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const validId = id => /^[a-f0-9]{24}$/i.test(id);
+
+export async function GET(request, context) {
+  if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
+  try {
+    await connectDB();
+    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+    const { id } = await context.params;
+    if (!validId(id)) return json({ message: "Invalid coupon." }, 400);
+    const coupon = await Coupon.findById(id).lean();
+    if (!coupon) return json({ message: "Coupon not found." }, 404);
+    const order = coupon.redeemedOrderId
+      ? await Order.findById(coupon.redeemedOrderId).select("orderId orderReference createdAt total totalMinor paymentStatus status").lean()
+      : coupon.reservedOrderId ? await Order.findOne({ orderId: coupon.reservedOrderId }).select("orderId orderReference createdAt total totalMinor paymentStatus status").lean() : null;
+    return json({ coupon: { ...coupon, status: coupon.status || "legacy" }, order });
+  } catch { return json({ message: "Coupon details are unavailable." }, 503); }
+}
 
 export async function PATCH(request, context) {
   if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
@@ -13,32 +29,12 @@ export async function PATCH(request, context) {
     await connectDB();
     if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
     const { id } = await context.params;
-    if (!validId(id)) return json({ message: "Invalid promo code." }, 400);
-    if (Number(request.headers.get("content-length") || 0) > 12000) return json({ message: "Promo code details are too large." }, 413);
+    if (!validId(id)) return json({ message: "Invalid coupon." }, 400);
     let body;
-    try { body = JSON.parse(await request.text()); } catch { return json({ message: "Invalid promo code details." }, 400); }
-    const parsed = parseCouponInput(body);
-    if (parsed.error) return json({ message: parsed.error }, 400);
-    await Coupon.collection.createIndex({ code: 1 }, { unique: true, name: "coupon_code_unique" });
-    const coupon = await Coupon.findByIdAndUpdate(id, { $set: parsed.data }, { new: true, runValidators: true }).lean();
-    if (!coupon) return json({ message: "Promo code not found." }, 404);
+    try { body = await request.json(); } catch { return json({ message: "Invalid request." }, 400); }
+    if (!body || Object.keys(body).length !== 1 || body.action !== "cancel") return json({ message: "Only active coupons can be cancelled." }, 400);
+    const coupon = await Coupon.findOneAndUpdate({ _id: id, status: "active", isActive: true }, { $set: { status: "cancelled", isActive: false } }, { returnDocument: "after" }).lean();
+    if (!coupon) return json({ message: "This coupon is no longer active and cannot be cancelled." }, 409);
     return json({ coupon });
-  } catch (error) {
-    if (error.code === 11000) return json({ message: "That promo code is already in use." }, 409);
-    if (error.name === "ValidationError" || error.name === "CastError") return json({ message: "Check the promo code details." }, 400);
-    return json({ message: "Unable to update this promo code. Please retry." }, 503);
-  }
-}
-
-export async function DELETE(request, context) {
-  if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
-  try {
-    await connectDB();
-    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
-    const { id } = await context.params;
-    if (!validId(id)) return json({ message: "Invalid promo code." }, 400);
-    const coupon = await Coupon.findByIdAndDelete(id);
-    if (!coupon) return json({ message: "Promo code not found." }, 404);
-    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-  } catch { return json({ message: "Unable to remove this promo code. Please retry." }, 503); }
+  } catch { return json({ message: "Unable to cancel this coupon. Please retry." }, 503); }
 }

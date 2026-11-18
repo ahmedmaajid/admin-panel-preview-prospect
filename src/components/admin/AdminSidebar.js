@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type, Truck } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type, Truck, TicketPercent } from "lucide-react";
 
 const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
   { label: "Orders", value: "Orders", icon: ClipboardList },
   { label: "Delivery & Pre-orders", value: "Delivery & Pre-orders", icon: Truck },
   { label: "Fonts", value: "Fonts", icon: Type },
+  { label: "Coupons", value: "Coupons", icon: TicketPercent },
 ];
-const products = ["Product List", "Category", "Cover Designs", "Add Product", "Price Management", "Add-ons", "Promo Codes"];
+const products = ["Product List", "Category", "Cover Designs", "Add Product", "Price Management", "Add-ons"];
 const row = "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 motion-reduce:transition-none";
 
 export default function AdminSidebar({ active, onSelect }) {

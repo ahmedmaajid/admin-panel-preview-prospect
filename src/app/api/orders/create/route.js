@@ -2,6 +2,7 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Order from "@/models/Order";
+import Coupon from "@/models/Coupon";
 import { validateOrderInput } from "@/lib/checkout-validation";
 import { priceCheckout } from "@/lib/checkout-pricing";
 import { CheckoutError, paymentConfig } from "@/lib/payment-core";
@@ -13,9 +14,11 @@ import { emailEvent } from "@/lib/email/events";
 import { scheduleOrderEmails } from "@/lib/email/after-response";
 import { whatsappOrderHref } from "@/lib/whatsapp-order";
 import { site } from "@/lib/site";
+import { reserveCoupon, redeemCouponForOrder, releaseCouponForOrder } from "@/lib/coupon-lifecycle";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 export async function POST(request) {
+  let couponReservation = null;
   try {
     requireBrowserOrigin(request);
     const ownerHash = requireOwner(request);
@@ -42,26 +45,38 @@ export async function POST(request) {
     if (afterOrderId && !await Order.exists({ orderId: afterOrderId, ownerHash, paymentMode: config.mode, checkoutVersion: 2 })) throw new CheckoutError("Previous order not found in this browser.", 404);
     const previous = await Order.findOne({ $or: [{ idempotencyHash }, { activeCheckoutKey }] }).select("+requestHash +idempotencyHash").lean();
     const choice = (order) => json({ code: "PREVIOUS_PURCHASE", previousOrder: { orderId: order.orderId, orderReference: order.orderReference || order.orderId, paymentStatus: order.paymentStatus } }, 409);
-    const respond = (order, resumeExisting = false) => {
+    const respond = async (order, resumeExisting = false) => {
       if (!resumeExisting && order.requestHash !== requestHash) throw new CheckoutError("This checkout has changed. Start a new checkout.", 409);
+      if (order.channel === "whatsapp" && order.coupon?.couponId && !await redeemCouponForOrder(Coupon, order)) throw new CheckoutError("The coupon reservation needs review. Please contact Colour Press before retrying.", 409);
       if (order.channel === "whatsapp") scheduleOrderEmails(order.orderId, (order.emailEvents || []).filter(e => e.state === "pending").map(e => e.key));
       return json({ orderId: order.orderId, orderReference: order.orderReference || order.orderId, totalMinor: order.totalMinor, quoteVersion: order.quoteVersion || 1, paymentStatus: order.paymentStatus, paymentStartedAt: order.paymentStartedAt || null, resumeExisting,
         ...(order.channel === "whatsapp" ? { channel: "whatsapp", trackingId: order.trackingId, whatsappUrl: whatsappOrderHref(order, { phone: site.contact.whatsapp, base: site.url }) } : {}) });
     };
-    if (previous) return previous.paymentStartedAt && previous.idempotencyHash !== idempotencyHash ? choice(previous) : respond(previous);
+    if (previous) return previous.paymentStartedAt && previous.idempotencyHash !== idempotencyHash ? choice(previous) : await respond(previous);
     if (!afterOrderId && !whatsapp) {
       const recent = await Order.find({ ownerHash, paymentMode: config.mode, checkoutVersion: 2, paymentStartedAt: { $exists: true } }).sort({ createdAt: -1 }).limit(30).select("+requestHash +checkoutInput").lean();
       const similar = recent.find((order) => resemblesPurchase(body, order, requestHash));
       if (similar) return choice(similar);
     }
-    const quote = await priceCheckout(body, ownerHash);
+    const orderId = `CP${randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const paymentExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const quote = await priceCheckout(body, ownerHash, { couponOrderId: orderId });
     if (whatsapp && body.acceptedTotalMinor !== quote.totalMinor) return json({ code: "PRICE_CHANGED", message: "The catalogue prices have changed. Review the updated total before confirming your order.", quote: { totalMinor: quote.totalMinor, items: quote.items.map(item => ({ unitMinor: item.unitMinor })), orderAddOns: quote.orderAddOns } }, 409);
     const deliveryEstimate = await currentDeliveryEstimate();
     if (quote.totalMinor > config.maxMinor) throw new CheckoutError("This order exceeds the online payment limit. Please contact Colour Press.");
     const addr = body.fulfilment.address;
     let saved;
     try {
-      const orderId = `CP${randomUUID().replaceAll("-", "").toUpperCase()}`;
+      if (quote.coupon) {
+        try {
+          await reserveCoupon(Coupon, quote.coupon, { orderId, email: body.customer.email, expiresAt: paymentExpiresAt });
+          couponReservation = { orderId, coupon: { couponId: quote.coupon.couponId } };
+        } catch (error) {
+          const concurrent = await Order.findOne({ $or: [{ idempotencyHash }, { activeCheckoutKey }] }).select("+requestHash +idempotencyHash +checkoutInput").lean();
+          if (concurrent && concurrent.requestHash === requestHash) return await respond(concurrent);
+          throw error;
+        }
+      }
       const notifications = whatsapp ? ["placed", "admin_placed"].map(kind => emailEvent({ orderId, customer: body.customer }, kind)) : [];
       saved = await Order.create({
         orderId, orderReference: await nextOrderReference(), checkoutVersion: 2,
@@ -75,15 +90,23 @@ export async function POST(request) {
           city: addr?.city || "", district: addr?.district || "", postalCode: addr?.postalCode || "", country: "LK", note: body.note },
         billingAddress: body.billingAddress || undefined, isGift: body.gift.isGift, giftMessage: body.gift.isGift ? body.gift.message : "",
         channel: whatsapp ? "whatsapp" : "payhere", paymentStatus: "unpaid",
-        ...(whatsapp ? { status: "confirmed", trackingId: `CPTRK-${randomBytes(16).toString("hex").toUpperCase()}`, trackingActivatedAt: new Date(), statusEvents: [{ from: "pending", to: "confirmed", at: new Date(), reason: "Submitted by customer via WhatsApp checkout" }] } : { paymentExpiresAt: new Date(Date.now() + 30 * 60 * 1000) }),
+        ...(whatsapp ? { status: "confirmed", trackingId: `CPTRK-${randomBytes(16).toString("hex").toUpperCase()}`, trackingActivatedAt: new Date(), statusEvents: [{ from: "pending", to: "confirmed", at: new Date(), reason: "Submitted by customer via WhatsApp checkout" }] } : { paymentExpiresAt }),
       });
+      couponReservation = null;
     } catch (error) {
       if (error.code !== 11000) throw error;
+      if (couponReservation) {
+        await releaseCouponForOrder(Coupon, { orderId, ...couponReservation }, { allowBeforeExpiry: true });
+        couponReservation = null;
+      }
       saved = await Order.findOne({ $or: [{ idempotencyHash }, { activeCheckoutKey }] }).select("+requestHash").lean();
       if (!saved) throw error;
     }
-    return respond(saved);
+    return await respond(saved);
   } catch (error) {
+    if (couponReservation) {
+      try { await releaseCouponForOrder(Coupon, { orderId: couponReservation.orderId, coupon: couponReservation.coupon }, { allowBeforeExpiry: true }); } catch { /* Keep the reserved code for safe reconciliation if cleanup fails. */ }
+    }
     if (!(error instanceof CheckoutError)) console.error("checkout.create.failed", { name: error.name, code: error.code });
     return json({ message: error instanceof CheckoutError ? error.message : "We could not save your order. Please retry with the same checkout." }, error.status || 503);
   }

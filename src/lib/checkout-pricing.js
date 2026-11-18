@@ -17,7 +17,8 @@ import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pri
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
 import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
-import { calculateCouponDiscount, validateCouponCode } from "./coupon.js";
+import { calculateCouponDiscount, normalizeCustomerEmail, validateCouponCode } from "./coupon.js";
+import { releaseCouponIfStale } from "./coupon-lifecycle.js";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "./binding-pricing.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
@@ -33,7 +34,7 @@ function designUrl(url, slug, owner) {
     return asset.toString();
   } catch { fail("Please upload your cover PDF or PNG again in this browser before ordering."); }
 }
-export async function priceCheckout(body, owner, { allowPricingReview = false } = {}) {
+export async function priceCheckout(body, owner, { allowPricingReview = false, couponOrderId = "" } = {}) {
   const couponCode = validateCouponCode(body.couponCode);
   const [products, giftWrap, bindingPricingSettings] = await Promise.all([
     Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
@@ -178,8 +179,15 @@ export async function priceCheckout(body, owner, { allowPricingReview = false } 
   });
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
   const feeMinor = minorUnits(FULFILMENT[body.fulfilment.method].fee);
-  const couponDoc = couponCode ? await Coupon.findOne({ code: couponCode }).lean() : null;
-  const coupon = couponCode ? calculateCouponDiscount(couponDoc, subtotalMinor) : null;
+  let couponDoc = null;
+  if (couponCode) {
+    const email = normalizeCustomerEmail(body.customer?.email);
+    if (!email) fail("Enter the same valid email address you’ll use for this order before applying a coupon.");
+    const candidate = await Coupon.findOne({ $or: [{ normalizedCode: couponCode }, { code: couponCode }] }).select("_id").lean();
+    if (candidate) await releaseCouponIfStale(Coupon, candidate._id);
+    couponDoc = await Coupon.findOne({ $or: [{ normalizedCode: couponCode }, { code: couponCode }] }).lean();
+  }
+  const coupon = couponCode ? calculateCouponDiscount(couponDoc, subtotalMinor, new Date(), { email: body.customer?.email, orderId: couponOrderId }) : null;
   const discountMinor = coupon?.discountAmountMinor || 0;
   const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor;
   if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) fail("The order amount is invalid.");

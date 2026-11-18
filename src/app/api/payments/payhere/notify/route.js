@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Order from "@/models/Order";
+import Coupon from "@/models/Coupon";
 import { boundedText } from "@/lib/checkout-security";
 import { CheckoutError, paymentConfig, verifyNotification, minorUnits } from "@/lib/payment-core";
 import { validGatewayReference, notificationStatus } from "@/lib/payment-attempts";
 import { recordPaymentObservation } from "@/lib/payment-recording";
 import { scheduleOrderEmails } from "@/lib/email/after-response";
+import { finalizeCouponAfterPayment, releaseTerminalCouponReservation } from "@/lib/coupon-lifecycle";
 
 const reply = (message, status = 200) => NextResponse.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -28,10 +30,12 @@ export async function POST(request) {
       mode: config.mode, merchantId: fields.merchant_id, status: notificationStatus(fields),
       source: "payhere_notify", at: new Date(), method: fields.method,
     });
+    const couponFinalized = result.order.paymentStatus !== "paid" || await finalizeCouponAfterPayment(Coupon, Order, result.order);
+    if (["failed", "cancelled"].includes(result.order.paymentStatus)) await releaseTerminalCouponReservation(Coupon, Order, order.orderId);
     // Commit payment and email events before acknowledging PayHere. An interrupted
     // after-response send remains visible for an admin retry; no queue or cron.
     scheduleOrderEmails(order.orderId, result.emailKeys);
-    return reply(result.mismatch ? "Payment requires investigation." : "Recorded.", result.mismatch ? 400 : 200);
+    return reply(result.mismatch || !couponFinalized ? "Payment requires investigation." : "Recorded.", result.mismatch || !couponFinalized ? 400 : 200);
   } catch (error) {
     if (!(error instanceof CheckoutError)) console.error("payment.notification.failed", { name: error.name, code: error.code });
     return reply("Notification not recorded.", error.status || 503);

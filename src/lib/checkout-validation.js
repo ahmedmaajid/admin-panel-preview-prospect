@@ -67,11 +67,12 @@ export function validateOrderInput(body) {
 export function validateCouponQuoteInput(body) {
   object(body, ["currency", "paymentMethod", "customer", "fulfilment", "billingAddress", "gift", "note", "items", "orderAddOnSlugs", "acceptedTotalMinor", "couponCode"]);
   if (body.currency !== "LKR" || !body.fulfilment || !["pickup", "delivery"].includes(body.fulfilment.method) || body.fulfilment.areaId !== body.fulfilment.method) throw new CheckoutError("Choose a valid delivery method.");
+  if (!body.customer || typeof body.customer.email !== "string" || body.customer.email.length > 254 || !body.customer.email.trim()) throw new CheckoutError("Enter the same email address you’ll use for your order to check this coupon.");
   object(body.fulfilment, ["method", "areaId", "address"]);
   const quoteBody = {
     ...body,
     paymentMethod: "payhere",
-    customer: { firstName: "Checkout", lastName: "Customer", email: "checkout@example.invalid", phone: "+94771234567", company: "" },
+    customer: { firstName: "Checkout", lastName: "Customer", email: body.customer.email, phone: "+94771234567", company: "" },
     fulfilment: { method: body.fulfilment.method, areaId: body.fulfilment.method, address: body.fulfilment.method === "pickup" ? null : { line1: "Checkout quote", city: "Colombo", district: "Colombo", postalCode: "00100", country: "LK" } },
     billingAddress: null,
     gift: { isGift: false, message: "" },

@@ -5,10 +5,12 @@ import { requireBrowserOrigin, readCheckoutJson, limitCheckout } from "@/lib/che
 import { CheckoutError } from "@/lib/payment-core";
 import Admin from "@/models/Admin";
 import Order from "@/models/Order";
+import Coupon from "@/models/Coupon";
 import { reconciliationInput } from "@/lib/payment-reconciliation";
 import { recordPaymentObservation } from "@/lib/payment-recording";
 import { scheduleOrderEmails } from "@/lib/email/after-response";
 import { requirePaymentStorage } from "@/lib/payment-storage";
+import { finalizeCouponAfterPayment, releaseTerminalCouponReservation } from "@/lib/coupon-lifecycle";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -33,6 +35,8 @@ export async function POST(request) {
     if (!order) throw new CheckoutError("Order not found.", 404);
     const { observation, audit } = reconciliationInput(body, order, { id: String(admin._id), name: admin.displayName || admin.username });
     const result = await recordPaymentObservation(Order, order.orderId, observation, audit);
+    if (result.order.paymentStatus === "paid") await finalizeCouponAfterPayment(Coupon, Order, result.order);
+    if (["failed", "cancelled"].includes(result.order.paymentStatus)) await releaseTerminalCouponReservation(Coupon, Order, order.orderId);
     scheduleOrderEmails(order.orderId, result.emailKeys);
     const refreshed = await Order.findById(order._id).lean();
     return json({ order: refreshed });
