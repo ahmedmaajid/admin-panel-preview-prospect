@@ -69,7 +69,7 @@ export async function POST(request) {
     try {
       if (quote.coupon) {
         try {
-          await reserveCoupon(Coupon, quote.coupon, { orderId, email: body.customer.email, expiresAt: paymentExpiresAt });
+          await reserveCoupon(Coupon, quote.coupon, { orderId, expiresAt: paymentExpiresAt });
           couponReservation = { orderId, coupon: { couponId: quote.coupon.couponId } };
         } catch (error) {
           const concurrent = await Order.findOne({ $or: [{ idempotencyHash }, { activeCheckoutKey }] }).select("+requestHash +idempotencyHash +checkoutInput").lean();

@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import { reserveCoupon, redeemCouponForOrder, releaseCouponForOrder, releaseTerminalCouponReservation } from "../src/lib/coupon-lifecycle.js";
 
 function repositories(extraOrder = {}) {
-  const state = { coupon: { _id: "coupon-a", code: "SARAH10", normalizedCode: "SARAH10", normalizedEmail: "sarah@example.com", isActive: true, status: "active", expiresAt: null, startsAt: null }, order: { orderId: "order-a", _id: "mongo-order-a", paymentStatus: "unpaid", status: "pending", ...extraOrder } };
+  const state = { coupon: { _id: "coupon-a", code: "SARAH10", normalizedCode: "SARAH10", isActive: true, status: "active", expiresAt: null, startsAt: null }, order: { orderId: "order-a", _id: "mongo-order-a", paymentStatus: "unpaid", status: "pending", ...extraOrder } };
   const matches = (query) => {
     const coupon = state.coupon;
     if (!coupon || (query._id && query._id !== coupon._id) || (query.status && query.status !== coupon.status) || (query.redeemedOrderId && query.redeemedOrderId !== coupon.redeemedOrderId)) return false;
     if (query.normalizedCode && query.normalizedCode !== coupon.normalizedCode) return false;
-    if (query.normalizedEmail && query.normalizedEmail !== coupon.normalizedEmail) return false;
     if (query.isActive !== undefined && query.isActive !== coupon.isActive) return false;
     if (query.reservedOrderId && query.reservedOrderId !== coupon.reservedOrderId) return false;
     if (query.reservationExpiresAt instanceof Date && +query.reservationExpiresAt !== +coupon.reservationExpiresAt) return false;
@@ -31,24 +30,24 @@ function repositories(extraOrder = {}) {
 const couponSnapshot = { couponId: "coupon-a", code: "SARAH10" };
 const expiration = new Date("2030-01-01T00:30:00Z");
 
-test("one coupon is atomically reserved for only one order, while separate coupons remain independent", async () => {
+test("a shared coupon is atomically reserved for one of two different customers", async () => {
   const a = repositories();
   const results = await Promise.allSettled([
-    reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-a", email: "SARAH@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order }),
-    reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-b", email: "sarah@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order }),
+    reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-a", email: "first@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order }),
+    reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-b", email: "friend@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order }),
   ]);
   assert.equal(results.filter(item => item.status === "fulfilled").length, 1);
   assert.equal(a.state.coupon.status, "reserved");
 
   const b = repositories(); b.state.coupon._id = "coupon-b"; b.state.coupon.code = "SARAH500"; b.state.coupon.normalizedCode = "SARAH500";
-  await reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-a", email: "sarah@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order });
-  await reserveCoupon(b.Coupon, { couponId: "coupon-b", code: "SARAH500" }, { orderId: "order-c", email: "sarah@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: b.Order });
+  await reserveCoupon(a.Coupon, couponSnapshot, { orderId: "order-a", email: "friend@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: a.Order });
+  await reserveCoupon(b.Coupon, { couponId: "coupon-b", code: "SARAH500" }, { orderId: "order-c", email: "friend@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: b.Order });
   assert.equal(b.state.coupon.status, "reserved");
 });
 
-test("redemption is idempotent and links the individual coupon to the order", async () => {
+test("redemption is idempotent and links the shared coupon to its single order", async () => {
   const { state, Coupon, Order } = repositories();
-  await reserveCoupon(Coupon, couponSnapshot, { orderId: "order-a", email: "sarah@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: Order });
+  await reserveCoupon(Coupon, couponSnapshot, { orderId: "order-a", email: "friend@example.com", expiresAt: expiration, now: new Date("2030-01-01T00:00:00Z"), OrderModel: Order });
   const order = { ...state.order, coupon: { couponId: "coupon-a" } };
   assert.equal(await redeemCouponForOrder(Coupon, order, new Date("2030-01-01T00:05:00Z")), true);
   assert.equal(await redeemCouponForOrder(Coupon, order, new Date("2030-01-01T00:06:00Z")), true);

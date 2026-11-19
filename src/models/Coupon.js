@@ -3,8 +3,10 @@ import mongoose from "mongoose";
 const CouponSchema = new mongoose.Schema({
   code: { type: String, required: true, trim: true, uppercase: true, maxlength: 40 },
   normalizedCode: { type: String, required: true, trim: true, uppercase: true, maxlength: 40 },
-  assignedEmail: { type: String, required: true, trim: true, maxlength: 254 },
-  normalizedEmail: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+  // Optional historical snapshots from the earlier customer-assigned coupon flow.
+  // Shared coupons do not use customer identity for eligibility.
+  assignedEmail: { type: String, trim: true, maxlength: 254 },
+  normalizedEmail: { type: String, trim: true, lowercase: true, maxlength: 254 },
   customerName: { type: String, trim: true, maxlength: 240, default: "" },
   customerPhone: { type: String, trim: true, maxlength: 40, default: "" },
   discountType: { type: String, required: true, enum: ["fixed", "percentage"] },
@@ -24,7 +26,6 @@ const CouponSchema = new mongoose.Schema({
 // them remain readable as legacy history while enforcing uniqueness for every
 // newly issued, normalized code without rewriting production data.
 CouponSchema.index({ normalizedCode: 1 }, { unique: true, partialFilterExpression: { normalizedCode: { $type: "string" } }, name: "coupon_normalized_code_unique" });
-CouponSchema.index({ normalizedEmail: 1, createdAt: -1 }, { name: "coupon_customer_history" });
 CouponSchema.index({ status: 1, expiresAt: 1 }, { name: "coupon_status_expiry" });
 CouponSchema.index({ status: 1, reservedOrderId: 1, reservationExpiresAt: 1 }, { name: "coupon_reservation_owner" });
 

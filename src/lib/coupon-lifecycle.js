@@ -1,6 +1,5 @@
 import Order from "../models/Order.js";
 import { CheckoutError } from "./payment-core.js";
-import { normalizeCustomerEmail } from "./coupon.js";
 
 const activeWindow = (now) => ({
   $and: [
@@ -9,15 +8,12 @@ const activeWindow = (now) => ({
   ],
 });
 
-export async function reserveCoupon(CouponModel, coupon, { orderId, email, expiresAt, now = new Date(), OrderModel = Order }) {
+export async function reserveCoupon(CouponModel, coupon, { orderId, expiresAt, now = new Date(), OrderModel = Order }) {
   if (!coupon?.couponId || typeof orderId !== "string" || !orderId || !(expiresAt instanceof Date)) throw new CheckoutError("This coupon could not be reserved. Please retry.", 409);
   await releaseCouponIfStale(CouponModel, coupon.couponId, now, OrderModel);
-  const emailNormalized = normalizeCustomerEmail(email);
   const reserved = await CouponModel.findOneAndUpdate({
     _id: coupon.couponId,
     normalizedCode: coupon.code,
-    normalizedEmail: emailNormalized,
-    isActive: true,
     ...activeWindow(now),
     $or: [{ status: "active" }, { status: "reserved", reservedOrderId: orderId }],
   }, { $set: { status: "reserved", reservedOrderId: orderId, reservationExpiresAt: expiresAt } }, { returnDocument: "after" }).lean();
@@ -45,7 +41,7 @@ export async function finalizeCouponAfterPayment(CouponModel, OrderModel, order)
   const capture = (order.paymentTransactions || []).some(transaction => transaction.state === "paid" && transaction.paymentId && transaction.paymentId !== "0" && transaction.amountMinor === order.totalMinor && transaction.currency === order.currency && ["payhere_notify", "manual_dashboard"].includes(transaction.source));
   if (order.paymentStatus !== "paid" || order.captureVerified !== true || order.paymentReview || !capture) return false;
   if (await redeemCouponForOrder(CouponModel, order)) return true;
-  await OrderModel.updateOne({ _id: order._id, paymentStatus: "paid" }, { $set: { paymentReview: true }, $addToSet: { paymentReviewReasons: "The assigned coupon reservation could not be finalized after payment. Verify the coupon and order before fulfilment." } });
+  await OrderModel.updateOne({ _id: order._id, paymentStatus: "paid" }, { $set: { paymentReview: true }, $addToSet: { paymentReviewReasons: "The coupon reservation could not be finalized after payment. Verify the coupon and order before fulfilment." } });
   return false;
 }
 

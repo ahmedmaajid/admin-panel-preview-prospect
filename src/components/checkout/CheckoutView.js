@@ -192,7 +192,7 @@ function Summary({ items, checkoutAddons, addonsUnavailable, orderAddons, areaId
           </p>
         ))}
         <div className="rounded-[10px] border border-[#EFEFEF] bg-[#FAFAFA] p-3.5">
-          {coupon ? <div className="flex items-center justify-between gap-3"><div><p className="text-[13px] font-medium text-[#111]">Coupon applied</p><p className="mt-1 text-[13px] text-[#707070]">{coupon.coupon.code} · assigned to your checkout email</p></div><button type="button" onClick={onRemoveCoupon} className="min-h-9 rounded-full border border-[#E5E5E5] bg-white px-3 text-[13px] text-[#444] transition-colors hover:bg-[#F5F5F5]">Remove</button></div> : <><p className="text-[13px] font-medium text-[#111]">Have a coupon?</p><p id={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} className="mt-1 text-[12px] leading-relaxed text-[#707070]">Enter your code and the same email address you’ll use for this order. Each coupon can be redeemed once.</p><form onSubmit={onApplyCoupon} className="mt-3 flex gap-2"><label className="sr-only" htmlFor={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`}>Coupon code</label><input id={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`} aria-describedby={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} value={couponCode} maxLength={40} onChange={event => onCouponCodeChange(event.target.value.toUpperCase())} placeholder="Enter code" autoCapitalize="characters" className="min-h-10 min-w-0 flex-1 rounded-[8px] border border-[#E5E5E5] bg-white px-3 text-[14px] text-[#111] outline-none transition-colors placeholder:text-[#999] focus:border-[#CFCFCF]"/><button type="submit" disabled={couponBusy || !couponCode.trim()} className="min-h-10 rounded-full bg-[#111] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-not-allowed disabled:opacity-45">{couponBusy ? "Checking…" : "Apply"}</button></form></>}
+          {coupon ? <div className="flex items-center justify-between gap-3"><div><p className="text-[13px] font-medium text-[#111]">Coupon applied</p><p className="mt-1 text-[13px] text-[#707070]">{coupon.coupon.code} · can be used once</p></div><button type="button" onClick={onRemoveCoupon} className="min-h-9 rounded-full border border-[#E5E5E5] bg-white px-3 text-[13px] text-[#444] transition-colors hover:bg-[#F5F5F5]">Remove</button></div> : <><p className="text-[13px] font-medium text-[#111]">Have a coupon?</p><p id={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} className="mt-1 text-[12px] leading-relaxed text-[#707070]">Enter your code. Each coupon can be redeemed once by one customer.</p><form onSubmit={onApplyCoupon} className="mt-3 flex gap-2"><label className="sr-only" htmlFor={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`}>Coupon code</label><input id={`checkout-coupon-code-${previewLimit === Infinity ? "mobile" : "desktop"}`} aria-describedby={`checkout-coupon-help-${previewLimit === Infinity ? "mobile" : "desktop"}`} value={couponCode} maxLength={40} onChange={event => onCouponCodeChange(event.target.value.toUpperCase())} placeholder="Enter code" autoCapitalize="characters" className="min-h-10 min-w-0 flex-1 rounded-[8px] border border-[#E5E5E5] bg-white px-3 text-[14px] text-[#111] outline-none transition-colors placeholder:text-[#999] focus:border-[#CFCFCF]"/><button type="submit" disabled={couponBusy || !couponCode.trim()} className="min-h-10 rounded-full bg-[#111] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#292929] disabled:cursor-not-allowed disabled:opacity-45">{couponBusy ? "Checking…" : "Apply"}</button></form></>}
           {couponError && <p role="alert" className="mt-2 text-xs text-red-700">{couponError}</p>}{couponNotice && <p role="status" className="mt-2 text-xs text-neutral-600">{couponNotice}</p>}
         </div>
         {coupon && <p className="flex justify-between text-green-800"><span>Coupon ({coupon.coupon.code})</span><span>−{lkr(coupon.discountMinor / 100)}</span></p>}
@@ -261,6 +261,7 @@ export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = 
 function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable }) {
   const [items, setItems] = useState(initial.items);
   const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
+  const formRef = useRef(form);
   const [errors, setErrors] = useState({});
   const [payHereReady, setPayHereReady] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(true);
@@ -284,6 +285,10 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   const [deliveryEstimate, setDeliveryEstimate] = useState(null);
   const submissionLock = useRef(false);
   const submissionRequest = useRef(null);
+
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
 
   useEffect(() => {
     if (previousOrder || paymentNotice) {
@@ -342,21 +347,35 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   };
   const pickup = form.area === "pickup";
   const totals = orderTotals(items, orderAddons, form.area);
-  const couponFingerprint = JSON.stringify([items, orderAddons, form.area, form.email]);
+  const couponFingerprint = JSON.stringify([items, orderAddons, form.area]);
   const currentCoupon = coupon?.fingerprint === couponFingerprint ? coupon : null;
 
-  const checkCoupon = useCallback(async (code, fingerprint = couponFingerprint) => {
-    if (!form.email.trim()) throw new Error("Enter the email address you’ll use for this order before applying a coupon.");
-    const { payload, errors: quoteErrors } = buildCheckoutPayload({ items, orderAddons, form, validateCustomer: false, couponCode: code });
-    if (Object.keys(quoteErrors).length || !payload) throw new Error(Object.values(quoteErrors)[0] || "Check your bag and try again.");
-    payload.paymentMethod = "payhere";
-    const session = await fetch("/api/checkout/session", { method: "POST", cache: "no-store" });
-    if (!session.ok) throw new Error("Checkout is temporarily unavailable. Please try again shortly.");
-    const response = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(payload) });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || "This promo code could not be applied.");
-    return { ...data, fingerprint };
-  }, [items, orderAddons, form, couponFingerprint]);
+  const checkCoupon = useCallback(async (code, fingerprint = couponFingerprint, externalSignal) => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timeout = window.setTimeout(abort, 10000);
+    if (externalSignal?.aborted) abort();
+    else externalSignal?.addEventListener("abort", abort, { once: true });
+    try {
+      const { payload, errors: quoteErrors } = buildCheckoutPayload({ items, orderAddons, form: formRef.current, validateCustomer: false, couponCode: code });
+      if (Object.keys(quoteErrors).length || !payload) throw new Error(Object.values(quoteErrors)[0] || "Check your bag and try again.");
+      payload.paymentMethod = "payhere";
+      const session = await fetch("/api/checkout/session", { method: "POST", cache: "no-store", signal: controller.signal });
+      if (!session.ok) throw new Error("Checkout is temporarily unavailable. Please try again shortly.");
+      const response = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(payload), signal: controller.signal });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "This promo code could not be applied.");
+      return { ...data, fingerprint };
+    } catch (error) {
+      if (controller.signal.aborted && !externalSignal?.aborted) {
+        throw new Error("The coupon check took too long. Please try again.");
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abort);
+    }
+  }, [items, orderAddons, couponFingerprint]);
 
   const applyCoupon = async (event) => {
     event.preventDefault();
@@ -371,13 +390,21 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
   useEffect(() => {
     if (!couponCode || !coupon || coupon.fingerprint === couponFingerprint) return;
     let active = true;
+    let started = false;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
+      started = true;
       setCouponBusy(true); setCouponError(""); setCouponNotice("Checking your updated order…");
-      try { const updated = await checkCoupon(couponCode, couponFingerprint); if (active) { setCoupon(updated); setCouponNotice(""); } }
+      try { const updated = await checkCoupon(couponCode, couponFingerprint, controller.signal); if (active) { setCoupon(updated); setCouponNotice(""); } }
       catch (error) { if (active) { setCoupon(null); setCouponError(error.message); setCouponNotice(""); } }
       finally { if (active) setCouponBusy(false); }
     }, 250);
-    return () => { active = false; window.clearTimeout(timer); };
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+      if (started) { setCouponBusy(false); setCouponNotice(""); }
+    };
   }, [couponFingerprint, couponCode, coupon, checkCoupon]);
 
   const goErrors = (next) => {

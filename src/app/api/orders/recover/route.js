@@ -43,7 +43,7 @@ export async function POST(request) {
     if (!quote && new Date(order.paymentExpiresAt) <= new Date()) throw new CheckoutError("This older checkout needs a fresh order. Your checkout form remains saved.", 409);
     if ((quote?.totalMinor || order.totalMinor) > config.maxMinor) throw new CheckoutError("This order exceeds the online payment limit.");
     const paymentExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
-    if (quote?.coupon) await reserveCoupon(Coupon, quote.coupon, { orderId: order.orderId, email: order.customer.email, expiresAt: paymentExpiresAt });
+    if (quote?.coupon) await reserveCoupon(Coupon, quote.coupon, { orderId: order.orderId, expiresAt: paymentExpiresAt });
     const changes = {
       ...(quote ? { ...quote, subtotal: quote.subtotalMinor / 100, total: quote.totalMinor / 100, "fulfilment.fee": quote.feeMinor / 100 } : {}),
       paymentStatus: unknownRetry ? "pending" : "unpaid", paymentAttempts: attemptsFor(order), paymentExpiresAt, quoteVersion: (order.quoteVersion || 1) + 1,
