@@ -109,6 +109,10 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     bindings,
     bindingOptions: activeBindings,
     spiralColourOptions: pricing.spiralColours.filter((option) => option.active && (product.spiralColours || []).includes(option.value)),
+    bandColourOptions: pricing.bandColours.filter((option) => option.active),
+    ribbonColourOptions: pricing.ribbonColours.filter((option) => option.active),
+    solidCoverColours: pricing.solidCoverColours.filter((option) => option.active),
+    printedLetteringColours: pricing.printedLetteringColours.filter((option) => option.active),
     spiralColours: pricing.spiralColours.filter((option) => option.active && (product.spiralColours || []).includes(option.value)).map((option) => option.value),
     innerPages: (product.innerPages || []).map((page) => ({
       label: page.label,

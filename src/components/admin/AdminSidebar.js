@@ -11,7 +11,7 @@ const primary = [
   { label: "Fonts", value: "Fonts", icon: Type },
   { label: "Coupons", value: "Coupons", icon: TicketPercent },
 ];
-const products = ["Product List", "Category", "Cover Designs", "Add Product", "Price Management", "Add-ons"];
+const products = ["Product List", "Category", "Cover Designs", "Product Colour Options", "Add Product", "Price Management", "Add-ons"];
 const row = "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 motion-reduce:transition-none";
 
 export default function AdminSidebar({ active, onSelect }) {

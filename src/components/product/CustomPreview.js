@@ -55,6 +55,7 @@ export default function CustomPreview({
   monogram = "",
   monogramFontFamily = "Georgia, serif",
   foil = "gold",
+  foilHex = "",
   bandColour = "",
   ribbonColour = "",
   fontFamily = "var(--font-sans), sans-serif",
@@ -74,7 +75,7 @@ export default function CustomPreview({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = (name) => `${name}-${uid}`;
   const cloth = colour || preview.clothColour || "#243832";
-  const stops = FOIL[String(foil).toLowerCase()] || null;
+  const stops = /^#[0-9a-f]{6}$/i.test(foilHex) ? [foilHex, foilHex, foilHex] : FOIL[String(foil).toLowerCase()] || null;
   const ribbon = ribbonColour || preview.ribbonColour || "#B8954A";
   const band = bandColour || shade(cloth, -0.38);
   const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };

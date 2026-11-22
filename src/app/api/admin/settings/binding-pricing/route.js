@@ -13,7 +13,8 @@ export async function GET(request) {
   try {
     await connectDB();
     const saved = await BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean();
-    return json({ settings: bindingPricingFor(saved) });
+    const isSaved = ["bandColours", "ribbonColours", "solidCoverColours", "printedLetteringColours"].every((key) => Array.isArray(saved?.[key]));
+    return json({ settings: bindingPricingFor(saved), isSaved });
   } catch {
     return json({ message: "Binding pricing is unavailable." }, 503);
   }
@@ -24,7 +25,7 @@ export async function PUT(request) {
   const actor = await requireActiveAdmin(request);
   if (!actor || !isSameOrigin(request)) return json({ message: "Please sign in again." }, 401);
   try {
-    const body = cleanBindingPricing(JSON.parse(await boundedText(request, 2048)));
+    const body = cleanBindingPricing(JSON.parse(await boundedText(request, 48 * 1024)));
     await connectDB();
     const settings = await BindingPricingSettings.findOneAndUpdate(
       { key: BINDING_PRICING_KEY },
@@ -32,7 +33,7 @@ export async function PUT(request) {
       { upsert: true, returnDocument: "after", runValidators: true },
     ).lean();
     await invalidateStorefrontProducts();
-    return json({ settings: bindingPricingFor(settings), message: "Price management saved. Product pages and new orders now use these prices and options." });
+    return json({ settings: bindingPricingFor(settings), isSaved: true, message: "Price and colour options saved. Product customisation and new orders now use the updated choices." });
   } catch (error) {
     return json({ message: error instanceof SyntaxError ? "Invalid request." : error.message || "Could not save binding pricing." }, 400);
   }

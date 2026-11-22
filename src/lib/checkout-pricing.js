@@ -8,7 +8,7 @@ import "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
 import { FULFILMENT } from "@/config/pricing";
-import { PRINTED_LETTERING_COLOURS, SOLID_COVER_ID, findSolidCover } from "@/config/solid-covers";
+import { SOLID_COVER_ID } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter, centreLetterPreview } from "./triumph-card.js";
@@ -47,6 +47,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
   const bindingPricing = bindingPricingFor(bindingPricingSettings);
   const activeBindings = bindingPricing.bindings.filter((option) => option.active);
   const activeSpiralColours = bindingPricing.spiralColours.filter((option) => option.active);
+  const bandColours = bindingPricing.bandColours;
+  const ribbonColours = bindingPricing.ribbonColours;
+  const solidCoverColours = bindingPricing.solidCoverColours;
+  const printedLetteringColours = bindingPricing.printedLetteringColours;
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   for (const product of products) product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
   const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
@@ -86,6 +90,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
     if (binding && !bindingOption) fail("This binding is no longer available. Please refresh your bag.");
     if (binding === "spiral" && (!product.spiralColours.includes(s.spiralColour) || !activeSpiralColours.some((colour) => colour.value === s.spiralColour))) fail("Choose an available spiral colour.");
+    const optionKey = (value) => String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const bandColour = s.bandColour ? bandColours.find((row) => (row.value === s.bandColour || row.label === s.bandColour || row.value === optionKey(s.bandColour)) && row.active) : null;
+    const ribbonColour = s.ribbonColour ? ribbonColours.find((row) => (row.value === s.ribbonColour || row.label === s.ribbonColour || row.value === optionKey(s.ribbonColour)) && row.active) : null;
+    if ((s.bandColour && !bandColour) || (s.ribbonColour && !ribbonColour)) fail("A book band or ribbon colour is no longer available. Please refresh your bag.");
     if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
     let unit = minorUnits(layout ? layout[`${s.coverType}Price`] : product.basePrice);
     const addOns = [];
@@ -93,6 +101,8 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
+    if (chosen.has("book-band") && !bandColour) fail("Choose an available book band colour.");
+    if (chosen.has("book-ribbon") && !ribbonColour) fail("Choose an available book ribbon colour.");
     if ([...chosen].some((slug) => !allowsBindingAddon({ slug }, binding))) fail("Book ribbons are only available with hardbound or perfect-bound books. Please remove the ribbon or change your binding.");
     // Lettering finish determines foiling; stale bag add-ons cannot charge print.
     chosen.delete("custom-foiling");
@@ -106,14 +116,18 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const requestedCentreLetter = custom.coverDesigns?.some(design => (design.name === s.cover || String(design._id) === s.cover) && hasCentreLetter(design)) && !item.designFileUrl && s.cover !== SOLID_COVER_ID;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
     const selectedFont = resolvePersonalisationFont(fonts, p);
-    const foil = p.foil && p.foil !== "None" ? p.foil : "";
+    const requestedFoil = p.foil && p.foil !== "None" ? p.foil : "";
+    const foilKey = String(requestedFoil || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const printedFoil = printedLetteringColours.find((row) => row.active && (row.value === requestedFoil || row.label === requestedFoil || row.value === foilKey));
+    const foil = printedFoil?.label || requestedFoil;
+    const foilHex = printedFoil?.hex || "";
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
-      if (foil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)", ...PRINTED_LETTERING_COLOURS.map(({ name }) => name)].includes(foil)) fail("Choose an available lettering finish.");
+      if (foil && !printedFoil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)"].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
     for (const slug of chosen) {
@@ -133,7 +147,8 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       addOns.push(addCharge("Own cover design", custom.ownDesignPrice));
       cover = { name: "Customer cover design", thumbnail: "", priceAdd: 0 };
     } else if (s.cover === SOLID_COVER_ID) {
-      const solid = findSolidCover(s.colour);
+      const solidKey = s.solidColour || s.colour;
+      const solid = solidCoverColours.find((row) => row.active && (row.value === solidKey || row.label === solidKey));
       if (!solid) fail("Choose an available solid cover colour.");
       cover = { name: "Solid colour", thumbnail: "", priceAdd: 0 };
       mockupColour = solid.hex;
@@ -165,9 +180,9 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       binding, bindingLabel: bindingOption?.label, spiralColour: binding === "spiral" ? s.spiralColour : undefined,
       spiralColourLabel: binding === "spiral" ? activeSpiralColours.find((colour) => colour.value === s.spiralColour)?.label : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
-      ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], note: item.note }) } : {}),
-      colour: s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, price: personalPrice / 100 },
+      ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], bandColourHex: bandColour?.hex, ribbonColourHex: ribbonColour?.hex }) } : {}),
+      colour: s.cover === SOLID_COVER_ID ? { name: solidCoverColours.find((row) => row.value === (s.solidColour || s.colour) || row.label === (s.solidColour || s.colour))?.label || s.colour, hex: mockupColour } : s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
+      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

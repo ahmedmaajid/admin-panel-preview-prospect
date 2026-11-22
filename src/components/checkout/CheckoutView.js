@@ -242,7 +242,7 @@ function clientSnapshot(buy) {
   });
 }
 
-export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = false }) {
+export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = false, bandColourOptions = [], ribbonColourOptions = [], solidCoverColours = [], printedLetteringColours = [] }) {
   const router = useRouter();
   const params = useSearchParams();
   const buy = params.get("buy") === "1";
@@ -667,7 +667,7 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
               <fieldset className="pt-4">
                 <legend className="text-[18px] font-medium">Delivery</legend>
                 <p className="mt-1 mb-3 text-[14px] font-normal">Review the delivery fee and estimated timing before confirming.</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 min-[500px]:grid-cols-2">
                   {DELIVERY_AREAS.map((area) => (
                     <RadioRow
                       key={area.id}
@@ -792,6 +792,10 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable 
         key={items[editingIndex].key}
         item={items[editingIndex]}
         product={productFor(items[editingIndex])}
+        bandColourOptions={bandColourOptions}
+        ribbonColourOptions={ribbonColourOptions}
+        solidCoverColours={solidCoverColours}
+        printedLetteringColours={printedLetteringColours}
         onSave={saveCustomisation}
         onCancel={() => setEditingIndex(null)}
       />}

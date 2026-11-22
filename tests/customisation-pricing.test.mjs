@@ -70,11 +70,13 @@ test("spiral ribbons are rejected at checkout, while bands work for every bindin
     fixture.addOns.push({slug:"book-ribbon",name:"Book ribbon",price:200});
     globalThis.pricingProducts = [fixture];
     const request = body({name:"",foil:"",addOnSlugs:["book-ribbon"]});
+    request.items[0].selection.ribbonColour = "navy";
     request.items[0].selection.binding = binding;
     request.items[0].selection.spiralColour = binding === "spiral" ? "black" : "";
     if (binding === "spiral") await assert.rejects(priceCheckout(request,"owner"),/Book ribbons are only available/);
     else assert.equal((await priceCheckout(request,"owner")).totalMinor,320000);
     request.items[0].addOnSlugs = ["book-band"];
+    request.items[0].selection.bandColour = "velvet-plum";
     assert.equal((await priceCheckout(request,"owner")).totalMinor,binding === "spiral" ? 355000 : 325000);
   }
 });
@@ -122,6 +124,39 @@ test("checkout saves authoritative solid mockup data while keeping prices unchan
   assert.equal(result.items[0].personalisation.text,"Maya 2027");
 });
 
+test("checkout validates admin-managed band colours and snapshots the current swatch", async () => {
+  globalThis.pricingProducts = [product()];
+  globalThis.pricingBindingSettings = {
+    bandColours: [{ value: "sage", label: "Sage green", hex: "#778877", active: true }],
+  };
+  const request = body({name:"",foil:"",addOnSlugs:["book-band"]});
+  request.items[0].selection.bandColour = "sage";
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].mockup.bandColour, "#778877");
+  request.items[0].selection.bandColour = "not-a-saved-option";
+  await assert.rejects(priceCheckout(request, "owner"), /colour is no longer available/);
+  globalThis.pricingBindingSettings = null;
+});
+
+test("checkout validates managed solid covers and printed lettering colours", async () => {
+  globalThis.pricingProducts = [product()];
+  globalThis.pricingBindingSettings = {
+    solidCoverColours: [{ value: "green-sage", label: "Sage", hex: "#778877", group: "Greens", active: true }],
+    printedLetteringColours: [{ value: "clay-print", label: "Clay print", hex: "#A05E4D", active: true }],
+  };
+  const request = body({name:"Simone",foil:"Clay print"});
+  request.items[0].selection.solidColour = "green-sage";
+  request.items[0].selection.colour = "Sage";
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].mockup.colourHex, "#778877");
+  assert.deepEqual(result.items[0].colour, { name: "Sage", hex: "#778877" });
+  assert.equal(result.items[0].personalisation.foil, "Clay print");
+  assert.equal(result.items[0].personalisation.foilHex, "#A05E4D");
+  request.items[0].selection.solidColour = "removed-cover";
+  await assert.rejects(priceCheckout(request, "owner"), /solid cover colour/);
+  globalThis.pricingBindingSettings = null;
+});
+
 test("metallic foiling costs 500 exactly once and never adds the old name fee", async () => {
   for (const type of ["notebook", "planner"]) {
     for (const foil of ["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"]) {
@@ -147,7 +182,10 @@ test("white paper remains included and changing back removes a stale paper add-o
 });
 
 test("paper and foil upgrades combine once each alongside other paid extras", async () => {
-  const result = await quote({foil:"Gold",paper:"Premium Off-White",addOnSlugs:["off-white-pages","custom-foiling","book-band"],quantity:2});
+  const request = body({foil:"Gold",paper:"Premium Off-White",addOnSlugs:["off-white-pages","custom-foiling","book-band"],quantity:2});
+  request.items[0].selection.bandColour = "velvet-plum";
+  globalThis.pricingProducts = [product()];
+  const result = await priceCheckout(request, "owner");
   assert.equal(result.items[0].unitPrice,4250);
   assert.equal(result.items[0].lineTotal,8500);
   assert.deepEqual(Object.fromEntries(result.items[0].addOns.map(a=>[a.name,a.price])),{

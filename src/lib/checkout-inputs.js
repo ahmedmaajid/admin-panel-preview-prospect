@@ -116,7 +116,8 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
       optionsConfirmed: config.optionsConfirmed === true,
       ...(config.paper ? { paper: text(config.paper) } : {}),
       ...(config.finish ? { finish: text(config.finish) } : {}),
-      cover: text(config.coverId || config.cover), colour: text(config.colour), binding: text(config.binding), spiralColour: text(config.spiralColour),
+      cover: text(config.coverId || config.cover), colour: text(config.colour), solidColour: text(config.solidColour), binding: text(config.binding), spiralColour: text(config.spiralColour),
+      bandColour: text(config.bandColour), ribbonColour: text(config.ribbonColour),
       pages: text(config.pageId || config.pages),
     };
     const personalisation = {
@@ -126,7 +127,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
       errors.items = "An item in your bag has details that are too long";
     }
-    const itemNote = [config.note, config.bandColour ? `Book band colour: ${config.bandColour}` : "", config.ribbonColour ? `Book ribbon colour: ${config.ribbonColour}` : ""].filter(Boolean).join(" · ");
+    const itemNote = [config.note, config.bandColour ? `Book band colour: ${config.bandColourLabel || config.bandColour}` : "", config.ribbonColour ? `Book ribbon colour: ${config.ribbonColourLabel || config.ribbonColour}` : ""].filter(Boolean).join(" · ");
     if (itemNote.length > 500) errors.items = "An item note is too long";
     lines.push({
       productSlug: product.slug, quantity: item.qty, selection, personalisation,

@@ -38,7 +38,7 @@ test("missing or unsafe artwork and customer uploads do not masquerade as a coll
   assert.equal(mockupSnapshot({colourHex:"red"}).colourHex,"");
 });
 test("accessory choices preserve their colours and never show a spiral ribbon", () => {
-  const mockup = mockupSnapshot({designImage:"/images/covers/test.png",accessorySlugs:["book-band","book-ribbon"],note:"Book band colour: Velvet Plum · Book ribbon colour: Navy"});
+  const mockup = mockupSnapshot({designImage:"/images/covers/test.png",accessorySlugs:["book-band","book-ribbon"],bandColourHex:"#48152F",ribbonColourHex:"#182B49"});
   const preview = orderMockup(item({mockup,binding:"spiral",spiralColour:"white"}));
   assert.deepEqual(preview.addons,["band"]); assert.equal(preview.bandColour,"#48152F");
   assert.equal(preview.ribbonColour,"#182B49"); assert.equal(preview.spiralColour,"white");

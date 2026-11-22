@@ -11,11 +11,11 @@ const accessoryColour = (note, label, colours) => {
 
 // A visual specification, not a screenshot or production artwork. Only the
 // server writes it, using validated selections and authoritative catalogue art.
-export function mockupSnapshot({ designImage = "", colourHex = "", centre = false, accessorySlugs = [], note = "" }) {
+export function mockupSnapshot({ designImage = "", colourHex = "", centre = false, accessorySlugs = [], bandColourHex = "", ribbonColourHex = "" }) {
   return { version: 1, designImage: safeImage(designImage), colourHex: hex(colourHex), centre,
     addons: accessorySlugs.map(slug => ({ "book-band": "band", "book-ribbon": "ribbon" })[slug] || slug),
-    bandColour: accessoryColour(note, "Book band", BAND_COLOURS),
-    ribbonColour: accessoryColour(note, "Book ribbon", RIBBON_COLOURS) };
+    bandColour: hex(bandColourHex),
+    ribbonColour: hex(ribbonColourHex) };
 }
 
 export function orderMockup(item) {
@@ -33,6 +33,7 @@ export function orderMockup(item) {
     name: centre ? "" : text, monogram: centre ? text : "",
     place: String(item.personalisation?.placement || "").toLowerCase(),
     foil: foilName.includes("designer") ? "designer" : foilName === "rose gold" ? "rose" : foilName,
+    foilHex: hex(item.personalisation?.foilHex),
     binding: item.binding || "", spiralColour: item.spiralColour || "black",
     addons: addons.filter(slug => slug !== "ribbon" || ["hardbound", "perfectbound"].includes(item.binding)),
     bandColour: saved?.bandColour || accessoryColour(item.note, "Book band", BAND_COLOURS),

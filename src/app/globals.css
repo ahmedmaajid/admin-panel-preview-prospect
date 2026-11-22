@@ -610,6 +610,34 @@ html.story-nav-hidden header {
   -webkit-text-stroke: 0.25px currentColor;
 }
 
+@keyframes customisation-step-backward {
+  from {
+    opacity: 0;
+    translate: -22px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes customisation-step-forward {
+  from {
+    opacity: 0;
+    translate: 22px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="customisation-step-"] {
+    animation-duration: 1ms !important;
+  }
+}
+
 .receipt-paper::after {
   content: "";
   position: absolute;

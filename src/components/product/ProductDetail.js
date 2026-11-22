@@ -189,7 +189,9 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
   const coverCollections = [...new Map(coverDesigns.filter(c => c.collectionId && c.collectionName).map(c => [c.collectionId, c.collectionName])).entries()];
   const [coverMode, setCoverMode] = useState(entryMode);
-  const [solidColour, setSolidColour] = useState(DEFAULT_SOLID_COVER);
+  const solidCoverColours = product.solidCoverColours?.length ? product.solidCoverColours : SOLID_COVERS.map((item) => ({ ...item, value: `${item.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, active: true }));
+  const defaultSolidColour = solidCoverColours.find((item) => item.label === DEFAULT_SOLID_COVER)?.value || solidCoverColours[0]?.value || "";
+  const [solidColour, setSolidColour] = useState(defaultSolidColour);
   const [bindingPreview, setBindingPreview] = useState("");
   useEffect(() => {
     if (!bindingPreview) return;
@@ -254,8 +256,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
   const displayName = product.clientCatalogue && coverMode === "collection" && chosenCover ? `${chosenCover.name} — ${product.name}` : product.name;
   const selectedPage = pages.find((p) => p.value === innerPage);
-  const solid = SOLID_COVERS.find((item) => item.name === solidColour) || SOLID_COVERS[0];
-  const coverChoiceLabel = coverMode === "solid" ? `${solid.name} solid cover` : coverMode === "upload" ? "Your own artwork" : chosenCover?.name;
+  const solid = solidCoverColours.find((item) => item.value === solidColour || item.label === solidColour) || solidCoverColours[0] || { label: "", hex: "#000000", value: "" };
+  const coverChoiceLabel = coverMode === "solid" ? `${solid.label} solid cover` : coverMode === "upload" ? "Your own artwork" : chosenCover?.name;
   const price = bindingPrice + bindingSurcharge + (coverMode === "upload" ? product.ownDesignPrice || 0 : coverMode === "collection" ? chosenCover?.price || 0 : 0) + (selectedPage?.priceAdd || selectedPage?.price || 0) + paperUpgradePrice(paper, product.addons);
   const coinSeq = useRef(0);
   const showAdded = (nextPrice, target) => {
@@ -280,21 +282,21 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const colourName = selectedColour?.name || "";
   const opts = [
     layouts.length > 1 ? layout.label : null,
-    coverMode === "upload" ? `Own design: ${ownDesign || "PDF pending"}` : coverMode === "solid" ? `Solid ${solid.name}` : chosenCover?.name,
+    coverMode === "upload" ? `Own design: ${ownDesign || "PDF pending"}` : coverMode === "solid" ? `Solid ${solid.label}` : chosenCover?.name,
     COVER_LABEL[cover],
     bindingLabels[binding] || binding,
     binding === "spiral" ? `${spiralColour} spiral` : null,
     pageLabel,
     paper,
     finish,
-    coverMode === "solid" ? solid.name : colourName,
+    coverMode === "solid" ? solid.label : colourName,
   ]
     .filter(Boolean)
     .join(", ");
   const line = (product.type === "notebook" && selectedPage?.description) || product.description || product.shortDescription;
 
   const lineItem = () => ({
-    key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.name : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${paper}-${finish}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
+    key: `${product.slug}-${layout.value}-${coverMode}-${coverMode === "solid" ? solid.value : ownDesignUrl || ownDesign || chosenCover?.id || "cover"}-${cover}-${binding}-${binding === "spiral" ? spiralColour : ""}-${paper}-${finish}-${innerPage || "pages"}-${selectedColour?.id || ""}`,
     title: product.name,
     opts,
     price,
@@ -314,7 +316,10 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       pageId: innerPage || "",
       pages: pageLabel || "",
       paper, finish,
-      colour: coverMode === "solid" ? solid.name : colourName,
+      colour: coverMode === "solid" ? solid.label : colourName,
+      solidColour: coverMode === "solid" ? solid.value : "",
+      solidColourLabel: coverMode === "solid" ? solid.label : "",
+      solidColourHex: coverMode === "solid" ? solid.hex : "",
       file: coverMode === "upload" ? ownDesign || "" : "",
       ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "",
     },
@@ -335,6 +340,10 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       bindingOptions: product.bindingOptions || [],
       spiralColours: product.spiralColours || [],
       spiralColourOptions: product.spiralColourOptions || [],
+      bandColourOptions: product.bandColourOptions || [],
+      ribbonColourOptions: product.ribbonColourOptions || [],
+      solidCoverColours,
+      printedLetteringColours: product.printedLetteringColours || [],
       pages: product.pages || [],
       addons: product.addons || [],
       images: product.images || [],
@@ -395,7 +404,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     qty,
     cover: coverMode === "solid" ? "Solid colour" : coverMode === "upload" ? ownDesign : chosenCover?.name,
     binding: `${COVER_LABEL[cover] || cover} ${bindingLabels[binding] || binding}${binding === "spiral" ? `, ${spiralColour} wire` : ""}`,
-    colour: coverMode === "solid" ? solid.name : colourName,
+      colour: coverMode === "solid" ? solid.label : colourName,
     pages: pageLabel,
     paper, finish,
     personalisation: custom?.personalisation || "None",
@@ -419,8 +428,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     key: "own-design", label: "Your own cover design",
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
   } : coverMode === "solid" ? {
-    key: `solid-${solid.name}-${binding}`,
-    label: `${solid.name} solid cover`,
+    key: `solid-${solid.value}-${binding}`,
+    label: `${solid.label} solid cover`,
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} colour={solid.hex} designImage="" binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
   } : chosenCover && spiral
     ? {
@@ -679,7 +688,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>
                 <p className="mt-1 text-[13px] text-mid">Add your own text in Customise this.</p>
-                <div className="mt-4"><SolidCoverPicker value={solidColour} onChange={(name) => { setSolidColour(name); setShown(0); }} /></div>
+                <div className="mt-4"><SolidCoverPicker value={solidColour} colours={solidCoverColours} onChange={(value) => { setSolidColour(value); setShown(0); }} /></div>
               </fieldset>
             )}
             {coverMode === "upload" && product.allowOwnDesign !== false && (
@@ -1033,7 +1042,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
           prepareBuyNow(item);
           router.push("/checkout?buy=1");
         }}
-        selection={{ paper, finish, coverMode, solidColour: solid.name, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
+        selection={{ paper, finish, coverMode, solidColour: solid.value, solidColourLabel: solid.label, solidHex: solid.hex, coverId, colourId: selectedColour?.id || "", cover, binding, spiralColour, innerPage, layout: layout.value, layoutLabel: layout.label, price: bindingPrice, file: coverMode === "upload" ? ownDesign : "", ownDesignUrl: coverMode === "upload" ? ownDesignUrl : "" }}
         onSelect={(next) => {
           if (next.coverMode) { setCoverMode(next.coverMode); setShown(0); }
           if (Object.hasOwn(next, "file")) { setOwnDesign(next.file); setOwnDesignUrl(next.ownDesignUrl || ""); }

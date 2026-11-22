@@ -63,7 +63,7 @@ function MockupDialog({ item, reference, onClose }) {
         {ready ? <MockupMagnifier>
           <CustomPreview bare designImage={preview.image} colour={preview.colour} preview={{coverImage: ""}}
             name={preview.name} monogram={preview.monogram} fontFamily={fontFamily} monogramFontFamily={fontFamily}
-            foil={preview.foil} place={preview.place} binding={preview.binding} spiralColour={preview.spiralColour}
+            foil={preview.foil} foilHex={preview.foilHex} place={preview.place} binding={preview.binding} spiralColour={preview.spiralColour}
             addons={preview.addons} bandColour={preview.bandColour} ribbonColour={preview.ribbonColour} />
         </MockupMagnifier> : <p role="status" className="rounded-sm bg-neutral-50 p-5 text-sm leading-relaxed">{imageState === "error" ? "The saved cover image could not load. Check the order specifications or try opening this preview again." : ["error", "missing"].includes(fontState) ? "The original font is unavailable, so a reliable personalised mockup cannot be shown. The saved text and font name are listed below." : "Loading the saved cover and personalisation font…"}</p>}
         <p className="mt-3 text-xs leading-relaxed text-neutral-500">{preview.historical ? "Recreated from an older order’s saved details. This is not an original screenshot and may differ from the customer’s preview." : "Recreated from the artwork, colours and personalisation saved with this order. This is a visual guide, not print-ready artwork."} Customer notes and later changes must be checked separately.</p>

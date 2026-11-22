@@ -21,8 +21,9 @@ export function savedSelection(product, item) {
     product.pages?.find((row) => text.includes(row.id.toLowerCase()));
   return {
     coverMode: config.ownDesignUrl ? "upload" : config.coverId === SOLID_COVER_ID ? "solid" : "collection",
-    solidColour: config.colour || "",
-    solidHex: findSolidCover(config.colour)?.hex || "",
+    solidColour: config.solidColour || config.colour || "",
+    solidColourLabel: config.solidColourLabel || config.colour || "",
+    solidHex: config.solidColourHex || product.solidCoverColours?.find((row) => row.value === config.solidColour || row.label === config.colour)?.hex || findSolidCover(config.colour)?.hex || "",
     paper: config.paper || product.paperOptions?.[0] || "",
     finish: config.finish || product.finishOptions?.[0] || "",
     cover, binding, spiralColour: config.spiralColour || "black", coverId: design?.id || product.covers?.[0]?.id || "",
