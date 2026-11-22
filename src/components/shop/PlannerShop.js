@@ -8,6 +8,7 @@ import { plannerProductHref, catalogueSlug } from "@/config/planner-layouts";
 import CollectionCard from "@/components/home/CollectionCard";
 import ImageMagnifier from "@/components/product/ImageMagnifier";
 import CoverChoiceScroller from "@/components/shop/CoverChoiceScroller";
+import { site } from "@/lib/site";
 
 const imageLoader = ({ src, width }) => src.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
 const price = value => `LKR ${new Intl.NumberFormat("en-LK").format(value)}`;
@@ -55,8 +56,8 @@ export default function PlannerShop({ catalogue }) {
       {layout && <><span aria-hidden="true">/</span><Link href={href(layout.id)} className={`underline-offset-4 hover:underline ${focus}`}>{layout.shortLabel || layout.label}</Link></>}
       {selectedCollection && <><span aria-hidden="true">/</span><span className="text-black">{selectedCollection[1]}</span></>}
     </nav>
-    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? notebooks ? "Made for everything you write" : "Made for your kind of year" : selectedCollection[1]}</h1>
-    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? notebooks ? "Choose your page style. Then find a cover you love or create your own." : "Start with the pages inside. Choose your layout, then find a cover you love or create your own." : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
+    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? notebooks ? "Made for everything you write" : `${site.collectionYear} Year Planners` : selectedCollection[1]}</h1>
+    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? notebooks ? "Choose your page style. Then find a cover you love or create your own." : `Explore our ${site.collectionYear} year planners. Choose the pages inside, then find a cover you love or create your own.` : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
       <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>

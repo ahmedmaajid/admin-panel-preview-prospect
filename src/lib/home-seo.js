@@ -1,7 +1,7 @@
 import { site } from "./site.js";
 
-const title = "Personalised Planners & Notebooks Sri Lanka | Colour Press";
-const description = `Discover ${site.collectionYear} planners, notebooks, personalised stationery and gift sets from Colour Press in Sri Lanka. Choose your layout, cover and personal touches.`;
+const title = `${site.collectionYear} Year Planners & Personalised Notebooks in Sri Lanka | Colour Press`;
+const description = `Shop ${site.collectionYear} year planners in Sri Lanka from Colour Press. Explore planner layouts, notebooks, personalised stationery and gift sets, and choose your cover and personal touches.`;
 
 export const homeMetadata = {
   title: { absolute: title },

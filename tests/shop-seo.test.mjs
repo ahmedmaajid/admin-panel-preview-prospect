@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shopRequest, shopUrl, shopSeo, shopJsonLd } from "../src/lib/shop-seo.js";
+import { site } from "../src/lib/site.js";
 
 const category = { id: "notebooks", label: "Notebooks" };
 const data = { products: [{ name: "Ruled Notebook", slug: "ruled-notebook" }], pagination: { total: 45, pages: 3 } };
@@ -51,6 +52,17 @@ test("empty collections are noindex and new database categories get meaningful m
   assert.equal(seo.robots.index, false);
   assert.equal(seo.description, "Explore our journals.");
   assert.equal(seo.alternates.canonical, "/shop/journals");
+});
+
+test("planner collection metadata uses the year-planner search phrase consistently", () => {
+  const planners = { id: "planners", label: "Planners", description: "Existing category description." };
+  const request = shopRequest("planners");
+  const seo = shopSeo(planners, request, data);
+  const schema = shopJsonLd(planners, request, data, seo);
+  assert.match(seo.title.absolute, new RegExp(`${site.collectionYear} Year Planners`));
+  assert.match(seo.description, new RegExp(`${site.collectionYear} year planners`));
+  assert.equal(seo.openGraph.title, seo.title.absolute);
+  assert.equal(schema.name, `${site.collectionYear} Year Planners`);
 });
 
 test("collection structured data lists actual page products with absolute links and correct positions", () => {

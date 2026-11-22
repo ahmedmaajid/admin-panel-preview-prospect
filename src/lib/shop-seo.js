@@ -47,7 +47,7 @@ export function shopUrl(category, filters = {}) {
 }
 
 const descriptions = {
-  planners: "Explore dated and undated planners from Colour Press in Sri Lanka. Compare layouts, covers and personalisation options to find a planner for your year.",
+  planners: `Shop ${site.collectionYear} year planners from Colour Press in Sri Lanka. Explore dated layouts, covers and personalisation options to find a planner for your year.`,
   notebooks: "Shop Colour Press notebooks in Sri Lanka. Explore page styles, covers and personalisation options for work, study and everyday writing.",
   "personalised-stationery": "Explore personalised stationery from Colour Press in Sri Lanka, including notebooks and planners with custom names, initials or cover designs.",
   "gift-sets": "Explore stationery gift sets from Colour Press in Sri Lanka. Browse planner and notebook sets and discover the available personalisation options.",
@@ -56,10 +56,12 @@ const descriptions = {
 
 export function shopSeo(category, request, data) {
   const label = category?.label || "Shop all";
-  const baseTitle = category ? `${category.label}${/sri lanka/i.test(category.label) ? "" : " in Sri Lanka"}` : "Shop Planners & Personalised Stationery in Sri Lanka";
+  const baseTitle = category?.id === "planners"
+    ? `${site.collectionYear} Year Planners in Sri Lanka`
+    : category ? `${category.label}${/sri lanka/i.test(category.label) ? "" : " in Sri Lanka"}` : "Shop Planners & Personalised Stationery in Sri Lanka";
   const title = `${baseTitle}${request.page > 1 ? ` – Page ${request.page}` : ""} | ${site.shortName}`;
   const description = category
-    ? category.description?.trim() || descriptions[category.id] || `Explore ${label.toLowerCase()} from Colour Press in Sri Lanka. Browse the collection and available options.`
+    ? descriptions[category.id] || category.description?.trim() || `Explore ${label.toLowerCase()} from Colour Press in Sri Lanka. Browse the collection and available options.`
     : "Shop planners, notebooks, personalised stationery and gift sets from Colour Press in Sri Lanka. Explore layouts, covers and customisation options.";
   const url = shopUrl(category?.id, request.filters);
   const filtered = [...FACETS, "q", "personal", "sort"].some((key) => Boolean(request.filters[key])) || (!category && request.selected.length > 0);
@@ -79,7 +81,7 @@ export function shopJsonLd(category, request, data, metadata) {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "@id": `${url}#collection`, url,
-    name: category?.label || "Shop all",
+    name: category?.id === "planners" ? `${site.collectionYear} Year Planners` : category?.label || "Shop all",
     description: metadata.description,
     mainEntity: {
       "@type": "ItemList",

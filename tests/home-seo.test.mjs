@@ -10,6 +10,8 @@ test("homepage search and sharing metadata describe the same canonical page", ()
   assert.equal(homeMetadata.twitter.title, homeMetadata.openGraph.title);
   assert.equal(homeMetadata.description, homeMetadata.twitter.description);
   assert.ok(homeMetadata.description.includes(String(site.collectionYear)));
+  assert.match(homeMetadata.title.absolute, new RegExp(`${site.collectionYear} Year Planners`));
+  assert.match(homeMetadata.description, new RegExp(`${site.collectionYear} year planners`));
   assert.equal(homeMetadata.twitter.images[0], homeMetadata.openGraph.images[0].url);
 });
 
