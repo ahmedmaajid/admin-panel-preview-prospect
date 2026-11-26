@@ -21,7 +21,7 @@ export default function HeroVideo() {
         return;
       }
       if (!hasSource) {
-        element.src = videoDelivery(editorialMedia.flatlay, 720, "auto:eco");
+        element.src = videoDelivery(editorialMedia.flatlay);
         element.load();
         hasSource = true;
       }

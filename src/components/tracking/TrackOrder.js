@@ -476,7 +476,7 @@ export default function TrackOrder() {
             </div>
             <div className="relative aspect-[4/5] overflow-hidden bg-tint">
               <Image
-                src={videoPoster(editorialMedia.collection, 900)}
+                src={videoPoster(editorialMedia.collection)}
                 alt=""
                 fill
                 unoptimized

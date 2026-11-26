@@ -33,7 +33,7 @@ export const slides = [
     id: "made",
     title: "Made to order",
     text: `Nothing waits on a shelf. Every planner and notebook is made once you order it. Personalised pieces take ${PROCESSING_TIME} to make. ${DELIVERY_AFTER_DISPATCH}`,
-    images: [{ src: videoPoster(editorialMedia.collection, 900), alt: "Colour Press floral and illustrated book covers" }],
+    images: [{ src: videoPoster(editorialMedia.collection), alt: "Colour Press floral and illustrated book covers" }],
     textSide: "right",
   },
   {
@@ -48,8 +48,8 @@ export const slides = [
     title: "Considered materials",
     text: `${COVER_TYPES.map((c) => c.label).join(" or ")}, ${list(BINDINGS.map((b) => low(b.label)))}, with ruled, dotted, blank or mixed pages. Premium off-white paper is there when you want it.`,
     images: [
-      { src: videoPoster(editorialMedia.book, 900), alt: "Hands opening a floral Colour Press book" },
-      { src: videoPoster(editorialMedia.flatlay, 900), alt: "Colour Press illustrated planner covers" },
+      { src: videoPoster(editorialMedia.book), alt: "Hands opening a floral Colour Press book" },
+      { src: videoPoster(editorialMedia.flatlay), alt: "Colour Press illustrated planner covers" },
     ],
     textSide: "right",
   },
@@ -57,7 +57,7 @@ export const slides = [
     id: "gifting",
     title: "Built for gifting",
     text: "Gift wrap, greeting cards and gift sets with a matching pen in a box. For teams and clients, we foil your logo and make every piece to match.",
-    images: [{ src: videoPoster(editorialMedia.collection, 900), alt: "Colour Press planners arranged flat" }],
+    images: [{ src: videoPoster(editorialMedia.collection), alt: "Colour Press planners arranged flat" }],
     textSide: "left",
   },
 ];

@@ -3,21 +3,21 @@ import assert from "node:assert/strict";
 import { editorialMedia, plannerImage, videoDelivery, videoPoster } from "../src/config/editorial-media.js";
 import { cloudinaryImageDelivery } from "../src/lib/cloudinary-image.js";
 
-test("homepage videos use bounded eco-quality MP4 variants", () => {
-  const url = videoDelivery(editorialMedia.flatlay, 720, "auto:eco");
+test("homepage video delivery uses the pre-compressed R2 MP4", () => {
+  const url = videoDelivery(editorialMedia.flatlay);
 
   assert.equal(
     url,
-    "https://res.cloudinary.com/drfbnlxpf/video/upload/f_mp4,vc_h264,q_auto:eco,w_720,c_limit/v1793179628/IMG_5142_t38cpl.mp4",
+    "https://videos.maajid.dev/homepage-hero-flatlay-hd.mp4",
   );
 });
 
-test("video poster URLs request optimized JPEG previews without video delivery", () => {
-  const url = videoPoster(editorialMedia.book, 720);
+test("video poster URLs use local optimized JPEG previews", () => {
+  const url = videoPoster(editorialMedia.book);
 
   assert.equal(
     url,
-    "https://res.cloudinary.com/drfbnlxpf/video/upload/so_0,f_auto,q_auto,w_720,c_limit/v1793179619/IMG_5143_pgo959.jpg",
+    "/video-posters/gift-video-book.jpg",
   );
   assert.equal(/\.mp4(?:$|\?)/i.test(url), false);
 });

@@ -21,7 +21,7 @@ export default function GiftVideo() {
     return () => { observer.disconnect(); video.pause(); };
   }, [requested]);
 
-  const poster = videoPoster(editorialMedia.book, 720);
+  const poster = videoPoster(editorialMedia.book);
 
   return (
     <>
@@ -36,6 +36,7 @@ export default function GiftVideo() {
           />
           <VideoPlayButton
             label="hands opening a floral Colour Press book"
+            animatedRing
             onClick={() => {
               setFailed(false);
               setRequested(true);
@@ -60,7 +61,7 @@ export default function GiftVideo() {
           }}
           className="absolute inset-0 size-full object-cover"
         >
-          <source src={videoDelivery(editorialMedia.book, 720, "auto:eco")} />
+          <source src={videoDelivery(editorialMedia.book)} />
         </video>
       )}
     </>

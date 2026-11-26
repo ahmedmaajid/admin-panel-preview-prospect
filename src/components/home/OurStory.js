@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { editorialMedia, videoPoster, videoDelivery } from "@/config/editorial-media";
+import { editorialMedia, storyMedia, videoPoster, videoDelivery } from "@/config/editorial-media";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 import VideoPlayButton from "./VideoPlayButton";
 
@@ -24,7 +24,7 @@ const slides = [
     text: "Colour Press began with a slightly stubborn idea: the things you write on every day should feel as good as the thoughts you put in them. So we make planners, notebooks and gift sets with proper paper, honest binding and covers you will happily leave out on the desk. Mostly for you, occasionally for show.",
     cta: { href: "/about", label: "Read our story" },
     image: "/images/corporate/bulk-pricing.webp",
-    video: "https://res.cloudinary.com/drfbnlxpf/video/upload/v1791880510/SnapReels.Net_AQNEJM1iJcuIFoUsc1OrIrBIhBlTXdvkZ9NQDyuOCkRALFfAczT9AwbZ9mdwbSvP1B-BauLbp4ZMlSgAVOaqPxS5jDua9VlGVEg1CWo_jaeluk.mp4",
+    video: storyMedia.notebooks,
     alt: "Stack of linen bound notebooks in warm colours",
   },
   {
@@ -35,7 +35,7 @@ const slides = [
     // PLACEHOLDER COPY: sample founder text, to be replaced by the client.
     text: "Behind every notebook is one person who has strong opinions about paper weight and has never once owned too many pens. What started at a kitchen table with a borrowed printer is now a small studio, but the rule has not changed: if it is not good enough for the founder's own desk, it does not leave the building.",
     image: "/images/corporate/logo-printing.webp",
-    video: "https://res.cloudinary.com/drfbnlxpf/video/upload/v1791880507/SnapReels.Net_AQNVSu335jmV6dMxXwUoZWgbND3gG6BpZHesLOV7rYEX_DAgdAmEMWSn3vNKQ9JwFJU4iDPJTzFs_Ygw9CNDRd-HUejUnePlhC6WNZw_ha6bpj.mp4",
+    video: storyMedia.founder,
     alt: "The Colour Press founder at work in the studio",
   },
   {
@@ -53,7 +53,7 @@ const slides = [
 
 const LG = "(min-width: 62.5rem)";
 const fade = "transition-opacity duration-500 ease-smooth motion-reduce:transition-none";
-// Cloudinary: insert transformations right after /video/upload/
+// Poster images are static files because R2 does not transform videos in the URL.
 const posterOf = videoPoster;
 
 // Keep the poster as the initial media. A video source is mounted only after a
@@ -101,7 +101,7 @@ function Media({ s, sizes, active, reduced, sound, setSound }) {
           }}
           className="absolute inset-0 h-full w-full object-cover object-top lg:object-center"
         >
-          <source src={videoDelivery(s.video, 720, "auto:eco")} />
+          <source src={videoDelivery(s.video)} />
         </video>
       )}
       {active && (!requested || failed) && (
@@ -176,6 +176,7 @@ function Copy({ slide, mobile }) {
 
 export default function OurStory() {
   const [active, setActive] = useState(0);
+  const [sectionVisible, setSectionVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [sound, setSound] = useState(false);
   const textRefs = useRef([]);
@@ -183,6 +184,16 @@ export default function OurStory() {
   const contentRef = useRef(null);
   const wrapRef = useRef(null); // mobile tall wrapper
   const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setSectionVisible(entry.isIntersecting);
+    }, { threshold: 0 });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   // Hide the site navbar while this section fills the top of the screen (like Lujo)
   useEffect(() => {
@@ -310,7 +321,7 @@ export default function OurStory() {
                   active === i ? "visible opacity-100" : "invisible opacity-0"
                 }`}
               >
-                <Media s={s} sizes="(min-width: 1000px) 613px, 100vw" active={active === i} reduced={reduced} sound={sound} setSound={setSound} />
+                <Media s={s} sizes="(min-width: 1000px) 613px, 100vw" active={sectionVisible && active === i} reduced={reduced} sound={sound} setSound={setSound} />
               </div>
             ))}
           </div>
@@ -364,7 +375,7 @@ export default function OurStory() {
                     active === i ? "visible opacity-100" : "invisible opacity-0"
                   }`}
                 >
-                  <Media s={s} sizes="100vw" active={active === i} reduced={reduced} sound={sound} setSound={setSound} />
+                  <Media s={s} sizes="100vw" active={sectionVisible && active === i} reduced={reduced} sound={sound} setSound={setSound} />
                 </div>
               ))}
             </div>
