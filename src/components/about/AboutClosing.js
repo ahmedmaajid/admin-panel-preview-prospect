@@ -7,7 +7,7 @@ export default function AboutClosing() {
   return (
     <section className={styles.closing} aria-labelledby="about-closing-title">
       <div className={styles.closingImage}>
-        <Image src={closing.image.src} alt={closing.image.alt} fill sizes="(max-width: 700px) 100vw, 60vw" />
+        <Image src={closing.image.src} alt={closing.image.alt} fill unoptimized sizes="(max-width: 700px) 100vw, 60vw" />
       </div>
       <div className={styles.closingHeading}>
         <h2 id="about-closing-title">{closing.title}</h2>

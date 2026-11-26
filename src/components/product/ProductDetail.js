@@ -18,10 +18,7 @@ import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice } from "@/lib/customisation-pricing";
-
-const isCloudinaryCover = (src) => src?.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/");
-const coverThumbnailLoader = ({ src, width, quality }) =>
-  src.replace("/image/upload/", `/image/upload/f_auto,q_${quality || "auto"},w_${width},c_limit/`);
+import { cloudinaryImageLoader, isCloudinaryImage } from "@/lib/cloudinary-image";
 
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
@@ -446,6 +443,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         render: (cls, big) => (
           <Image
             src={chosenCover.mockup || chosenCover.image}
+            loader={isCloudinaryImage(chosenCover.mockup || chosenCover.image) ? cloudinaryImageLoader : undefined}
             alt={chosenCover.name}
             fill
             priority={big}
@@ -526,7 +524,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       >
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center gap-3 px-3 sm:h-[76px] sm:gap-5 md:px-[calc(var(--spacing-inset)+var(--spacing-fp))]">
           <span className="relative grid size-10 shrink-0 place-items-center sm:size-12">
-            {product.clientCatalogue ? coverMode === "solid" ? <CustomPreview preview={{ coverImage: "" }} colour={solid.hex} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare /> : coverMode === "upload" ? <span className="text-[11px]">PDF</span> : chosenCover && <Image src={chosenCover.mockup || chosenCover.image} alt="" fill sizes="48px" className="object-contain" /> : <BookPreview {...preview} className="w-[80%]" />}
+            {product.clientCatalogue ? coverMode === "solid" ? <CustomPreview preview={{ coverImage: "" }} colour={solid.hex} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare /> : coverMode === "upload" ? <span className="text-[11px]">PDF</span> : chosenCover && <Image src={chosenCover.mockup || chosenCover.image} loader={isCloudinaryImage(chosenCover.mockup || chosenCover.image) ? cloudinaryImageLoader : undefined} alt="" fill sizes="48px" className="object-contain" /> : <BookPreview {...preview} className="w-[80%]" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-montreal text-[15px] font-normal text-head sm:text-[16px]">
@@ -746,7 +744,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                         <span className="relative block aspect-square w-full">
                           <Image
                             src={c.image}
-                            loader={isCloudinaryCover(c.image) ? coverThumbnailLoader : undefined}
+                            loader={isCloudinaryImage(c.image) ? cloudinaryImageLoader : undefined}
                             alt=""
                             fill
                             sizes="120px"

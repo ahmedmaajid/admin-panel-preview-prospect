@@ -8,6 +8,7 @@ import { ADD_BAG_EVENT, BAG_COUNT_EVENT, BUY_NOW_EVENT, OPEN_BAG_EVENT } from ".
 
 import { calcLineTotal, DELIVERY_AREAS } from "@/config/pricing";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
+import { cloudinaryImageDelivery } from "@/lib/cloudinary-image";
 import { readJson, CHECKOUT_FORM_KEY } from "@/lib/checkout";
 import { BAG_NOTE_KEY, NOTE_LIMIT, checkoutFormWithBagNote } from "@/lib/order-notes";
 
@@ -289,7 +290,7 @@ export default function CartDrawer() {
                     <div className="grid aspect-[4/5] place-items-center rounded-[2px] bg-tint">
                       {item.img ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.img} alt="" width={121} height={180} className="w-[58%]" />
+                        <img src={cloudinaryImageDelivery(item.img, 320)} alt="" width={121} height={180} className="w-[58%]" />
                       ) : null}
                     </div>
                     <div>

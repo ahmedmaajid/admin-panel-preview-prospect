@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { editorialMedia, videoPoster, videoDelivery } from "@/config/editorial-media";
 import SelectionLabel from "@/components/ui/SelectionLabel";
+import VideoPlayButton from "./VideoPlayButton";
 
 // "Our Story" home section, modelled on lujoliving.com.
 // Desktop (lg+): sticky tab menu on the left, text slides scroll normally in the
@@ -55,48 +56,65 @@ const fade = "transition-opacity duration-500 ease-smooth motion-reduce:transiti
 // Cloudinary: insert transformations right after /video/upload/
 const posterOf = videoPoster;
 
-// Image, or a lazy video that only plays while it is the active slide AND on screen
+// Keep the poster as the initial media. A video source is mounted only after a
+// visitor explicitly asks to play that slide's video.
 function Media({ s, sizes, active, reduced, sound, setSound }) {
   const ref = useRef(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const [requested, setRequested] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (ref.current) ref.current.muted = !sound;
   }, [sound]);
-  const play = active && inView && !reduced;
   useEffect(() => {
     const v = ref.current;
-    if (!v) return;
-    if (play) {
-      v.preload = "auto";
-      v.play().catch(() => {});
-    } else v.pause();
-  }, [play]);
+    if (!v || !requested) return;
+    if (active) v.play().catch(() => {});
+    else v.pause();
+  }, [active, requested]);
 
   if (!s.video) return <Image src={s.image} alt={s.alt} fill sizes={sizes} className="object-cover" />;
   return (
     <>
-      <video
-        ref={ref}
-        muted
-        loop
-        playsInline
-        preload="none"
-        poster={posterOf(s.video)}
-        controls={reduced}
-        aria-label={s.alt}
-        className="absolute inset-0 h-full w-full object-cover object-top lg:object-center"
-      >
-        <source media="(max-width: 999px)" src={videoDelivery(s.video, 1080, "auto:best")} />
-        <source src={videoDelivery(s.video, 1440, "auto:best")} />
-      </video>
-      {!reduced && (
+      {active && (!requested || failed) && (
+        <Image
+          src={posterOf(s.video)}
+          alt=""
+          fill
+          sizes={sizes}
+          className="object-cover object-top lg:object-center"
+        />
+      )}
+      {requested && !failed && (
+        <video
+          ref={ref}
+          autoPlay={active}
+          muted
+          loop
+          playsInline
+          preload="none"
+          poster={posterOf(s.video)}
+          controls={reduced}
+          aria-label={s.alt}
+          onError={() => {
+            setFailed(true);
+            setRequested(false);
+          }}
+          className="absolute inset-0 h-full w-full object-cover object-top lg:object-center"
+        >
+          <source src={videoDelivery(s.video, 720, "auto:eco")} />
+        </video>
+      )}
+      {active && (!requested || failed) && (
+        <VideoPlayButton
+          label={s.alt}
+          onClick={() => {
+            setFailed(false);
+            setRequested(true);
+          }}
+        />
+      )}
+      {active && failed && <span role="status" className="absolute right-3 bottom-3 left-3 z-[6] rounded bg-black/65 px-3 py-2 text-left font-glacial text-sm text-white">Video could not load. The preview image is still available.</span>}
+      {requested && !failed && active && !reduced && (
         <button
           type="button"
           onClick={() => setSound((x) => !x)}

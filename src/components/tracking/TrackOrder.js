@@ -346,7 +346,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./TrackOrder.module.css";
 import { formatDeliveryWindow } from "@/lib/delivery-dates";
-import { editorialMedia, videoPoster } from "@/config/editorial-media";
+import { editorialMedia, plannerImage, videoPoster } from "@/config/editorial-media";
+import { cloudinaryImageDelivery } from "@/lib/cloudinary-image";
 
 const stages = {
   delivery: [
@@ -463,10 +464,12 @@ export default function TrackOrder() {
           >
             <div className="relative aspect-[4/5] overflow-hidden bg-tint">
               <Image
-                src={editorialMedia.planner}
+                src={plannerImage(900)}
                 alt=""
                 fill
-                priority
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
                 sizes="(min-width: 768px) 380px, 50vw"
                 className="object-cover object-center"
               />
@@ -476,7 +479,9 @@ export default function TrackOrder() {
                 src={videoPoster(editorialMedia.collection, 900)}
                 alt=""
                 fill
-                priority
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
                 sizes="(min-width: 768px) 380px, 50vw"
                 className="object-cover object-center"
               />
@@ -678,9 +683,10 @@ export default function TrackOrder() {
                       <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-tint">
                         {item.image ? (
                           <Image
-                            src={item.image}
+                            src={cloudinaryImageDelivery(item.image, 320)}
                             alt=""
                             fill
+                            unoptimized={cloudinaryImageDelivery(item.image, 320) !== item.image}
                             sizes="80px"
                             className="object-cover"
                           />

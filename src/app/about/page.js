@@ -1,4 +1,4 @@
-import { editorialMedia, videoPoster } from "@/config/editorial-media";
+import { editorialMedia, plannerImage, videoPoster } from "@/config/editorial-media";
 import Image from "next/image";
 import AboutText from "@/components/about/AboutText";
 import AboutMedia from "@/components/about/AboutMedia";
@@ -16,10 +16,10 @@ export default function AboutPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(supportSchema("/about", "About Colour Press", metadata.description)).replace(/</g, "\\u003c") }} />
       <header className={styles.hero}>
         <div className={styles.collage} aria-hidden="true">
-          <div><Image src={videoPoster(editorialMedia.flatlay)} alt="" fill priority sizes="25vw" /></div>
-          <div><Image src={videoPoster(editorialMedia.book)} alt="" fill priority sizes="25vw" /></div>
-          <div><Image src={videoPoster(editorialMedia.collection)} alt="" fill priority sizes="25vw" /></div>
-          <div><Image src={editorialMedia.planner} alt="" fill priority sizes="25vw" /></div>
+          <div><Image src={videoPoster(editorialMedia.flatlay, 900)} alt="" fill unoptimized loading="eager" sizes="25vw" /></div>
+          <div><Image src={videoPoster(editorialMedia.book, 900)} alt="" fill unoptimized loading="eager" sizes="25vw" /></div>
+          <div><Image src={videoPoster(editorialMedia.collection, 900)} alt="" fill unoptimized loading="eager" sizes="25vw" /></div>
+          <div><Image src={plannerImage(900)} alt="" fill unoptimized loading="eager" sizes="25vw" /></div>
         </div>
         <div className={styles.heroCopy}>
           <h1>ABOUT <span>COLOUR PRESS</span></h1>

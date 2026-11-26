@@ -330,7 +330,7 @@ import {
 } from "@/components/cart/bag";
 import { howToOrder, site } from "@/lib/site";
 import { useStorefrontCategories } from "@/lib/use-storefront-categories";
-import { editorialMedia } from "@/config/editorial-media";
+import { plannerImage } from "@/config/editorial-media";
 
 // Fixed top bar. It stays hidden over the home hero, which has its own links,
 // then remains on screen for the rest of the page.
@@ -659,7 +659,7 @@ export default function Navbar() {
             <div className="grid grid-cols-2 gap-3">
               <Link href="/shop/planners" onClick={() => setShopOpen(false)} className="block">
                 <span className="relative block aspect-[4/3] overflow-hidden bg-[#f3f1ec]">
-                  <Image src={editorialMedia.planner} alt="2027 printed on a floral Colour Press year planner" fill className="object-cover object-[center_35%]" sizes="40vw" />
+                  <Image src={plannerImage(900)} alt="2027 printed on a floral Colour Press year planner" fill unoptimized className="object-cover object-[center_35%]" sizes="40vw" />
                 </span>
                 <span className="mt-2 block text-[16px] font-normal">2027 Year Planners</span>
               </Link>

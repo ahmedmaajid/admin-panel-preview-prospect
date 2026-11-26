@@ -23,10 +23,10 @@ function Slide({ s, i, active }) {
           {two
             ? s.images.map((im) => (
                 <div key={im.src}>
-                  <Image src={im.src} alt={im.alt} fill sizes="25vw" />
+                  <Image src={im.src} alt={im.alt} fill unoptimized sizes="25vw" />
                 </div>
               ))
-            : <Image src={s.images[0].src} alt={s.images[0].alt} fill sizes="50vw" />}
+            : <Image src={s.images[0].src} alt={s.images[0].alt} fill unoptimized sizes="50vw" />}
         </div>
         <div className={styles.slideCopy}>
           <h3>{s.title}</h3>

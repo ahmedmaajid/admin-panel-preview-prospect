@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import InsideSpread from "@/components/product/InsideSpread";
+import { cloudinaryImageDelivery } from "@/lib/cloudinary-image";
 
 // Name position on the board for the customiser's placement choice (x/y in % of the 460x600 viewBox)
 const PLACE_AREA = {
@@ -90,7 +91,7 @@ export default function CustomPreview({
         : pageStyle === "planner"
           ? "planner"
           : "ruled";
-  const coverArt = designImage || preview.coverImage || "";
+  const coverArt = cloudinaryImageDelivery(designImage || preview.coverImage || "", 1000);
   const usePhoto = Boolean(coverArt);
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const wire = spiralColourHex ? [spiralColourHex, spiralColourHex, spiralColourHex] : spiralColour === "white"
