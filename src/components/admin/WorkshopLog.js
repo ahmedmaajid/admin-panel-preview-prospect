@@ -11,6 +11,7 @@ export default function WorkshopLog() {
   const [open, setOpen] = useState(false), [rows, setRows] = useState([]), [total, setTotal] = useState(0);
   const [from, setFrom] = useState(""), [to, setTo] = useState("");
   const [loading, setLoading] = useState(false), [error, setError] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [manual, setManual] = useState(false), [saving, setSaving] = useState(false), [notice, setNotice] = useState("");
   const query = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) });
   async function load() {
@@ -19,11 +20,11 @@ export default function WorkshopLog() {
       const response = await adminFetch(`/api/admin/workshop-log?${query}`);
       const data = await response.json();
       if (!response.ok) throw Error(data.message);
-      setRows(data.rows); setTotal(data.total);
+      setRows(data.rows); setTotal(data.total); setHasLoaded(true);
     } catch (e) { setError(e.message || "Could not load the order log."); } finally { setLoading(false); }
   }
   return <section className="rounded-sm border border-neutral-200 bg-white p-4">
-    <button type="button" aria-expanded={open} onClick={() => { const next = !open; setOpen(next); if (next) load(); }} className="flex w-full items-center justify-between text-left font-medium"><span>Workshop order log <span className="ml-2 text-[12px] font-normal text-neutral-500">Sheet view and Excel export</span></span><span aria-hidden="true">{open ? "−" : "+"}</span></button>
+    <button type="button" aria-expanded={open} onClick={() => { const next = !open; setOpen(next); if (next && !hasLoaded) load(); }} className="flex w-full items-center justify-between text-left font-medium"><span>Workshop order log <span className="ml-2 text-[12px] font-normal text-neutral-500">Sheet view and Excel export</span></span><span aria-hidden="true">{open ? "−" : "+"}</span></button>
     {open && <div className="mt-4 space-y-4">
       <p className="max-w-3xl text-[13px] leading-relaxed text-neutral-500">One row per item, with its cover, layout, binding and personalisation. Online orders appear automatically. Record agreed WhatsApp orders here; opening a WhatsApp chat does not create a confirmed order or verify payment.</p>
       <div className="flex flex-wrap items-end gap-3">

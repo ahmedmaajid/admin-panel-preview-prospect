@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
 import { adminFetch } from "@/lib/admin-fetch";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 
 const button = "min-h-9 rounded-sm px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 motion-reduce:transition-none disabled:opacity-60";
 const money = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 });
@@ -118,11 +119,12 @@ export default function ProductList({ onEdit }) {
         <ul className="grid grid-cols-1 gap-1">
           {visible.map((product, index) => {
             const open = product.id === selectedId;
+            const thumbnail = cloudinaryImageDelivery(product.image, 160, { crop: "fill", height: 160 });
             return (
               <li key={product.id} className="min-w-0">
                 <button type="button" onClick={() => selectProduct(product.id)} aria-pressed={open} aria-controls="product-details" className={`relative flex w-full items-center gap-3 rounded-sm bg-white px-3 pt-3 pb-8 text-left focus-visible:outline-2 focus-visible:outline-blue-500 ${open ? "outline outline-1 outline-blue-500" : ""}`}>
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-sm bg-neutral-100">
-                    {product.image ? <Image src={product.image} alt="" width={56} height={56} unoptimized className="size-full object-cover" /> : null}
+                    {product.image ? <Image src={thumbnail} alt="" width={56} height={56} unoptimized={isCloudinaryImage(product.image)} className="size-full object-cover" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-neutral-950">{product.name}</span>
@@ -152,7 +154,7 @@ export default function ProductList({ onEdit }) {
               <p className="mt-3 text-base font-medium tracking-normal">{priceLabel(selected)}</p>
             </header>
             <div className="grid gap-4 py-5 sm:grid-cols-[120px_minmax(0,1fr)]">
-              {selected.image ? <Image src={selected.image} alt={selected.name} width={160} height={184} unoptimized className="h-40 w-32 rounded-sm object-cover sm:w-full" /> : null}
+              {selected.image ? <Image src={cloudinaryImageDelivery(selected.image, 1200)} alt={selected.name} width={160} height={184} unoptimized={isCloudinaryImage(selected.image)} className="h-40 w-32 rounded-sm object-cover sm:w-full" /> : null}
               <div>
                 <h3 className="text-xs font-normal text-neutral-500">Overview</h3>
                 <p className="mt-2 leading-relaxed">{selected.shortDescription || "No short description added."}</p>

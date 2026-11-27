@@ -18,7 +18,7 @@ import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice } from "@/lib/customisation-pricing";
-import { cloudinaryImageLoader, isCloudinaryImage } from "@/lib/cloudinary-image";
+import { cloudinaryImageDelivery, cloudinaryImageLoader, isCloudinaryImage } from "@/lib/cloudinary-image";
 
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
@@ -421,6 +421,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     spiralColour,
   };
   const spiral = String(binding || "").toLowerCase().includes("spiral");
+  const chosenCoverImage = chosenCover?.mockup || chosenCover?.image || "";
   const coverPhoto = coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
@@ -442,8 +443,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         label: chosenCover.name,
         render: (cls, big) => (
           <Image
-            src={chosenCover.mockup || chosenCover.image}
-            loader={isCloudinaryImage(chosenCover.mockup || chosenCover.image) ? cloudinaryImageLoader : undefined}
+            src={cloudinaryImageDelivery(chosenCoverImage, big ? 1200 : 160)}
+            unoptimized={isCloudinaryImage(chosenCoverImage)}
             alt={chosenCover.name}
             fill
             priority={big}
@@ -465,7 +466,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       label: selectedPage?.label ? `${selectedPage.label} inside pages` : "Inside pages",
       render: (cls, big) => selectedPage?.image || product.preview?.insideImage ? (
         <Image
-          src={selectedPage?.image || product.preview.insideImage}
+          src={cloudinaryImageDelivery(selectedPage?.image || product.preview.insideImage, big ? 1200 : 160)}
+          unoptimized={isCloudinaryImage(selectedPage?.image || product.preview.insideImage)}
           alt={`${selectedPage?.label || product.name} inside pages`}
           fill
           sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"}
@@ -488,7 +490,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
         label: img.alt || product.name,
         render: (cls, big) => (
           <Image
-            src={img.url}
+            src={cloudinaryImageDelivery(img.url, big ? 1200 : 160)}
+            unoptimized={isCloudinaryImage(img.url)}
             alt={img.alt || product.name}
             fill
             priority={big && i === 0}
@@ -743,8 +746,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                         />
                         <span className="relative block aspect-square w-full">
                           <Image
-                            src={c.image}
-                            loader={isCloudinaryImage(c.image) ? cloudinaryImageLoader : undefined}
+                            src={cloudinaryImageDelivery(c.image, 160)}
+                            unoptimized={isCloudinaryImage(c.image)}
                             alt=""
                             fill
                             sizes="120px"

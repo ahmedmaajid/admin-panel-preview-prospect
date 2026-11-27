@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
@@ -9,6 +10,7 @@ const rupees = new Intl.NumberFormat("en-LK", {
 
 export default function CollectionCard({ product, listing = false, home = false, compact = false, priority = false, imageSizes }) {
   const { slug, name, shortDescription, basePrice, image } = product;
+  const cardImage = cloudinaryImageDelivery(image, 640);
   const href = product.href || `/products/${encodeURIComponent(slug)}`;
   const Heading = listing ? "h2" : "h3";
   const from = new Intl.NumberFormat("en-LK", {
@@ -20,7 +22,7 @@ export default function CollectionCard({ product, listing = false, home = false,
       <article className={`h-full min-w-0 text-[#111] ${compact ? "bg-[#f3f2ef]" : "bg-neutral-50"}`}>
         <Link href={href} className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <div className={`relative overflow-hidden ${compact ? "aspect-square bg-[#f3f2ef]" : "aspect-[3/4] bg-neutral-50"}`}>
-            <Image src={image} alt={product.imageAlt || `${name} cover`} fill loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className={`object-contain ${compact ? "p-2 sm:p-3" : "p-3 sm:p-4"}`} />
+            <Image src={cardImage} alt={product.imageAlt || `${name} cover`} fill unoptimized={isCloudinaryImage(image)} loading={priority ? "eager" : "lazy"} sizes={imageSizes || "(max-width: 639px) 72vw, (max-width: 767px) 40vw, 25vw"} className={`object-contain ${compact ? "p-2 sm:p-3" : "p-3 sm:p-4"}`} />
           </div>
           <div className={`${compact ? "px-2 pt-2.5 pb-2.5 sm:px-3 sm:pt-3 sm:pb-3" : "min-h-[92px] px-3 py-4 sm:min-h-[104px] sm:px-4 sm:py-5"} font-montreal`}>
             <h3 className={`${compact ? "text-[14px] sm:text-[17px]" : "line-clamp-1 text-[15px] sm:text-[19px]"} leading-[1.2] font-normal`}>{name}</h3>
@@ -50,9 +52,10 @@ export default function CollectionCard({ product, listing = false, home = false,
             </span>
           ) : null}
           <Image
-            src={image}
+            src={cardImage}
             alt={product.imageAlt || `${name} cover`}
             fill
+            unoptimized={isCloudinaryImage(image)}
             loading={priority ? "eager" : "lazy"}
             sizes={imageSizes || "(max-width: 639px) 50vw, (max-width: 1023px) 40vw, 20vw"}
             className="object-contain p-3 sm:p-4"

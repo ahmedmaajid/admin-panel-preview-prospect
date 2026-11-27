@@ -7,6 +7,7 @@ import { FileText, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import AlertPopup from "@/components/ui/AlertPopup";
 import { adminFetch } from "@/lib/admin-fetch";
 import { hasCentreLetter, isTriumphCardDesign } from "@/lib/triumph-card";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 
 const endpoint = "/api/admin/cover-designs";
 const empty = () => ({ collection: "", name: "", code: "", description: "", image: { url: "", publicId: "" }, sourceFile: { url: "", publicId: "" }, centreLetterEnabled: false, centreLetterPreview: { url: "", publicId: "" }, priceAdd: 0, order: 0, allowsColour: false, colours: [], isActive: true });
@@ -19,6 +20,17 @@ async function request(url, options = {}) {
   const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "Could not complete the request. Please try again.");
   return data;
+}
+
+async function fetchCoverManagerData() {
+  const [collectionData, coverData] = await Promise.all([
+    request("/api/admin/cover-collections"),
+    request(endpoint),
+  ]);
+  return {
+    collections: collectionData.collections || [],
+    covers: Array.isArray(coverData.coverDesigns) ? coverData.coverDesigns : [],
+  };
 }
 
 function pdfPreview(url) {
@@ -78,6 +90,8 @@ export default function CoverDesignManager() {
   const [blankFile, setBlankFile] = useState(null);
   const [localPreview, setLocalPreview] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [collectionFilter, setCollectionFilter] = useState("");
@@ -88,15 +102,34 @@ export default function CoverDesignManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [removing, setRemoving] = useState(null);
-  const [reload, setReload] = useState(0);
   const fileRef = useRef(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    request("/api/admin/cover-collections", { signal: controller.signal }).then(data => setCollections(data.collections || [])).catch(err => { if (!controller.signal.aborted) setError(err.message); });
-    request(endpoint, { signal: controller.signal }).then((data) => setCovers(Array.isArray(data.coverDesigns) ? data.coverDesigns : [])).catch((err) => { if (!controller.signal.aborted) setError(err.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [reload]);
+    let current = true;
+    fetchCoverManagerData().then(({ collections: nextCollections, covers: nextCovers }) => {
+      if (current) {
+        setCollections(nextCollections);
+        setCovers(nextCovers);
+        setLastUpdated(new Date());
+      }
+    }).catch(err => { if (current) setError(err.message); }).finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, []);
+
+  async function refreshCoverManager() {
+    setRefreshing(true);
+    setError("");
+    try {
+      const { collections: nextCollections, covers: nextCovers } = await fetchCoverManagerData();
+      setCollections(nextCollections);
+      setCovers(nextCovers);
+      setLastUpdated(new Date());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   function change(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -163,7 +196,7 @@ export default function CoverDesignManager() {
 
   return <><div className="mt-1 grid items-start gap-2 font-montreal text-sm">
     <section className="min-w-0 rounded-sm bg-white p-4" aria-labelledby="cover-list-title">
-      <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:justify-between"><div className="min-w-0"><h2 id="cover-list-title" className="font-medium">Cover designs</h2><p className="mt-1 text-neutral-500">Reusable covers that can be assigned to products.</p></div><button type="button" className={`${button} shrink-0`} onClick={() => { formRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); formRef.current?.querySelector("input")?.focus({ preventScroll: true }); }}><Plus size={14} />Add new</button></div>
+      <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:justify-between"><div className="min-w-0"><h2 id="cover-list-title" className="font-medium">Cover designs</h2><p className="mt-1 text-neutral-500">Reusable covers that can be assigned to products.{lastUpdated && <span className="block text-xs">Last updated {lastUpdated.toLocaleTimeString("en-LK")}</span>}</p></div><div className="flex shrink-0 gap-1"><button type="button" disabled={refreshing} className={button} onClick={refreshCoverManager}>{refreshing ? "Refreshing…" : "Refresh"}</button><button type="button" className={button} onClick={() => { formRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); formRef.current?.querySelector("input")?.focus({ preventScroll: true }); }}><Plus size={14} />Add new</button></div></div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(180px,1.5fr)_1fr_1fr_1fr]">
         <label>Search<input placeholder="Name or code" value={search} onChange={event => { setSearch(event.target.value); setVisibleCount(12); }} className={input} /></label>
         <label>Collection<select value={collectionFilter} onChange={event => { setCollectionFilter(event.target.value); setVisibleCount(12); }} className={input}><option value="">All collections</option>{collections.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}<option value="none">No collection</option></select></label>
@@ -172,7 +205,8 @@ export default function CoverDesignManager() {
       </div>
       {loading ? <p className="py-8 text-neutral-500" role="status">Loading cover designs…</p> : <><p className="my-3 text-neutral-500">Showing {Math.min(visibleCount, visible.length)} of {visible.length} cover design{visible.length === 1 ? "" : "s"}</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{visible.slice(0, visibleCount).map((cover) => {
         const imageUrl = cover.image?.url || cover.thumbnail;
-        return <article key={cover._id} className="min-w-0 rounded-sm bg-neutral-50 p-2"><div className="relative aspect-[4/5] overflow-hidden bg-white">{imageUrl ? <Image src={imageUrl} alt={cover.name} fill unoptimized className="object-contain" /> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={28} /></div>}</div><div className="p-1 pt-2"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-medium">{cover.name}</h3>{cover.code && <p className="mt-0.5 text-neutral-500">{cover.code}</p>}</div><button type="button" aria-label={`Delete ${cover.name}`} className={`${button} min-h-7 px-2 text-red-700`} disabled={busy} onClick={() => setRemoving(cover._id)}><Trash2 size={14} /></button></div><div className="mt-2 flex flex-wrap gap-x-2 text-neutral-500"><span>{cover.isActive === false ? "Hidden" : "Active"}</span>{hasCentreLetter(cover) && <span>Centre letter</span>}{Number(cover.priceAdd) > 0 && <span>+ Rs {Number(cover.priceAdd).toLocaleString("en-LK")}</span>}{cover.sourceFile?.url && <span>Print PDF</span>}</div><CoverCopyEditor cover={cover} onSave={updated => setCovers(rows => rows.map(row => row._id === updated._id ? updated : row))} /><label className="mt-2 block text-[12px] text-neutral-500">Display order<select aria-label={`Display order for ${cover.name}`} disabled={busy} value={cover.order} onChange={async e => { const order = Number(e.target.value); setBusy(true); setError(""); try { const data = await request(`${endpoint}/${cover._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order }) }); setCovers(data.coverDesigns); setNotice("Cover positions swapped."); } catch(err) { setError(err.message); } finally { setBusy(false); } }} className={`${input} text-[12px]`}>{covers.filter(c => (c.isActive !== false) === (cover.isActive !== false)).map(c => <option key={c._id} value={c.order}>{c.order}{c._id !== cover._id ? ` — ${c.name}` : ""}</option>)}</select></label><label className="mt-2 block text-[12px] text-neutral-500">Collection<select aria-label={`Collection for ${cover.name}`} disabled={busy} value={cover.collection || ""} onChange={async e => { const collection = e.target.value; setBusy(true); setError(""); try { const data = await request(`${endpoint}/${cover._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection }) }); setCovers(rows => rows.map(row => row._id === cover._id ? data.coverDesign : row)); } catch(err) { setError(err.message); } finally { setBusy(false); } }} className={`${input} text-[12px]`}><option value="">No collection</option>{collections.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label>{removing === cover._id && <div className="mt-2 bg-white p-2"><p>Delete this cover?</p><div className="mt-2 flex gap-1"><button type="button" className={`${button} bg-red-50 text-red-700`} disabled={busy} onClick={() => remove(cover)}>Delete</button><button type="button" className={button} disabled={busy} onClick={() => setRemoving(null)}>Cancel</button></div></div>}</div></article>;
+        const thumbnail = cloudinaryImageDelivery(imageUrl, 320);
+        return <article key={cover._id} className="min-w-0 rounded-sm bg-neutral-50 p-2"><div className="relative aspect-[4/5] overflow-hidden bg-white">{imageUrl ? <Image src={thumbnail} alt={cover.name} fill unoptimized={isCloudinaryImage(imageUrl)} sizes="(min-width: 1280px) 200px, (min-width: 1024px) 25vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={28} /></div>}</div><div className="p-1 pt-2"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-medium">{cover.name}</h3>{cover.code && <p className="mt-0.5 text-neutral-500">{cover.code}</p>}</div><button type="button" aria-label={`Delete ${cover.name}`} className={`${button} min-h-7 px-2 text-red-700`} disabled={busy} onClick={() => setRemoving(cover._id)}><Trash2 size={14} /></button></div><div className="mt-2 flex flex-wrap gap-x-2 text-neutral-500"><span>{cover.isActive === false ? "Hidden" : "Active"}</span>{hasCentreLetter(cover) && <span>Centre letter</span>}{Number(cover.priceAdd) > 0 && <span>+ Rs {Number(cover.priceAdd).toLocaleString("en-LK")}</span>}{cover.sourceFile?.url && <span>Print PDF</span>}</div><CoverCopyEditor cover={cover} onSave={updated => setCovers(rows => rows.map(row => row._id === updated._id ? updated : row))} /><label className="mt-2 block text-[12px] text-neutral-500">Display order<select aria-label={`Display order for ${cover.name}`} disabled={busy} value={cover.order} onChange={async e => { const order = Number(e.target.value); setBusy(true); setError(""); try { const data = await request(`${endpoint}/${cover._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order }) }); setCovers(data.coverDesigns); setNotice("Cover positions swapped."); } catch(err) { setError(err.message); } finally { setBusy(false); } }} className={`${input} text-[12px]`}>{covers.filter(c => (c.isActive !== false) === (cover.isActive !== false)).map(c => <option key={c._id} value={c.order}>{c.order}{c._id !== cover._id ? ` — ${c.name}` : ""}</option>)}</select></label><label className="mt-2 block text-[12px] text-neutral-500">Collection<select aria-label={`Collection for ${cover.name}`} disabled={busy} value={cover.collection || ""} onChange={async e => { const collection = e.target.value; setBusy(true); setError(""); try { const data = await request(`${endpoint}/${cover._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection }) }); setCovers(rows => rows.map(row => row._id === cover._id ? data.coverDesign : row)); } catch(err) { setError(err.message); } finally { setBusy(false); } }} className={`${input} text-[12px]`}><option value="">No collection</option>{collections.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label>{removing === cover._id && <div className="mt-2 bg-white p-2"><p>Delete this cover?</p><div className="mt-2 flex gap-1"><button type="button" className={`${button} bg-red-50 text-red-700`} disabled={busy} onClick={() => remove(cover)}>Delete</button><button type="button" className={button} disabled={busy} onClick={() => setRemoving(null)}>Cancel</button></div></div>}</div></article>;
       })}</div>{visible.length > visibleCount && <div className="mt-5 flex justify-center"><button type="button" className={`${button} bg-neutral-100 px-6`} onClick={() => setVisibleCount(count => count + 12)}>Load more ({Math.min(12, visible.length - visibleCount)})</button></div>}{!visible.length && <p className="py-8 text-neutral-500">No cover designs found.</p>}</>}
     </section>
 

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 import Link from "next/link";
 import CategoriesTrack from "@/components/home/CategoriesTrack";
 
@@ -159,9 +160,10 @@ export default function Categories() {
 
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-tint/40 mt-auto">
               <Image
-                src={item.image}
+                src={cloudinaryImageDelivery(item.image, 640)}
                 alt={item.alt}
                 fill
+                unoptimized={isCloudinaryImage(item.image)}
                 sizes="(min-width: 768px) 32vw, 75vw"
                 className="object-contain p-3"
               />

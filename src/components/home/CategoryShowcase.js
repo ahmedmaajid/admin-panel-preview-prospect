@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 import Link from "next/link";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
 import { useStorefrontCategories } from "@/lib/use-storefront-categories";
@@ -146,10 +147,11 @@ export default function CategoryShowcase() {
             {items.map((item, i) => (
               <Image
                 key={item.id}
-                src={item.image}
+                src={cloudinaryImageDelivery(item.image, 640)}
                 alt={i === active ? item.alt : ""}
                 aria-hidden={i === active ? undefined : true}
                 fill
+                unoptimized={isCloudinaryImage(item.image)}
                 sizes="(min-width: 1024px) 420px, 100vw"
                 className={`object-cover ${imageOrientation(item.image)} ${fade} ${i === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
               />
@@ -176,9 +178,10 @@ export default function CategoryShowcase() {
                 }`}
               >
                 <Image
-                  src={item.image}
+                  src={cloudinaryImageDelivery(item.image, 160)}
                   alt=""
                   fill
+                  unoptimized={isCloudinaryImage(item.image)}
                   sizes="46px"
                   className={`object-cover ${imageOrientation(item.image)}`}
                 />

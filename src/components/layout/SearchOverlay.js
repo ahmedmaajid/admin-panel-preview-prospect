@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useStorefrontCategories } from "@/lib/use-storefront-categories";
@@ -136,7 +137,7 @@ export default function SearchOverlay({ open, onClose }) {
                 <li key={r.id} className="min-w-0 bg-[#f2f0eb]">
                   <Link href={`/products/${r.slug}`} onClick={onClose} className="group flex h-full flex-col focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#111]">
                     <div className="relative aspect-square">
-                      <Image src={r.image} alt="" fill sizes="(max-width: 639px) 48vw, 220px" className="object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3" />
+                      <Image src={cloudinaryImageDelivery(r.image, 320)} alt="" fill unoptimized={isCloudinaryImage(r.image)} sizes="(max-width: 639px) 48vw, 220px" className="object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3" />
                     </div>
                     <div className="flex flex-1 flex-col px-2 pt-2 pb-3 sm:px-4 sm:pb-5">
                       <p className="line-clamp-2 text-[13px] leading-[1.25] font-normal tracking-[-0.015em] text-[#111] sm:text-[15px]">{r.name}</p>

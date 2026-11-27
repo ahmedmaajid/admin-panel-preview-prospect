@@ -9,8 +9,8 @@ import CollectionCard from "@/components/home/CollectionCard";
 import ImageMagnifier from "@/components/product/ImageMagnifier";
 import CoverChoiceScroller from "@/components/shop/CoverChoiceScroller";
 import { site } from "@/lib/site";
+import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-image";
 
-const imageLoader = ({ src, width }) => src.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
 const price = value => `LKR ${new Intl.NumberFormat("en-LK").format(value)}`;
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
@@ -20,8 +20,8 @@ function LayoutIntroduction({ layout }) {
   return <section aria-label={`${layout.label} details`} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
     <div className="min-w-0">
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-50">
-        <ImageMagnifier key={shown} label={images[shown]?.alt || layout.label}><Image src={images[shown]?.url || images[0].url} alt={images[shown]?.alt || layout.label} fill sizes="(min-width: 1440px) 1440px, (min-width: 1024px) 110vw, 200vw" className="object-contain" /></ImageMagnifier>
-        {images.length > 1 && <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2 sm:bottom-6" role="group" aria-label="Layout images">{images.map((image, index) => <button key={image.url} type="button" aria-label={index === 0 ? "Layout overview" : "Inside pages"} aria-pressed={shown === index} onClick={() => setShown(index)} className={`relative aspect-[4/5] w-11 overflow-hidden border border-white/70 bg-white/90 transition-opacity focus-visible:outline-none focus-visible:opacity-50 sm:w-14 ${shown === index ? "opacity-60" : "opacity-100 hover:opacity-80"}`}><Image src={image.url} alt="" fill sizes="56px" className="object-contain p-1" /></button>)}</div>}
+        <ImageMagnifier key={shown} label={images[shown]?.alt || layout.label}><Image src={cloudinaryImageDelivery(images[shown]?.url || images[0].url, 1200)} alt={images[shown]?.alt || layout.label} fill unoptimized={isCloudinaryImage(images[shown]?.url || images[0].url)} sizes="(min-width: 1440px) 1440px, (min-width: 1024px) 110vw, 200vw" className="object-contain" /></ImageMagnifier>
+        {images.length > 1 && <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2 sm:bottom-6" role="group" aria-label="Layout images">{images.map((image, index) => <button key={image.url} type="button" aria-label={index === 0 ? "Layout overview" : "Inside pages"} aria-pressed={shown === index} onClick={() => setShown(index)} className={`relative aspect-[4/5] w-11 overflow-hidden border border-white/70 bg-white/90 transition-opacity focus-visible:outline-none focus-visible:opacity-50 sm:w-14 ${shown === index ? "opacity-60" : "opacity-100 hover:opacity-80"}`}><Image src={cloudinaryImageDelivery(image.url, 160)} alt="" fill unoptimized={isCloudinaryImage(image.url)} sizes="56px" className="object-contain p-1" /></button>)}</div>}
       </div>
     </div>
     <div className="min-w-0 lg:sticky lg:top-24 lg:py-8">
@@ -68,7 +68,7 @@ export default function PlannerShop({ catalogue }) {
       {collections.map(([id, name]) => {
         const sample = catalogue.covers.find(c => c.collectionId === id);
         return <Link key={id} href={href(layout.id, id)} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
-          <div className="relative aspect-[4/3] overflow-hidden">{sample && <Image src={sample.image} loader={sample.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={name} fill sizes="(min-width: 1024px) 420px, (min-width: 640px) 43vw, 100vw" className="scale-[1.3] object-contain transition-transform duration-500 group-hover:scale-[1.35] motion-reduce:transition-none" />}</div>
+          <div className="relative aspect-[4/3] overflow-hidden">{sample && <Image src={cloudinaryImageDelivery(sample.image, 480)} alt={name} fill unoptimized={isCloudinaryImage(sample.image)} sizes="(min-width: 1024px) 420px, (min-width: 640px) 43vw, 100vw" className="scale-[1.3] object-contain transition-transform duration-500 group-hover:scale-[1.35] motion-reduce:transition-none" />}</div>
           <div className="px-4 pt-2 pb-5"><h2 className="text-[16px] leading-snug font-medium sm:text-[17px]">{name}</h2><p className="mt-1.5 text-[14px] leading-relaxed text-mid">Choose a cover from this collection</p></div>
         </Link>;
       })}
@@ -80,7 +80,7 @@ export default function PlannerShop({ catalogue }) {
       <div className="mb-5 flex flex-wrap justify-between gap-3 font-montreal text-[15px] text-mid"><p>2. Choose from {designs.length} covers · {layout.label}</p><Link href={href(layout.id)} className={`underline underline-offset-4 ${focus}`}>Change collection</Link></div>
       <ul className="grid grid-cols-2 gap-[5px] sm:grid-cols-3 lg:grid-cols-4">
         {designs.slice(0, visible).map(c => <li key={c.id} className="min-w-0 bg-[#f6f5f2]"><Link href={plannerProductHref(layout, catalogueSlug(c.name))} className={`group flex h-full flex-col ${focus}`}>
-          <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={c.image} loader={c.image.startsWith("https://res.cloudinary.com/") ? imageLoader : undefined} alt={`${c.name} cover`} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="scale-[1.4] object-contain transition-transform duration-300 group-hover:scale-[1.45] motion-reduce:transition-none motion-reduce:group-hover:scale-[1.4]" /></div>
+          <div className="relative aspect-[6/5] overflow-hidden bg-[#f6f5f2]"><Image src={cloudinaryImageDelivery(c.image, 320)} alt={`${c.name} cover`} fill unoptimized={isCloudinaryImage(c.image)} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 48vw" className="scale-[1.4] object-contain transition-transform duration-300 group-hover:scale-[1.45] motion-reduce:transition-none motion-reduce:group-hover:scale-[1.4]" /></div>
           <div className="mt-auto px-3 pt-2 pb-4 sm:px-4"><h2 className="text-[16px] leading-snug font-medium text-black sm:text-[17px]">{c.name}</h2><p className="mt-1 text-[14px] text-mid">{layout.label}</p><p className="mt-3 font-montreal text-[16px] text-black sm:text-[17px]">From {price(layout.price + c.price)}</p></div>
         </Link></li>)}
       </ul>
