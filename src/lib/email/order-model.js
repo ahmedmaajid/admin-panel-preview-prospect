@@ -63,6 +63,7 @@ export function customerEmailModel(order, event, { title, message, assetsBase } 
     })),
     subtotal: money(minor(order.subtotalMinor, order.subtotal)), fee: order.feeMinor === 0 || order.fulfilment?.fee === 0 ? "Free" : money(minor(order.feeMinor, order.fulfilment?.fee)), total: money(minor(order.totalMinor, order.total)),
     coupon: order.coupon ? { code: order.coupon.code, discount: money(order.discountMinor ?? order.coupon.discountAmountMinor) } : null,
+    bulkDiscount: order.bulkDiscountMinor ? money(order.bulkDiscountMinor) : "",
     orderAddOns: (order.orderAddOns || []).map(addon => ({ name: addon.name, price: money(minor(null, addon.price)) })),
     customerLines: [customer.name, customer.email, customer.phone, customer.company],
     addressLines: pickup ? ["Pickup arranged with Colour Press", "Our team will contact you when your order is ready."] : [customer.name, customer.address, [customer.city, customer.district].filter(Boolean).join(", "), customer.postalCode, "Sri Lanka"],

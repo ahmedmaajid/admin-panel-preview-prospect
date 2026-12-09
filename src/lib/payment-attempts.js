@@ -1,6 +1,7 @@
 import { CheckoutError, formatAmount, minorUnits } from "./payment-core.js";
 import { paymentRevisionFilter } from "./payment-storage.js";
 import { attemptsFor } from "./payment-attempt-history.js";
+import { calculateBulkDiscountAllocations, stockVariationKey } from "./bulk-discount.js";
 export { attemptsFor } from "./payment-attempt-history.js";
 
 export const MAX_PAYMENT_ATTEMPTS = 10;
@@ -38,7 +39,7 @@ export function nextPaymentAttempt(order, now = new Date(), acknowledgement = {}
   if (new Date(order.paymentExpiresAt) <= now) throw new CheckoutError("Refresh the order price before paying.", 409);
   if (attempts.length >= MAX_PAYMENT_ATTEMPTS) throw new CheckoutError("Please contact Colour Press before trying another payment.", 409);
   const sequence = attempts.length + 1;
-  return { reference: `${order.orderReference || order.orderId}-A${String(sequence).padStart(2, "0")}`, sequence, state: "pending", amountMinor: order.totalMinor, currency: order.currency, startedAt: now, quoteSnapshot: { totalMinor: order.totalMinor, subtotalMinor: order.subtotalMinor, feeMinor: order.feeMinor, discountMinor: order.discountMinor || 0, coupon: order.coupon || null, items: order.items || [], orderAddOns: order.orderAddOns || [] } };
+  return { reference: `${order.orderReference || order.orderId}-A${String(sequence).padStart(2, "0")}`, sequence, state: "pending", amountMinor: order.totalMinor, currency: order.currency, startedAt: now, quoteSnapshot: { totalMinor: order.totalMinor, subtotalMinor: order.subtotalMinor, feeMinor: order.feeMinor, discountMinor: order.discountMinor || 0, bulkDiscountMinor: order.bulkDiscountMinor || 0, coupon: order.coupon || null, items: order.items || [], orderAddOns: order.orderAddOns || [] } };
 }
 
 // Metadata only. Card details, private cover text, notes and upload URLs are excluded.
@@ -47,13 +48,19 @@ export function gatewayItems(order) {
   const fields = { items: clean([order.items.map((item) => `${item.name} x ${item.quantity}`).join(", "), order.coupon?.code ? `Promo ${order.coupon.code}` : ""].filter(Boolean).join(", "), 180), custom_1: order.orderReference || order.orderId };
   const merchandise = order.items.map((item) => ({ name: item.name, code: item.productCode || String(item.product || "product"), quantity: item.quantity, unitMinor: item.unitMinor }));
   const merchandiseMinor = merchandise.reduce((sum, row) => sum + row.unitMinor * row.quantity, 0);
-  const discountMinor = order.discountMinor || 0;
-  if (!Number.isSafeInteger(discountMinor) || discountMinor < 0 || discountMinor > merchandiseMinor) throw new CheckoutError("The saved coupon breakdown needs investigation.", 409);
-  // Allocate the coupon proportionally across merchandise rows, then split a
-  // row when cents cannot be evenly divided by its quantity. PayHere receives
-  // only non-negative item amounts and the rows still sum to the saved total.
-  const allocations = merchandise.map(row => merchandiseMinor ? Number(BigInt(discountMinor) * BigInt(row.unitMinor) * BigInt(row.quantity) / BigInt(merchandiseMinor)) : 0);
-  let remainder = discountMinor - allocations.reduce((sum, amount) => sum + amount, 0);
+  const bulkDiscountMinor = order.bulkDiscountMinor || 0;
+  const discountMinor = (order.discountMinor || 0) + bulkDiscountMinor;
+  if (!Number.isSafeInteger(discountMinor) || discountMinor < 0 || discountMinor > merchandiseMinor) throw new CheckoutError("The saved order discount needs investigation.", 409);
+  // Keep quantity savings on the qualifying stock variation. Coupon discounts
+  // retain the existing proportional allocation across merchandise rows.
+  const allocations = bulkDiscountMinor > 0
+    ? calculateBulkDiscountAllocations(order.items.map((item) => ({
+      variationKey: stockVariationKey(item.productCode, item.optionSelections || []),
+      quantity: item.quantity,
+      unitMinor: item.unitMinor,
+    })))
+    : merchandise.map(row => merchandiseMinor ? Number(BigInt(discountMinor) * BigInt(row.unitMinor) * BigInt(row.quantity) / BigInt(merchandiseMinor)) : 0);
+  let remainder = bulkDiscountMinor > 0 ? 0 : discountMinor - allocations.reduce((sum, amount) => sum + amount, 0);
   for (let i = 0; remainder > 0 && i < allocations.length; i = (i + 1) % allocations.length) { allocations[i]++; remainder--; }
   const rows = merchandise.flatMap((row, index) => {
     const lineTotal = row.unitMinor * row.quantity - allocations[index];

@@ -20,7 +20,7 @@ export async function GET(request) {
     // WhatsApp orders receive their ID at submission; PayHere orders after
     // verified capture. Both remain trackable after cancellation or refund.
     const order = await Order.findOne({ trackingId: token })
-      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.bindingLabel items.spiralColour items.spiralColourLabel items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name items.optionSelections subtotalMinor totalMinor feeMinor discountMinor coupon orderAddOns currency paymentMode paymentStatus")
+      .select("orderReference orderId trackingId trackingActivatedAt status statusEvents createdAt fulfilment.type deliveryEstimate items.name items.quantity items.image items.unitMinor items.lineMinor items.layout.label items.coverType items.binding items.bindingLabel items.spiralColour items.spiralColourLabel items.innerPages.label items.cover.name items.colour.name items.personalisation.text items.personalisation.foil items.addOns.name items.optionSelections subtotalMinor totalMinor feeMinor discountMinor bulkDiscountMinor coupon orderAddOns currency paymentMode paymentStatus")
       .lean();
     if (!order) return response({ message: "We couldn't find an order for that tracking ID." }, 404);
     return response({ order: {
@@ -36,6 +36,7 @@ export async function GET(request) {
       subtotalMinor: order.subtotalMinor,
       feeMinor: order.feeMinor,
       discountMinor: order.discountMinor || 0,
+      bulkDiscountMinor: order.bulkDiscountMinor || 0,
       coupon: order.coupon || null,
       orderAddOns: order.orderAddOns || [],
       deliveryEstimate: order.deliveryEstimate || null,

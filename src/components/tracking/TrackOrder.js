@@ -719,7 +719,7 @@ export default function TrackOrder() {
                     </div>
                   )}
                   {Number.isFinite(order.subtotalMinor) &&
-                    (order.totalMinor - order.subtotalMinor - (order.feeMinor || 0) + (order.discountMinor || 0)) >
+                    (order.totalMinor - order.subtotalMinor - (order.feeMinor || 0) + (order.discountMinor || 0) + (order.bulkDiscountMinor || 0)) >
                       0 && (
                       <div className="flex justify-between gap-4">
                         <dt>Order extras</dt>
@@ -727,13 +727,14 @@ export default function TrackOrder() {
                           {money(
                             order.totalMinor -
                               order.subtotalMinor -
-                              (order.feeMinor || 0) + (order.discountMinor || 0),
+                              (order.feeMinor || 0) + (order.discountMinor || 0) + (order.bulkDiscountMinor || 0),
                             order.currency,
                           )}
                         </dd>
                       </div>
                     )}
                   {order.coupon && <div className="flex justify-between gap-4 text-green-800"><dt>Promo code ({order.coupon.code})</dt><dd>−{money(order.discountMinor || order.coupon.discountAmountMinor, order.currency)}</dd></div>}
+                  {order.bulkDiscountMinor > 0 && <div className="flex justify-between gap-4 text-green-800"><dt>10% quantity discount</dt><dd>−{money(order.bulkDiscountMinor, order.currency)}</dd></div>}
                   {Number.isFinite(order.feeMinor) && (
                     <div className="flex justify-between gap-4">
                       <dt>

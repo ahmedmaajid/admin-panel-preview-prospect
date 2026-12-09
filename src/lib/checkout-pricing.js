@@ -20,6 +20,7 @@ import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
 import { calculateCouponDiscount, validateCouponCode } from "./coupon.js";
 import { releaseCouponIfStale } from "./coupon-lifecycle.js";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "./binding-pricing.js";
+import { calculateBulkDiscountMinor, stockVariationKey } from "./bulk-discount.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -212,6 +213,11 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     return { name: addon.name, price: minorUnits(addon.price) / 100 };
   });
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
+  const bulkDiscountMinor = calculateBulkDiscountMinor(items.map((item) => ({
+    variationKey: stockVariationKey(item.productCode, item.optionSelections || []),
+    quantity: item.quantity,
+    unitMinor: item.unitMinor,
+  })));
   const feeMinor = minorUnits(FULFILMENT[body.fulfilment.method].fee);
   let couponDoc = null;
   if (couponCode) {
@@ -220,8 +226,9 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     couponDoc = await Coupon.findOne({ $or: [{ normalizedCode: couponCode }, { code: couponCode }] }).lean();
   }
   const coupon = couponCode ? calculateCouponDiscount(couponDoc, subtotalMinor, new Date(), { orderId: couponOrderId }) : null;
+  if (coupon && bulkDiscountMinor > 0) fail("A promo code cannot be combined with the 10% quantity discount. Remove the promo code to keep the quantity discount.");
   const discountMinor = coupon?.discountAmountMinor || 0;
-  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor;
+  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor - bulkDiscountMinor;
   if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) fail("The order amount is invalid.");
-  return { items, orderAddOns, subtotalMinor, feeMinor, discountMinor, ...(coupon ? { coupon } : {}), totalMinor };
+  return { items, orderAddOns, subtotalMinor, feeMinor, discountMinor, bulkDiscountMinor, ...(coupon ? { coupon } : {}), totalMinor };
 }

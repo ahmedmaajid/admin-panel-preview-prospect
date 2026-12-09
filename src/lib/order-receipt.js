@@ -19,8 +19,9 @@ export function receiptItemDetails(item) {
 export function receiptShareText(order) {
   return [site.name, `Order receipt: ${receiptReference(order)}`, receiptDate(order.placedAt), receiptPayment(order),
     ...order.items.map((item) => `${item.quantity} × ${item.name} — ${receiptMoney(item.lineTotal)}`),
+    order.bulkDiscountMinor > 0 ? `10% quantity discount: −${receiptMoney(order.bulkDiscountMinor / 100)}` : "",
     `Total: ${receiptMoney(order.total)}`, `Questions? ${site.contact.email} | ${site.contact.phone}`,
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 // Loaded on the confirmation page only. Generate locally; receipt/customer details
@@ -65,7 +66,8 @@ export async function createReceiptPdf(order) {
     ensureSpace(lines.length * 17 + 8);
     pdf.setTextColor("#1d1d1f");
     pdf.text(lines, margin, y, { lineHeightFactor: 1.4 });
-    pdf.text(receiptMoney(amount), right, y, { align: "right" });
+    const formattedAmount = receiptMoney(Math.abs(amount));
+    pdf.text(amount < 0 ? `−${formattedAmount}` : formattedAmount, right, y, { align: "right" });
     y += Math.max(18, lines.length * 16 + 4);
   };
 
@@ -104,6 +106,7 @@ export async function createReceiptPdf(order) {
   ensureSpace(135 + (order.orderAddons || []).length * 20);
   rule();
   row("Items subtotal", order.subtotal);
+  if (order.bulkDiscountMinor > 0) row("10% quantity discount", -order.bulkDiscountMinor / 100);
   for (const addon of order.orderAddons || []) row(addon.name, addon.price);
   row(order.fulfilment.method === "pickup" ? "Collection" : "Delivery", order.fulfilmentFee);
   rule();

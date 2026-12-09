@@ -2,6 +2,7 @@ import { ADD_ONS, calcLineTotal, DELIVERY_AREAS, FULFILMENT, PROCESSING_TIME } f
 import { products } from "@/data/products";
 import { orderText, rupees } from "@/lib/orderText";
 import { site } from "@/lib/site";
+import { cartBulkDiscountMinor } from "./bulk-discount.js";
 export { validateCheckoutForm as validateForm } from "./checkout-inputs.js";
 
 export const CHECKOUT_FORM_KEY = "cp-checkout-form";
@@ -103,10 +104,11 @@ export function estimateText(items, areaId) {
 
 export function orderTotals(items, orderAddons, areaId) {
   const subtotal = items.reduce((sum, item) => sum + calcLineTotal(item), 0);
+  const bulkDiscount = cartBulkDiscountMinor(items) / 100;
   const extras = orderAddons.reduce((sum, row) => sum + (Number.isFinite(Number(row.price)) ? Number(row.price) : ADD_ONS.find((add) => add.slug === row.slug || add.name === row.name)?.price || 0), 0);
   const area = deliveryChoice(areaId);
   const delivery = area ? area.fee : null;
-  return { subtotal, extras, delivery, total: subtotal + extras + (delivery || 0) };
+  return { subtotal, bulkDiscount, extras, delivery, total: subtotal + extras + (delivery || 0) - bulkDiscount };
 }
 
 export function whatsAppHref(items, orderAddons, areaId, customer) {
@@ -130,6 +132,7 @@ export function whatsAppHref(items, orderAddons, areaId, customer) {
       }),
     ),
     orderAddons.length ? `Order add-ons: ${orderAddons.map((row) => `${row.name} ${rupees(row.price)}`).join(", ")}` : "",
+    totals.bulkDiscount ? `10% quantity discount: -${rupees(totals.bulkDiscount)}` : "",
     customer?.name ? `Name: ${customer.name}` : "",
     customer?.phone ? `Mobile: ${customer.phone}` : "",
     area ? `Delivery: ${area.label} ${lkr(area.fee)}` : "Delivery: to be confirmed",

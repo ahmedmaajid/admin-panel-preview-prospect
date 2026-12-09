@@ -72,6 +72,7 @@ const OrderSchema = new Schema(
     subtotalMinor: Number,
     feeMinor: Number,
     discountMinor: { type: Number, default: 0, min: 0 },
+    bulkDiscountMinor: { type: Number, default: 0, min: 0 },
     coupon: { type: new Schema({ couponId: String, code: String, discountType: { type: String, enum: ["fixed", "percentage"] }, discountValue: Number, discountAmount: Number, discountAmountMinor: Number, minimumOrderAmount: Number, expiresAt: Date }, { _id: false }), default: undefined },
     totalMinor: Number,
     currency: { type: String, enum: ["LKR"] },
