@@ -188,6 +188,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       return [item.slug || item.id];
     });
   const selectedFlexibleChoices = optionGroups.flatMap((group) => (Array.isArray(optionSelections[group.key]) ? optionSelections[group.key] : []).map((key) => ({ group, option: group.options.find((option) => option.key === key) })).filter((row) => row.option));
+  const selectedStockVariant = selectedFlexibleChoices.find(({ option }) => option.tracksStock) || null;
+  const variantCoverImage = selectedStockVariant?.option.image || "";
+  const variantCoverColour = selectedStockVariant?.option.hex || "";
   const flexiblePrice = selectedFlexibleChoices.reduce((sum, row) => sum + (Number(row.option.priceAdd) || 0), 0);
   const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + paperPrice + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal + flexiblePrice;
   const bandSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-band");
@@ -517,9 +520,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
           </p>
           {ownFile && ownPreview.message && <p role="status" className="px-6 text-center text-[13px] text-mid">{ownPreview.message}</p>}
           <CustomPreview
-            colour={selection.coverMode === "solid" ? solidChoice?.hex || selection.solidHex : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
+            colour={selection.coverMode === "solid" ? solidChoice?.hex || selection.solidHex : !variantCoverImage && variantCoverColour ? variantCoverColour : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
             foilHex={foil.hex}
-            designImage={ownFile ? ownPreview.image : selection.coverMode === "solid" ? "" : isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || ""}
+            designImage={ownFile ? ownPreview.image : selection.coverMode === "solid" ? "" : variantCoverImage || (isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || "")}
             preview={{ ...product.preview, ...(selection.coverMode === "solid" || ownFile ? { coverImage: "" } : {}), insideImage: page?.image || product.preview?.insideImage || "" }}
             name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
             monogram={centreFontReady ? centreLetter : ""}
