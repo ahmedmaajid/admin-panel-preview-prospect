@@ -14,7 +14,7 @@ import CustomisePanel from "@/components/product/CustomisePanel";
 import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import DeliveryFeesDialog, { DELIVERY_FROM } from "@/components/product/DeliveryFeesDialog";
 import { DEFAULT_SOLID_COVER, SOLID_COVERS, SOLID_COVER_ID } from "@/config/solid-covers";
-import { BINDINGS, PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
+import { PROCESSING_TIME, SPIRAL_COLOURS } from "@/config/pricing";
 import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice } from "@/lib/customisation-pricing";
@@ -146,7 +146,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const coverDesigns = product.covers ?? [];
   const bindings = [
     ...new Set(
-      (product.bindings?.length ? product.bindings : BINDINGS.map((b) => b.value)).map((b) =>
+      (product.bindings || []).map((b) =>
         typeof b === "string" ? b : b.binding ?? b.id,
       ),
     ),
