@@ -5,9 +5,10 @@ export function customisationSteps({
   isGift = false,
   hasPages = false,
   addonCount = 0,
+  hasOptionGroups = false,
 }) {
   const steps = [
-    editing || clientCatalogue ? { id: "options", label: "Product options" } : null,
+    editing || clientCatalogue || hasOptionGroups ? { id: "options", label: "Product options" } : null,
     coverMode === "upload" ? { id: "design", label: "Your cover design" } : null,
     !isGift && hasPages ? { id: "pages", label: "Pages" } : null,
     { id: "name", label: "Your text" },

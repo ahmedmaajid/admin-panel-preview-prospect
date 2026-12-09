@@ -25,6 +25,26 @@ const ChoiceSchema = new Schema(
   { _id: false }
 );
 
+const FlexibleOptionChoiceSchema = new Schema({
+  key: { type: String, required: true }, name: { type: String, required: true },
+  image: { type: String, default: "" }, description: { type: String, default: "" }, hex: { type: String, default: "" },
+  priceAdd: { type: Number, default: 0, min: 0 }, order: { type: Number, default: 0, min: 0 },
+  isActive: { type: Boolean, default: true },
+  tracksStock: { type: Boolean, default: false },
+  stockQuantity: { type: Number, default: 0, min: 0 },
+  appliedStockMovements: { type: [String], default: [] },
+}, { _id: false });
+
+const FlexibleOptionGroupSchema = new Schema({
+  key: { type: String, required: true }, name: { type: String, required: true },
+  required: { type: Boolean, default: false },
+  tracksStock: { type: Boolean, default: false },
+  selectionMode: { type: String, enum: ["single", "multiple"], default: "single" },
+  displayType: { type: String, enum: ["buttons", "swatches", "cards", "dropdown"], default: "buttons" },
+  order: { type: Number, default: 0, min: 0 },
+  options: { type: [FlexibleOptionChoiceSchema], default: [] },
+}, { _id: false });
+
 const ProductSchema = new Schema(
   {
     // ----- Basic info -----
@@ -63,6 +83,8 @@ const ProductSchema = new Schema(
     innerPages: [ChoiceSchema],   // ruled, blank, dotted (notebooks)
     paperOptions: { type: [String], default: [] },
     finishOptions: { type: [String], default: [] },
+    // Optional flexible choices. Existing product customisation fields remain independent.
+    optionGroups: { type: [FlexibleOptionGroupSchema], default: [] },
 
     // ----- Customisation (turn each step on/off per product) -----
     customisation: {

@@ -7,6 +7,7 @@ import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 import { parseProductInput, ProductInputError } from "@/lib/product-input";
 import { validateProductReferences } from "@/lib/product-references";
+import StockMovement from "@/models/StockMovement";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const validId = (id) => /^[a-f0-9]{24}$/i.test(id);
@@ -42,11 +43,25 @@ export async function PUT(request, context) {
     const data = parseProductInput(body, { bindingValues: new Set(pricing.bindings.map((item) => item.value)), spiralColourValues: new Set(pricing.spiralColours.map((item) => item.value)) });
     await validateProductReferences(data);
     const previous = await Product.findById(id).lean();
+    for (const group of data.optionGroups || []) {
+      const oldGroup = previous?.optionGroups?.find((row) => row.key === group.key);
+      for (const choice of group.options || []) {
+        const oldChoice = oldGroup?.options?.find((row) => row.key === choice.key);
+        if (oldChoice) choice.appliedStockMovements = oldChoice.appliedStockMovements || [];
+      }
+    }
     if (await Product.exists({ _id: { $ne: id }, $or: [{ slug: data.slug }, { previousSlugs: data.slug }] })) return json({ message: "That URL is already reserved by another product." }, 409);
     const product = await Product.findOneAndUpdate({ _id: id, updatedAt }, { $set: data, ...(previous && previous.slug !== data.slug ? { $addToSet: { previousSlugs: previous.slug } } : {}) }, { new: true, runValidators: true });
     if (!product) {
       if (!await Product.exists({ _id: id })) return json({ message: "Product not found." }, 404);
       return json({ message: "This product changed since you opened it. Return to the list and reopen it before saving." }, 409);
+    }
+    for (const group of data.optionGroups || []) for (const choice of group.options || []) {
+      const old = previous?.optionGroups?.find((row) => row.key === group.key)?.options?.find((row) => row.key === choice.key);
+      const oldQuantity = old?.tracksStock ? Number(old.stockQuantity) : 0;
+      if (choice.tracksStock && oldQuantity !== Number(choice.stockQuantity)) {
+        await StockMovement.create({ key: `adjust:${product.id}:${group.key}:${choice.key}:${product.updatedAt.getTime()}`, orderId: "", productId: product._id, groupKey: group.key, choiceKey: choice.key, productName: product.name, choiceName: choice.name, quantity: Number(choice.stockQuantity) - oldQuantity, kind: "adjustment", state: "applied", note: old?.tracksStock ? "Stock quantity changed in the admin product form." : "Starting stock quantity entered in the admin product form." });
+      }
     }
     await invalidateStorefrontProducts();
     return json({ product: { id: product.id, name: product.name, isActive: product.isActive, updatedAt: product.updatedAt } });

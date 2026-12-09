@@ -30,6 +30,7 @@ const categoryId = (slug) => CATEGORY_IDS[slug] || slug;
 
 function serializeProduct(product, pricing = bindingPricingFor(null)) {
   const category = product.category;
+  const coverTypes = product.coverTypes?.length ? product.coverTypes : (category?.slug === "premium-collection" ? ["hardcover"] : []);
   const covers = (product.customisation?.coverDesigns || []).map((cover) => ({
     id: String(cover._id),
     name: cover.name,
@@ -46,7 +47,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
   }));
   const activeBindings = pricing.bindings.filter((option) => option.active);
   const activeBindingValues = new Set(activeBindings.map((option) => option.value));
-  const bindings = (product.coverTypes || []).flatMap((cover) =>
+  const bindings = coverTypes.flatMap((cover) =>
     (product.bindings || []).filter((binding) => activeBindingValues.has(binding)).map((binding) => {
       const option = activeBindings.find((item) => item.value === binding);
       return {
@@ -89,6 +90,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     name: product.name,
     type: product.type,
     category: categoryId(category.slug),
+    shopPath: category.slug === "premium-collection" ? "/shop/premium-collection" : category.slug === "notebooks" ? "/shop/notebooks" : "/shop",
     categoryLabel: category.name,
     categoryIds: [categoryId(category.slug)],
     shortDescription: product.shortDescription || "",
@@ -96,7 +98,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     images: (product.images || []).map((item) => ({ url: item.url || "", alt: item.alt || product.name })),
     basePrice: Number(product.basePrice) || 0,
     acceptingOrders: product.acceptingOrders !== false,
-    clientCatalogue: (product.tags || []).includes("client-2027") || Boolean(product.plannerCard?.enabled),
+    clientCatalogue: product.type === "planner" || product.type === "notebook",
     pricingReview: (product.tags || []).includes("pricing-review"),
     quoteOnly: Boolean(product.quoteOnly),
     layouts: (product.layouts || []).map((layout) => ({
@@ -105,7 +107,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
       hardcoverPrice: Number(layout.hardcoverPrice) || 0,
       softcoverPrice: Number(layout.softcoverPrice) || 0,
     })),
-    coverTypes: product.coverTypes || [],
+    coverTypes,
     bindings,
     bindingOptions: activeBindings,
     spiralColourOptions: pricing.spiralColours.filter((option) => option.active && (product.spiralColours || []).includes(option.value)),
@@ -126,6 +128,16 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     pages,
     paperOptions: product.paperOptions || [],
     finishOptions: product.finishOptions || [],
+    optionGroups: (product.optionGroups || []).map((group) => ({
+      key: group.key, name: group.name, required: Boolean(group.required),
+      selectionMode: group.selectionMode || "single", displayType: group.displayType || "buttons",
+      order: Number(group.order) || 0,
+      options: (group.options || []).filter((option) => option.isActive !== false).map((option) => ({
+        key: option.key, name: option.name, image: option.image || "", description: option.description || "", hex: option.hex || "",
+        priceAdd: Number(option.priceAdd) || 0, order: Number(option.order) || 0,
+        tracksStock: Boolean(option.tracksStock), stockQuantity: Number(option.stockQuantity) || 0,
+      })).sort((a, b) => a.order - b.order),
+    })).sort((a, b) => a.order - b.order),
     covers,
     colours: [],
     addons,

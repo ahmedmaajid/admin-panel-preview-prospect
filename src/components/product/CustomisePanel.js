@@ -109,6 +109,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const [cardNote, setCardNote] = useState(saved.note || "");
   const [bandColour, setBandColour] = useState(() => selectedColour(bandColours, saved.bandColour));
   const [ribbonColour, setRibbonColour] = useState(() => selectedColour(ribbonColours, saved.ribbonColour));
+  const optionGroups = product.optionGroups || [];
+  const [optionSelections, setOptionSelections] = useState(saved.optionSelections || {});
   const selectedBandColour = bandColours.find((row) => row.value === bandColour);
   const selectedRibbonColour = ribbonColours.find((row) => row.value === ribbonColour);
   const bandColoursRef = useRef(null);
@@ -185,7 +187,9 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       if (item.slug === "book-ribbon" || item.id === "book-ribbon") return ["ribbon"];
       return [item.slug || item.id];
     });
-  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + paperPrice + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal;
+  const selectedFlexibleChoices = optionGroups.flatMap((group) => (Array.isArray(optionSelections[group.key]) ? optionSelections[group.key] : []).map((key) => ({ group, option: group.options.find((option) => option.key === key) })).filter((row) => row.option));
+  const flexiblePrice = selectedFlexibleChoices.reduce((sum, row) => sum + (Number(row.option.priceAdd) || 0), 0);
+  const total = bindingPrice + (ownFileUrl ? product.ownDesignPrice || 0 : cover?.price || 0) + (page?.priceAdd || page?.price || 0) + paperPrice + personalisationPrice + (foilOn ? foilPrice : 0) + addonTotal + flexiblePrice;
   const bandSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-band");
   const ribbonSelected = picked.some((id) => addons.find((item) => item.id === id)?.slug === "book-ribbon");
   useEffect(() => {
@@ -197,12 +201,14 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     });
     return () => cancelAnimationFrame(frame);
   }, [picked, bandSelected, ribbonSelected]);
-  const optionsComplete = !product.clientCatalogue || Boolean(
-    optionTouched.cover && optionTouched.binding &&
+  const hasCoverChoices = new Set(bindings.map((item) => item.cover)).size > 0;
+  const hasBindingChoices = bindings.some((item) => item.cover === selection.cover);
+  const optionsComplete = (!product.clientCatalogue || Boolean(
+    (!hasCoverChoices || optionTouched.cover) && (!hasBindingChoices || optionTouched.binding) &&
     (!product.paperOptions?.length || optionTouched.paper) &&
     (!product.finishOptions?.length || optionTouched.finish) &&
     (!showColour || optionTouched.colour)
-  );
+  )) && optionGroups.every((group) => !group.required || (optionSelections[group.key] || []).length > 0);
 
 
   const write = (patch, mode) => {
@@ -337,6 +343,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       selection.binding === "spiral" ? `${selection.spiralColour || "black"} spiral` : null,
       page?.name ?? page?.label,
       selection.paper, selection.finish,
+      ...selectedFlexibleChoices.map(({ group, option }) => `${group.name}: ${option.name}`),
       personalName.trim() ? `Name ${mark(personalName)}` : null,
       foilOn ? `${foil.name} foil${isTriumphCard ? ", Centre, South Korea Serif" : `, ${spot.name}, ${font.name}`}` : null,
       personalInitials.trim() ? isTriumphCard ? `Centre character ${centreLetter} (South Korea Serif)` : `Initials ${personalInitials.trim()}` : null,
@@ -355,6 +362,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
       selection.binding === "spiral" ? selection.spiralColour || "black" : "",
       pageId,
       selection.paper, selection.finish,
+      ...optionGroups.map((group) => `${group.key}:${(optionSelections[group.key] || []).slice().sort().join("+")}`),
       personalName.trim(),
       personalInitials.trim(),
       place,
@@ -412,6 +420,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
         ribbonColour: ribbonSelected ? ribbonColour : "",
         ribbonColourLabel: ribbonSelected ? selectedRibbonColour?.label || "" : "",
         note: cardNote,
+        optionSelections,
         file: ownFile,
         ownDesignUrl: ownFileUrl,
         total,
@@ -460,6 +469,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
     coverMode: selection.coverMode,
     isGift,
     hasPages: pages.length > 0,
+    hasOptionGroups: optionGroups.length > 0,
     addonCount: addons.length,
   });
   const currentStep = steps[Math.min(step, steps.length - 1)] || steps[0];
@@ -577,7 +587,30 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
             <div ref={optionsRef} className="flex flex-col gap-1 pb-5 font-montreal">
               <p className="mb-3 text-[14px] leading-relaxed text-mid">Choose each option before continuing. Your selections will be saved with your order.</p>
               {!editing && product.clientCatalogue && selection.coverMode !== "collection" && product.allowOwnDesign !== false && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Your cover</legend><div className="grid grid-cols-2 gap-1"><button type="button" aria-pressed={selection.coverMode === "solid"} onClick={() => { onSelect?.({ coverMode: "solid" }); setStep(0); }} className={choice(selection.coverMode === "solid")}>Solid colour</button><button type="button" disabled={uploadingFile} aria-pressed={selection.coverMode === "upload"} onClick={() => { onSelect?.({ coverMode: "upload" }); setStep(0); uploadInputRef.current?.click(); }} className={choice(selection.coverMode === "upload")}>{uploadingFile ? "Uploading your design…" : "Upload PDF or PNG"}</button></div></fieldset>}
-              <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
+              {optionGroups.map((group) => {
+                const selected = optionSelections[group.key] || [];
+                const toggle = (key) => setOptionSelections((current) => {
+                  const before = current[group.key] || [];
+                  const next = group.selectionMode === "multiple" ? before.includes(key) ? before.filter((value) => value !== key) : [...before, key] : before.includes(key) ? [] : [key];
+                  return { ...current, [group.key]: next };
+                });
+                return <fieldset key={group.key} data-option-missing={group.required && selected.length === 0} className={optionBlock(group.required && selected.length === 0)}>
+                  <legend className="mb-3 text-[14px] font-medium">{group.name}{group.required ? " · Required" : " · Optional"}</legend>
+                  {group.displayType === "dropdown" ? <select multiple={group.selectionMode === "multiple"} aria-label={group.name} className="min-h-11 w-full rounded-sm bg-white px-3" value={selected} onChange={(event) => setOptionSelections((current) => ({ ...current, [group.key]: [...event.target.selectedOptions].map((option) => option.value).filter(Boolean) }))}><option value="">{group.required ? "Choose one" : "No selection"}</option>{group.options.map((option) => <option key={option.key} value={option.key} disabled={option.tracksStock && option.stockQuantity < 1}>{option.name}{option.tracksStock && option.stockQuantity < 1 ? " — Sold out" : option.priceAdd ? ` (+ LKR ${Number(option.priceAdd).toLocaleString("en-LK")})` : ""}</option>)}</select> : <div className={`grid gap-2 ${group.displayType === "cards" ? "sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+                    {group.options.map((option) => <button key={option.key} type="button" disabled={option.tracksStock && option.stockQuantity < 1} aria-pressed={selected.includes(option.key)} onClick={() => toggle(option.key)} className={`${group.displayType === "cards" ? optionCard(selected.includes(option.key)) : choice(selected.includes(option.key))} ${group.displayType === "swatches" ? "justify-start" : ""} disabled:cursor-not-allowed disabled:opacity-40`}>
+                      {option.image && <Image src={option.image} alt="" width={64} height={64} unoptimized className="mb-1 size-12 object-contain" />}
+                      {group.displayType === "swatches" && option.hex && <span aria-hidden="true" className="mr-2 inline-block size-4 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: option.hex }} />}
+                      <span>{option.name}{option.priceAdd > 0 && <span className="ml-2 text-[12px] text-mid">+ {rs(option.priceAdd)}</span>}</span>
+                      {option.tracksStock && option.stockQuantity <= 5 && option.stockQuantity > 0 && <span className="text-[12px] text-amber-800">Only {option.stockQuantity} left</span>}
+                      {option.tracksStock && option.stockQuantity > 5 && option.stockQuantity <= 10 && <span className="text-[12px] text-amber-800">Low stock</span>}
+                      {option.tracksStock && option.stockQuantity < 1 && <span className="text-[12px] text-red-700">Sold out</span>}
+                      {group.displayType === "cards" && option.description && <span className="mt-1 text-left text-[12px] text-mid">{option.description}</span>}
+                    </button>)}
+                  </div>}
+                  {group.displayType !== "cards" && selected.map((key) => group.options.find((option) => option.key === key)?.description).filter(Boolean).map((description) => <p key={description} className="mt-2 text-[12px] text-mid">{description}</p>)}
+                </fieldset>;
+              })}
+              {hasCoverChoices && <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
                 <legend className="sr-only">Cover type</legend>
                 <p className="mb-3 text-[14px] font-medium">Cover type <span className="font-normal text-mid">· {optionTouched.cover ? (selection.cover === "hardcover" ? "Hardcover" : "Softcover") : "Choose one"}</span></p>
                 <div className="grid grid-cols-2 gap-1">
@@ -591,8 +624,8 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     <span className="mt-auto pt-4 text-[13px] text-neutral-900">{rs(product.prices?.[value] ?? base)}</span>
                   </button>)}
                 </div>
-              </fieldset>
-              <fieldset data-option-missing={!optionTouched.binding} className={optionBlock(!optionTouched.binding)}>
+              </fieldset>}
+              {hasBindingChoices && <fieldset data-option-missing={!optionTouched.binding} className={optionBlock(!optionTouched.binding)}>
                 <legend className="sr-only">Binding</legend>
                 <p className="mb-3 text-[14px] font-medium">Binding <span className="font-normal text-mid">· {optionTouched.binding ? BINDING_DETAILS[selection.binding]?.label || "Selected" : "Choose one"}</span></p>
                 <div className="grid grid-cols-2 gap-1">
@@ -609,7 +642,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
                     </button>;
                   })}
                 </div>
-              </fieldset>
+              </fieldset>}
               {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className="grid grid-cols-2 gap-1">
                 {product.spiralColourOptions?.length ? product.spiralColourOptions.map((option) => <button key={option.value} type="button" aria-pressed={selection.spiralColour === option.value} onClick={() => onSelect?.({ spiralColour: option.value })} className={choice(selection.spiralColour === option.value)}><span className="mr-2 inline-block size-3 rounded-full border" style={{ backgroundColor: option.hex }} />{option.label}</button>) : product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value}</button>)}
               </div></fieldset>}

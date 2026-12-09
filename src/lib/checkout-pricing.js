@@ -95,9 +95,27 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const ribbonColour = s.ribbonColour ? ribbonColours.find((row) => (row.value === s.ribbonColour || row.label === s.ribbonColour || row.value === optionKey(s.ribbonColour)) && row.active) : null;
     if ((s.bandColour && !bandColour) || (s.ribbonColour && !ribbonColour)) fail("A book band or ribbon colour is no longer available. Please refresh your bag.");
     if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
-    let unit = minorUnits(layout ? layout[`${s.coverType}Price`] : product.basePrice);
+    const selectedLayoutPrice = layout ? Number(layout[`${s.coverType}Price`]) : 0;
+    let unit = minorUnits(selectedLayoutPrice > 0 ? selectedLayoutPrice : product.basePrice);
     const addOns = [];
     const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
+    const optionSelections = [];
+    const submittedOptions = s.optionSelections || {};
+    const allowedGroupKeys = new Set((product.optionGroups || []).map((group) => group.key));
+    if (Object.keys(submittedOptions).some((key) => !allowedGroupKeys.has(key))) fail("A product choice is no longer available. Please refresh your bag.");
+    for (const group of product.optionGroups || []) {
+      const requested = submittedOptions[group.key] || [];
+      const available = (group.options || []).filter((option) => option.isActive !== false);
+      if (!Array.isArray(requested) || (group.required && !requested.length) || (group.selectionMode === "single" && requested.length > 1)) fail(`Choose an available ${group.name} option.`);
+      if (new Set(requested).size !== requested.length) fail(`Choose each ${group.name} option only once.`);
+      const choices = requested.map((key) => available.find((option) => option.key === key));
+      if (choices.some((option) => !option)) fail(`A ${group.name} option is no longer available. Please refresh your bag.`);
+      for (const choice of choices) {
+        if (choice.tracksStock && Number(choice.stockQuantity) < item.quantity) fail(`${choice.name} does not have enough stock. Please reduce the quantity or choose another option.`);
+        addCharge(`${group.name}: ${choice.name}`, choice.priceAdd);
+      }
+      if (choices.length) optionSelections.push({ groupKey: group.key, groupName: group.name, choices: choices.map((choice) => ({ key: choice.key, name: choice.name, priceAdd: Number(choice.priceAdd) || 0, tracksStock: Boolean(choice.tracksStock) })) });
+    }
     if (bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
@@ -180,6 +198,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       binding, bindingLabel: bindingOption?.label, spiralColour: binding === "spiral" ? s.spiralColour : undefined,
       spiralColourLabel: binding === "spiral" ? activeSpiralColours.find((colour) => colour.value === s.spiralColour)?.label : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
+      ...(optionSelections.length ? { optionSelections } : {}),
       ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], bandColourHex: bandColour?.hex, ribbonColourHex: ribbonColour?.hex }) } : {}),
       colour: s.cover === SOLID_COVER_ID ? { name: solidCoverColours.find((row) => row.value === (s.solidColour || s.colour) || row.label === (s.solidColour || s.colour))?.label || s.colour, hex: mockupColour } : s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
       note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, price: personalPrice / 100 },

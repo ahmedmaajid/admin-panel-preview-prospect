@@ -55,6 +55,7 @@ export function customerEmailModel(order, event, { title, message, assetsBase } 
         ["Cover", item.cover?.name], ["Layout", item.layout?.label && item.layout.label.toLowerCase() !== item.name?.toLowerCase() ? item.layout.label : ""],
         ["Binding", [names[item.coverType], names[item.binding] || item.binding, item.spiralColour ? `${item.spiralColour} spiral` : ""].filter(Boolean).join(" · ")],
         ["Colour", item.colour?.name], ["Paper", item.paper], ["Finish", item.finish], ["Pages", item.innerPages?.label],
+        ...(item.optionSelections || []).map((group) => [group.groupName, (group.choices || []).map((choice) => choice.name).join(", ")]),
         ["Personalisation", item.personalisation?.text], ["Text style", [item.personalisation?.font, item.personalisation?.foil ? `${item.personalisation.foil}${["Gold", "Silver", "Rose", "Rose gold"].includes(item.personalisation.foil) ? " foil" : " lettering"}` : "", item.personalisation?.placement ? `${item.personalisation.placement} placement` : ""].filter(Boolean).join(" · ")],
         ["Your artwork", item.designFileName], ["Item note", item.note],
       ].filter(([, value]) => Boolean(value)),

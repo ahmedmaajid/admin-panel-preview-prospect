@@ -130,13 +130,14 @@ export default function ProductDetail(props) {
   const searchParams = useSearchParams();
   const initialCoverChoice = searchParams.get("coverDesign") || "";
   const initialPageChoice = searchParams.get("pageStyle") || "";
+  const initialLayoutChoice = searchParams.get("layout") || "";
   const entryMode = initialCoverChoice ? "collection" : ["solid", "upload"].includes(searchParams.get("mode")) ? searchParams.get("mode") : "collection";
   // A new product/cover journey must not inherit the previous customiser's state.
   // Ignore lettering and drawer query changes so an open preview stays intact.
-  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}:${initialPageChoice}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} initialPageChoice={initialPageChoice} />;
+  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}:${initialPageChoice}:${initialLayoutChoice}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} initialPageChoice={initialPageChoice} initialLayoutChoice={initialLayoutChoice} />;
 }
 
-function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice }) {
+function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice, initialLayoutChoice }) {
   const router = useRouter();
   const bindingLabels = { hardbound: "Hardbound", spiral: "Spiral bound", perfectbound: "Perfect bound", ...Object.fromEntries((product.bindingOptions || []).map((item) => [item.value, item.label])) };
   const covers = product.coverTypes?.length
@@ -175,7 +176,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const [innerPage, setInnerPage] = useState(pages.some(page => page.value === initialPageChoice) ? initialPageChoice : pages[0]?.value ?? "");
   const [paper, setPaper] = useState(product.paperOptions?.[0] || "");
   const [finish, setFinish] = useState(product.finishOptions?.[0] || "");
-  const [layoutValue, setLayoutValue] = useState(layouts[0].value);
+  const [layoutValue, setLayoutValue] = useState(layouts.some((item) => item.value === initialLayoutChoice) ? initialLayoutChoice : layouts[0].value);
   const colourList = product.colours?.length ? product.colours : [];
   const [colour, setColour] = useState(colourList[0]?.id ?? "");
   const [qty, setQty] = useState(1);
@@ -684,7 +685,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 <button key={mode} type="button" role="tab" aria-selected={coverMode === mode} onClick={() => { setCoverMode(mode); setShown(0); }} className={`min-w-0 min-h-9 rounded px-1 text-[clamp(9px,2.5vw,13px)] whitespace-nowrap transition-colors sm:px-2 ${coverMode === mode ? "bg-[#eae5df] text-[#51483f]" : "text-mid hover:bg-[#f1eeea]"}`}>{label}</button>
               ))}
             </div>}
-            {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`${product.type === "notebook" ? "/shop/notebooks" : "/shop"}?layout=${encodeURIComponent(product.type === "notebook" ? `notebook-${innerPage}` : layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
+            {product.clientCatalogue && <div className="flex flex-wrap items-start justify-between gap-3 rounded-sm bg-neutral-50 p-4 font-montreal text-[14px]"><div><p className="font-medium">{entryMode === "collection" ? chosenCover?.name : "Create your own"}</p>{entryMode === "collection" && <p className="mt-1 text-[13px] text-neutral-500">{chosenCover?.collectionName}</p>}</div><Link href={`${product.shopPath || (product.type === "notebook" ? "/shop/notebooks" : "/shop")}?layout=${encodeURIComponent(product.type === "notebook" ? `notebook-${innerPage}` : layout.value)}${entryMode === "collection" && chosenCover?.collectionId ? `&collection=${encodeURIComponent(catalogueSlug(chosenCover.collectionName) || chosenCover.collectionId)}` : ""}`} className="text-[12px] underline underline-offset-4">Change {entryMode === "collection" ? "cover" : "collection"}</Link></div>}
             {coverMode === "solid" && (
               <fieldset className="rounded-sm bg-neutral-50 p-5">
                 <legend className="font-montreal text-[14px] font-medium text-neutral-900">Choose your cover colour</legend>

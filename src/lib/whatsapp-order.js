@@ -10,6 +10,7 @@ export function whatsappOrderHref(order, { phone, base }) {
     ...order.items.map((item, index) => [
       `${index + 1}. ${item.name} × ${item.quantity}`,
       [item.layout?.label, item.cover?.name, item.colour?.name, item.coverType, item.binding, item.spiralColour, item.innerPages?.label, item.paper, item.finish].filter(Boolean).join(" · "),
+      ...(item.optionSelections || []).map((group) => `${group.groupName}: ${(group.choices || []).map((choice) => choice.name).join(", ")}`),
       item.personalisation?.text ? `Personalisation: ${item.personalisation.text} · ${[item.personalisation.font, item.personalisation.placement, item.personalisation.foil].filter(Boolean).join(" · ")}` : "",
       item.designFileName ? `Uploaded design: ${item.designFileName}` : "",
       item.addOns?.length ? `Extras: ${item.addOns.map(a => a.name).join(", ")}` : "",

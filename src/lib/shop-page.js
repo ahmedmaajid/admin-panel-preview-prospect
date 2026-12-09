@@ -43,6 +43,7 @@ export const getShopPage = cache(async (routeCategory, queryString) => {
   });
   if (request.page > 1 && request.page > data.pagination.pages) notFound();
   if (category?.id === "notebooks") data.plannerJourney = await getNotebookShop();
-  else if (!routeCategory || ["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop();
+  else if (category?.id === "premium-collection") data.plannerJourney = await getPlannerShop("premium-collection");
+  else if (!routeCategory || ["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop("2027-year-planners");
   return { category, request, data, metadata: shopSeo(category, request, data) };
 });

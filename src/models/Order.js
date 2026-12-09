@@ -19,6 +19,7 @@ const OrderItemSchema = new Schema(
     spiralColourLabel: String,
     paper: String,
     finish: String,
+    optionSelections: [{ groupKey: String, groupName: String, choices: [{ key: String, name: String, priceAdd: Number, tracksStock: { type: Boolean, default: false } }] }],
     innerPages: { label: String, priceAdd: Number }, // "Dotted"
 
     cover: { name: String, thumbnail: String, priceAdd: Number },
@@ -84,6 +85,9 @@ const OrderSchema = new Schema(
     paidAt: Date,
     paymentReview: { type: Boolean, default: false },
     captureVerified: { type: Boolean, default: false },
+    inventoryDeductedAt: Date,
+    inventoryReview: { type: Boolean, default: false },
+    inventoryReviewReason: { type: String, default: "" },
     paymentRevision: { type: Number, default: 0 },
     manualPaymentEvents: [{ key: String, from: String, to: String, admin: String, adminName: String, at: Date, note: String, amountMinor: Number }],
     // WhatsApp: total verified offline receipts; PayHere: additional offline receipts only.

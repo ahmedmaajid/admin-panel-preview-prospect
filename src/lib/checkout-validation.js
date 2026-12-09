@@ -49,12 +49,17 @@ export function validateOrderInput(body) {
     object(item, ["productSlug", "quantity", "selection", "personalisation", "addOnSlugs", "designFileName", "designFileUrl", "note"]);
     text(item.productSlug, 120, true);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.productSlug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) throw new CheckoutError("Invalid product or quantity.");
-    object(item.selection, ["layout", "coverType", "cover", "colour", "solidColour", "binding", "spiralColour", "bandColour", "ribbonColour", "pages", "paper", "finish", "optionsConfirmed"]);
+    object(item.selection, ["layout", "coverType", "cover", "colour", "solidColour", "binding", "spiralColour", "bandColour", "ribbonColour", "pages", "paper", "finish", "optionsConfirmed", "optionSelections"]);
     if (typeof item.selection.optionsConfirmed !== "boolean") throw new CheckoutError("Please confirm the product choices before checkout.");
     for (const key of ["paper", "finish"]) if (item.selection[key] !== undefined) text(item.selection[key], 100);
     object(item.personalisation, ["name", "initials", "font", "fontId", "placement", "foil"]);
     for (const key of ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]) text(item.selection[key]);
     for (const key of ["bandColour", "ribbonColour"]) if (item.selection[key] !== undefined) text(item.selection[key], 100);
+    if (item.selection.optionSelections !== undefined) {
+      object(item.selection.optionSelections, Object.keys(item.selection.optionSelections));
+      if (Object.keys(item.selection.optionSelections).length > 20) throw new CheckoutError("Invalid product choices.");
+      for (const values of Object.values(item.selection.optionSelections)) list(values, 50);
+    }
     if (item.selection.solidColour !== undefined) text(item.selection.solidColour, 120);
     for (const key of ["name", "initials", "font", "placement", "foil"]) text(item.personalisation[key]);
     if (item.personalisation.fontId !== undefined) text(item.personalisation.fontId, 100);

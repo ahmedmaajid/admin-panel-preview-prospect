@@ -1,23 +1,21 @@
-export function plannerLayoutsFromProducts(products) {
-  return products.filter(product => product.plannerCard?.enabled && product.isActive !== false).map(product => {
+export function plannerLayoutsFromProducts(products, { allLayouts = false, includeUnchecked = false } = {}) {
+  return products.filter(product => (includeUnchecked || product.plannerCard?.enabled) && product.isActive !== false).flatMap(product => {
     const card = product.plannerCard;
-    const layout = product.layouts?.[0];
+    const layouts = allLayouts ? (product.layouts || []) : (product.layouts || []).slice(0, 1);
     const image = card.image || product.images?.[0]?.url || "";
-    return {
-      id: layout?.value || product.slug,
-      label: card.title || layout?.label || product.name,
-      shortLabel: card.shortTitle || card.title || layout?.label || product.name,
-      image,
-      detail: card.caption || product.shortDescription || "",
-      order: Number(card.order) || 0,
-      slug: product.slug,
-      price: Number(product.basePrice),
+    return layouts.map(layout => ({
+      id: layout.value || product.slug,
+      label: layouts.length === 1 && card.title ? card.title : layout.label || product.name,
+      shortLabel: layouts.length === 1 && card.shortTitle ? card.shortTitle : layout.label || product.name,
+      image, detail: card.caption || product.shortDescription || "",
+      order: Number(card.order) || 0, slug: product.slug, layoutValue: layout.value, layoutCount: layouts.length,
+      price: Number(layout.hardcoverPrice) > 0 ? Number(layout.hardcoverPrice) : Number(product.basePrice) || 0,
       pricingReview: (product.tags || []).includes("pricing-review"),
       images: (product.images || []).map(row => ({ url: row.url, alt: row.alt || product.name })),
       description: product.description || "",
       specs: (product.specs || []).map(spec => ({ label: spec.label, value: spec.value })),
       included: product.included || [],
-    };
+    }));
   }).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
 }
 
@@ -52,5 +50,6 @@ export function plannerProductHref(product, coverId, mode) {
   if (coverId) query.set("coverDesign", coverId);
   if (mode) query.set("mode", mode);
   if (product.pageStyle) query.set("pageStyle", product.pageStyle);
+  if (product.layoutValue && product.layoutCount > 1) query.set("layout", product.layoutValue);
   return `/products/${encodeURIComponent(product.slug)}${query.size ? `?${query}` : ""}`;
 }
