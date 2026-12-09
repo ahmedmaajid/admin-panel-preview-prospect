@@ -95,6 +95,7 @@ const ProductSchema = new Schema(
       personalisationPrice: { type: Number, default: 0 },
       maxNameLength: { type: Number, default: 20 },
       placements: [String],                               // ["top-right", "bottom-centre"]
+      fontIds: { type: [String], default: [] },            // empty = all active personalisation fonts
     },
     addOns: [{ type: Schema.Types.ObjectId, ref: "AddOn" }],      // gift wrap, card, pen, gift box
 

@@ -7,6 +7,7 @@ import Category from "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import Product from "@/models/Product";
 import BindingPricingSettings from "@/models/BindingPricingSettings";
+import { getPersonalisationFonts } from "@/lib/font-catalogue";
 import connectDB from "@/lib/mongodb";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
@@ -92,14 +93,15 @@ export async function GET(request) {
     }
 
     const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
-    const [categories, covers, addOns, savedPricing] = await Promise.all([
+    const [categories, covers, addOns, savedPricing, fonts] = await Promise.all([
       Category.find().select("name").sort({ order: 1, name: 1 }).lean(),
       CoverDesign.find(includeInactive ? {} : { isActive: { $ne: false } }).select("name code image thumbnail priceAdd isActive").sort({ order: 1, name: 1 }).lean(),
       AddOn.find(includeInactive ? {} : { isActive: true }).select("name price isActive").sort({ order: 1, name: 1 }).lean(),
       BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean(),
+      getPersonalisationFonts(),
     ]);
 
-    return json({ categories, covers, addOns, bindingPricing: bindingPricingFor(savedPricing) });
+    return json({ categories, covers, addOns, fonts, bindingPricing: bindingPricingFor(savedPricing) });
   } catch {
     return json({ message: "Unable to load product options. Please retry." }, 503);
   }

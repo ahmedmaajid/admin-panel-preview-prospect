@@ -26,7 +26,7 @@ export function useFontFaces(fonts) {
   return ready;
 }
 
-export function usePersonalisationFonts(open) {
+export function usePersonalisationFonts(open, allowedIds = []) {
   const [fonts, setFonts] = useState([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -38,10 +38,10 @@ export function usePersonalisationFonts(open) {
     fetch("/api/fonts", { cache: "no-store" }).then(async response => {
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.fonts)) throw new Error();
-      if (alive) { setFonts(data.fonts); setLoaded(true); }
+      if (alive) { setFonts(allowedIds.length ? data.fonts.filter((font) => allowedIds.includes(font.id)) : data.fonts); setLoaded(true); }
     }).catch(() => { if (alive) setError("Unable to load fonts. Close and reopen customisation to retry."); });
     return () => { alive = false; };
-  }, [open]);
+  }, [open, allowedIds]);
   const ready = useFontFaces(fonts);
   return { fonts, ready, error, loaded };
 }

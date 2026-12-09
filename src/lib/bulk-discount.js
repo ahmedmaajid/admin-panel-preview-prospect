@@ -1,5 +1,3 @@
-import { calcLineTotal } from "@/config/pricing";
-
 export const BULK_DISCOUNT_MIN_QUANTITY = 10;
 export const BULK_DISCOUNT_PERCENT = 10;
 
@@ -43,14 +41,14 @@ export function calculateBulkDiscountMinor(lines) {
   return calculateBulkDiscountAllocations(lines).reduce((sum, amount) => sum + amount, 0);
 }
 
-export function cartBulkDiscountMinor(items) {
+export function cartBulkDiscountMinor(items, getLineTotal = (item) => item.price ?? item.unitPrice ?? 0) {
   const lines = [];
   for (const item of items || []) {
     const product = item?.checkoutProduct;
     const config = item?.config || {};
     const variationKey = stockVariationKey(product?.slug || config.sku || "", product?.optionGroups || [], config.optionSelections || {});
     if (!variationKey || !Number.isInteger(item.qty) || item.qty < 1) continue;
-    const lineMinor = Math.round(calcLineTotal(item) * 100);
+    const lineMinor = Math.round(Number(getLineTotal(item)) * 100);
     lines.push({ variationKey, quantity: item.qty, unitMinor: Math.round(lineMinor / item.qty) });
   }
   return calculateBulkDiscountMinor(lines);

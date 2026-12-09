@@ -143,6 +143,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
+      if (custom.fontIds?.length && !custom.fontIds.includes(selectedFont?.id)) fail("Choose an available personalisation font.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");

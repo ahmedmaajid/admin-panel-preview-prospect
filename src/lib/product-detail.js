@@ -151,6 +151,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     allowOwnDesign: ["planner", "notebook"].includes(product.type) || Boolean(product.customisation?.allowOwnDesign),
     ownDesignPrice: Number(product.customisation?.ownDesignPrice) || 0,
     personalisationPrice: Number(product.customisation?.personalisationPrice) || 0,
+    personalisationFontIds: product.customisation?.fontIds || [],
     maxNameLength: Number(product.customisation?.maxNameLength) || 20,
     preview: {
       coverImage: covers[0]?.image || image,

@@ -77,7 +77,7 @@ export default function CartDrawer() {
   const needsPriceConfirmation = lines.some((item) => item.checkoutProduct?.pricingReview || item.checkoutProduct?.acceptingOrders === false);
   const qty = savedItems.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = lines.reduce((sum, item) => sum + calcLineTotal(item), 0);  // Delivery depends on the address, so it is added at checkout. The bag shows the lowest fee.
-  const bulkDiscount = cartBulkDiscountMinor(lines) / 100;
+  const bulkDiscount = cartBulkDiscountMinor(lines, calcLineTotal) / 100;
   const deliveryFrom = Math.min(...DELIVERY_AREAS.map((a) => a.fee));
   const total = subtotal - bulkDiscount;
   const empty = lines.length === 0;

@@ -99,7 +99,7 @@ export default function CustomisePanel({ product, qty = 1, selection = {}, onSel
   const name = applyCase(typedName);
   const initials = applyCase(typedInitials);
   const hasPersonalisation = Boolean(name.trim() || initials.trim());
-  const { fonts, ready: fontReady, error: fontError, loaded: fontsLoaded } = usePersonalisationFonts(open);
+  const { fonts, ready: fontReady, error: fontError, loaded: fontsLoaded } = usePersonalisationFonts(open, product.personalisationFontIds || []);
   const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
   const [selectedFontId, setFontId] = useState(saved.fontId || BUILTIN_FONTS.find((item) => item.name === saved.font)?.id || "");
   const fontId = selectedFontId || fonts[0]?.id || "";

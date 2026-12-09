@@ -193,6 +193,7 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
       allowPersonalisation: cleanBoolean(customisation.allowPersonalisation, "Allow personalisation"),
       personalisationPrice: cleanNumber(customisation.personalisationPrice, "Personalisation price", { defaultValue: 0 }),
       maxNameLength: cleanNumber(customisation.maxNameLength, "Maximum name length", { integer: true, min: 1 }),
+      fontIds: cleanStringList(customisation.fontIds ?? [], "Personalisation fonts", 50),
       placements: selectedPlacements,
     },
     addOns: cleanReferenceList(body.addOns ?? [], "add-on"),

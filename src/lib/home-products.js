@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import connectDB from "@/lib/mongodb";
-import { getRedisJson, getStorefrontCacheVersion, setRedisJson } from "@/lib/redis-cache";
+import { getRedisJson, getStorefrontCacheVersion, redisKey, setRedisJson } from "@/lib/redis-cache";
 import { productCard } from "@/lib/storefront-products";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
@@ -20,7 +20,7 @@ const categoriesForRequest = cache(async () => {
 export const getHomeProducts = cache(async (selection) => {
   if (!HOME_SELECTIONS.includes(selection)) throw new Error("Unknown homepage selection.");
   const version = await versionForRequest();
-  const key = `colourpress:home:products:s3:v${version}:${selection}`;
+  const key = redisKey(`home:products:s3:v${version}:${selection}`);
   const cached = await getRedisJson(key);
   if (Array.isArray(cached?.products) && cached.products.length <= 8) return { ...cached, cache: "redis" };
 
