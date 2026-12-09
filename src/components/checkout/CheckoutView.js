@@ -255,10 +255,20 @@ export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = 
       </div>
     );
   }
-  return <CheckoutForm buy={buy} initial={JSON.parse(snapshot)} router={router} checkoutAddons={checkoutAddons} addonsUnavailable={addonsUnavailable} />;
+  return <CheckoutForm
+    buy={buy}
+    initial={JSON.parse(snapshot)}
+    router={router}
+    checkoutAddons={checkoutAddons}
+    addonsUnavailable={addonsUnavailable}
+    bandColourOptions={bandColourOptions}
+    ribbonColourOptions={ribbonColourOptions}
+    solidCoverColours={solidCoverColours}
+    printedLetteringColours={printedLetteringColours}
+  />;
 }
 
-function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable }) {
+function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable, bandColourOptions, ribbonColourOptions, solidCoverColours, printedLetteringColours }) {
   const [items, setItems] = useState(initial.items);
   const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
   const formRef = useRef(form);
