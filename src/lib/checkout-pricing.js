@@ -14,6 +14,8 @@ import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter, centreLetterPreview } from "./triumph-card.js";
 import { mockupSnapshot } from "./order-mockup.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
+import { isInitialsOnly } from "./personalisation-text.js";
+import { isPremiumCategory } from "./product-category.js";
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
 import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
@@ -39,7 +41,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
   const couponCode = validateCouponCode(body.couponCode);
   const [products, giftWrap, bindingPricingSettings] = await Promise.all([
     Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
-    .populate("category", "isActive")
+    .populate("category", "isActive slug")
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
     .populate({ path: "addOns", match: { isActive: true } }).lean(),
     AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean(),
@@ -55,7 +57,11 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   for (const product of products) product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
   const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
-  for (const product of products) product.customisation.coverDesigns = collectionCovers;
+  for (const product of products) {
+    // Preserve explicit product cover selections. The shared catalogue is a
+    // compatibility fallback for older products that have no saved selection.
+    if (!(product.customisation.coverDesigns || []).length && !product.customisation.initialsOnly) product.customisation.coverDesigns = collectionCovers;
+  }
   const verified = new Set();
   for (const item of body.items) {
     if (!item.designFileUrl || verified.has(item.designFileUrl)) continue;
@@ -78,6 +84,15 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const s = item.selection;
     if (product.tags?.includes("client-2027") && !s.optionsConfirmed) fail("Please customise this product and confirm its cover, binding and finish before checkout.");
     const custom = product.customisation || {};
+    const letteringMethods = Array.isArray(custom.letteringMethods) ? custom.letteringMethods : [];
+    const colourOnly = Boolean(isPremiumCategory(product.category?.slug) || custom.initialsOnly && letteringMethods.length);
+    if (colourOnly) {
+      if (item.designFileUrl || item.designFileName) fail("This product does not accept customer cover uploads.");
+      if ([s.layout, s.coverType, s.cover, s.colour, s.solidColour, s.binding, s.spiralColour, s.pages, s.paper, s.finish].some(Boolean)) {
+        fail("This product only accepts a colour choice and personalisation.");
+      }
+      if (!isPremiumCategory(product.category?.slug) && item.addOnSlugs?.length) fail("This product only accepts a colour choice and personalisation.");
+    }
     for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
       if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
     }
@@ -132,24 +147,33 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       if (paperPrice) addOns.push(addCharge("Premium off-white pages", paperPrice));
     }
     const p = item.personalisation;
+    const letteringMethod = String(p.letteringMethod || "").trim();
     const requestedCentreLetter = custom.coverDesigns?.some(design => (design.name === s.cover || String(design._id) === s.cover) && hasCentreLetter(design)) && !item.designFileUrl && s.cover !== SOLID_COVER_ID;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
+    if (custom.initialsOnly && p.name) fail("This product accepts initials only.");
+    if (custom.initialsOnly && p.initials && !isInitialsOnly(p.initials)) fail("Enter initials only, not a name or other text.");
+    if (letteringMethod && !letteringMethods.includes(letteringMethod)) fail("Choose an available lettering method.");
+    if (personalText && letteringMethods.length && !letteringMethod) fail("Choose Gold Foil or Debossing for your initials.");
     const selectedFont = resolvePersonalisationFont(fonts, p);
-    const requestedFoil = p.foil && p.foil !== "None" ? p.foil : "";
+    const requestedFoil = letteringMethods.length
+      ? letteringMethod === "gold-foil" ? "Gold" : letteringMethod === "debossing" ? "Debossing" : ""
+      : p.foil && p.foil !== "None" ? p.foil : "";
     const foilKey = String(requestedFoil || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const printedFoil = printedLetteringColours.find((row) => row.active && (row.value === requestedFoil || row.label === requestedFoil || row.value === foilKey));
-    const foil = printedFoil?.label || requestedFoil;
-    const foilHex = printedFoil?.hex || "";
+    const foil = letteringMethods.length ? requestedFoil : printedFoil?.label || requestedFoil;
+    const foilHex = letteringMethods.length && letteringMethod === "debossing" ? "" : printedFoil?.hex || (letteringMethod === "gold-foil" ? "#B08A3E" : "");
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
       if (custom.fontIds?.length && !custom.fontIds.includes(selectedFont?.id)) fail("Choose an available personalisation font.");
+      if (colourOnly && (!selectedFont || selectedFont.name.trim().toLowerCase() !== "clarendon bt" || custom.fontIds?.length !== 1 || custom.fontIds[0] !== selectedFont.id)) fail("This product only accepts the Clarendon BT font.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
       if (foil && !printedFoil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)"].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
+    if (letteringMethods.length) chosen.delete("custom-foiling");
     for (const slug of chosen) {
       const addon = allowed.get(slug);
       if (!addon) fail(`An add-on is unavailable for ${product.name}.`);
@@ -203,7 +227,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       ...(optionSelections.length ? { optionSelections } : {}),
       ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], bandColourHex: bandColour?.hex, ribbonColourHex: ribbonColour?.hex }) } : {}),
       colour: s.cover === SOLID_COVER_ID ? { name: solidCoverColours.find((row) => row.value === (s.solidColour || s.colour) || row.label === (s.solidColour || s.colour))?.label || s.colour, hex: mockupColour } : s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, letteringMethod: personalText ? letteringMethod : "", price: personalPrice / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

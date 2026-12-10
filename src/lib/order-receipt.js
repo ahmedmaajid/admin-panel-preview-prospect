@@ -97,7 +97,7 @@ export async function createReceiptPdf(order) {
     ensureSpace(65);
     row(`${item.quantity} × ${item.name}`, item.lineTotal, true);
     text(receiptItemDetails(item), { size: 9, muted: true });
-    if (item.personalisation?.text) text(`Personalisation: ${[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.foil].filter(Boolean).join(" · ")}`, { size: 9, muted: true });
+    if (item.personalisation?.text) text(`Personalisation: ${[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.letteringMethod === "debossing" ? "Debossing" : item.personalisation.letteringMethod === "gold-foil" ? "Gold Foil" : item.personalisation.foil].filter(Boolean).join(" · ")}`, { size: 9, muted: true });
     if (item.addOns?.length) text(`Add-ons: ${item.addOns.map((addon) => addon.name).join(", ")}`, { size: 9, muted: true });
     if (item.designFileName) text(`Customer PDF: ${item.designFileName}`, { size: 9, muted: true });
     if (item.note) text(`Item note: ${item.note}`, { size: 9, muted: true });

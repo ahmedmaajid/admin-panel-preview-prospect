@@ -57,6 +57,7 @@ export default function CustomPreview({
   monogramFontFamily = "Georgia, serif",
   foil = "gold",
   foilHex = "",
+  letteringMethod = "",
   bandColour = "",
   ribbonColour = "",
   fontFamily = "var(--font-sans), sans-serif",
@@ -77,6 +78,7 @@ export default function CustomPreview({
   const id = (name) => `${name}-${uid}`;
   const cloth = colour || preview.clothColour || "#243832";
   const stops = /^#[0-9a-f]{6}$/i.test(foilHex) ? [foilHex, foilHex, foilHex] : FOIL[String(foil).toLowerCase()] || null;
+  const deboss = letteringMethod === "debossing";
   const ribbon = ribbonColour || preview.ribbonColour || "#B8954A";
   const band = bandColour || shade(cloth, -0.38);
   const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
@@ -155,6 +157,15 @@ export default function CustomPreview({
                 values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 -.12"
               />
             </filter>
+            <filter id={id("deboss")} x="-20%" y="-20%" width="140%" height="140%">
+              <feOffset dx="1.2" dy="1.2" result="highlightOffset" />
+              <feGaussianBlur in="highlightOffset" stdDeviation=".7" result="highlightBlur" />
+              <feColorMatrix in="highlightBlur" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .28 0" result="highlight" />
+              <feOffset dx="-1" dy="-1" result="shadowOffset" />
+              <feGaussianBlur in="shadowOffset" stdDeviation=".65" result="shadowBlur" />
+              <feColorMatrix in="shadowBlur" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0" result="shadow" />
+              <feMerge><feMergeNode in="highlight" /><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
             <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={wire[0]} />
               <stop offset=".5" stopColor={wire[1]} />
@@ -224,10 +235,11 @@ export default function CustomPreview({
               />
             )}
             <g
-              key={letters + foil + fontFamily}
+              key={letters + foil + letteringMethod + fontFamily}
               className={motion}
               style={{ animation: "cp-name .28s ease" }}
-              fill={stops ? `url(#${id("foil")})` : "#2a2a2a"}
+              fill={deboss ? "#28231f" : stops ? `url(#${id("foil")})` : "#2a2a2a"}
+              filter={deboss ? `url(#${id("deboss")})` : undefined}
             >
               {mono ? (
                 <text

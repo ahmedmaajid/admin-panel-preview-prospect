@@ -4,32 +4,50 @@ import { parseCategoryInput } from "@/lib/category-input";
 import Category from "@/models/Category";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
 
-const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const json = (body, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request) {
-  if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
+  if (!isSameOrigin(request))
+    return json({ message: "Request not allowed." }, 403);
   try {
-    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+    if (!(await requireActiveAdmin(request)))
+      return json({ message: "Please sign in again." }, 401);
     const length = Number(request.headers.get("content-length") || 0);
-    if (length > 16000) return json({ message: "Category details are too large." }, 413);
+    if (length > 16000)
+      return json({ message: "Category details are too large." }, 413);
     let body;
-    try { body = JSON.parse(await request.text()); } catch { return json({ message: "Invalid category details." }, 400); }
+    try {
+      body = JSON.parse(await request.text());
+    } catch {
+      return json({ message: "Invalid category details." }, 400);
+    }
     const parsed = parseCategoryInput(body);
     if (parsed.error) return json({ message: parsed.error }, 400);
-    if (await Category.exists({ previousSlugs: parsed.data.slug })) return json({ message: "That URL is reserved by an existing record." }, 409);
+    if (await Category.exists({ previousSlugs: parsed.data.slug }))
+      return json(
+        { message: "That URL is reserved by an existing record." },
+        409
+      );
     const category = await Category.create(parsed.data);
     await invalidateStorefrontProducts();
     return json({ category: category.toObject() }, 201);
   } catch (error) {
-    if (error.code === 11000) return json({ message: "That category slug is already in use." }, 409);
-    if (error.name === "ValidationError" || error.name === "CastError") return json({ message: "Check the category details." }, 400);
-    return json({ message: "Unable to save this category. Please retry." }, 503);
+    if (error.code === 11000)
+      return json({ message: "That category slug is already in use." }, 409);
+    if (error.name === "ValidationError" || error.name === "CastError")
+      return json({ message: "Check the category details." }, 400);
+    return json(
+      { message: "Unable to save this category. Please retry." },
+      503
+    );
   }
 }
 
 export async function GET(request) {
   try {
-    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+    if (!(await requireActiveAdmin(request)))
+      return json({ message: "Please sign in again." }, 401);
     const categories = await Category.find().sort({ order: 1, name: 1 }).lean();
     return json({ categories });
   } catch {

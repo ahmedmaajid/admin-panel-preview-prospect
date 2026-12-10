@@ -3,7 +3,8 @@ import { ADD_ONS } from "../config/pricing.js";
 // Names and centre letters are included when printed on notebooks and planners.
 // The separate custom-foiling add-on is the only lettering charge for these books.
 export function textPersonalisationPrice(product, text) {
-  if (!String(text || "").trim() || ["notebook", "planner"].includes(product.type)) return 0;
+  if (!String(text || "").trim()) return 0;
+  if (["notebook", "planner"].includes(product.type) && !(product.letteringMethods?.length || product.initialsOnly || product.customisation?.letteringMethods?.length || product.customisation?.initialsOnly)) return 0;
   return Number(product.customisation?.personalisationPrice ?? product.personalisationPrice) || 0;
 }
 

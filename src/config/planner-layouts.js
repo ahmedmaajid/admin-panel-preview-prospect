@@ -1,7 +1,14 @@
 export function plannerLayoutsFromProducts(products, { allLayouts = false, includeUnchecked = false } = {}) {
   return products.filter(product => (includeUnchecked || product.plannerCard?.enabled) && product.isActive !== false).flatMap(product => {
     const card = product.plannerCard;
-    const layouts = allLayouts ? (product.layouts || []) : (product.layouts || []).slice(0, 1);
+    const configuredLayouts = product.layouts || [];
+    const fallbackLayout = includeUnchecked && !configuredLayouts.length ? [{
+      label: product.name?.split(/[|–—]/)[1]?.trim() || product.name,
+      value: product.slug,
+      hardcoverPrice: Number(product.basePrice) || 0,
+      softcoverPrice: 0,
+    }] : [];
+    const layouts = allLayouts ? (configuredLayouts.length ? configuredLayouts : fallbackLayout) : (configuredLayouts.length ? configuredLayouts : fallbackLayout).slice(0, 1);
     const image = card.image || product.images?.[0]?.url || "";
     return layouts.map(layout => ({
       id: layout.value || product.slug,
@@ -15,6 +22,7 @@ export function plannerLayoutsFromProducts(products, { allLayouts = false, inclu
       description: product.description || "",
       specs: (product.specs || []).map(spec => ({ label: spec.label, value: spec.value })),
       included: product.included || [],
+      variants: (product.optionGroups || []).flatMap(group => (group.options || []).filter(option => option.isActive !== false).map(option => ({ key: option.key, name: option.name, image: option.image || "", hex: option.hex || "", stockQuantity: option.tracksStock ? Number(option.stockQuantity) : null, soldOut: Boolean(option.tracksStock && Number(option.stockQuantity) < 1) }))),
     }));
   }).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
 }
@@ -49,6 +57,7 @@ export function plannerProductHref(product, coverId, mode) {
   const query = new URLSearchParams();
   if (coverId) query.set("coverDesign", coverId);
   if (mode) query.set("mode", mode);
+  if (product.variant) query.set("variant", product.variant);
   if (product.pageStyle) query.set("pageStyle", product.pageStyle);
   if (product.layoutValue && product.layoutCount > 1) query.set("layout", product.layoutValue);
   return `/products/${encodeURIComponent(product.slug)}${query.size ? `?${query}` : ""}`;

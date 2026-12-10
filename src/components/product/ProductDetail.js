@@ -19,6 +19,7 @@ import { site } from "@/lib/site";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice } from "@/lib/customisation-pricing";
 import { cloudinaryImageDelivery, cloudinaryImageLoader, isCloudinaryImage } from "@/lib/cloudinary-image";
+import { isPremiumCategory } from "@/lib/product-category";
 
 const rupees = new Intl.NumberFormat("en-LK", {
   minimumFractionDigits: 2,
@@ -131,19 +132,24 @@ export default function ProductDetail(props) {
   const initialCoverChoice = searchParams.get("coverDesign") || "";
   const initialPageChoice = searchParams.get("pageStyle") || "";
   const initialLayoutChoice = searchParams.get("layout") || "";
+  const initialVariantChoice = searchParams.get("variant") || "";
   const entryMode = initialCoverChoice ? "collection" : ["solid", "upload"].includes(searchParams.get("mode")) ? searchParams.get("mode") : "collection";
   // A new product/cover journey must not inherit the previous customiser's state.
   // Ignore lettering and drawer query changes so an open preview stays intact.
-  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}:${initialPageChoice}:${initialLayoutChoice}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} initialPageChoice={initialPageChoice} initialLayoutChoice={initialLayoutChoice} />;
+  return <ProductDetailContent key={`${props.product.id || props.product.slug}:${initialCoverChoice}:${entryMode}:${initialPageChoice}:${initialLayoutChoice}:${initialVariantChoice}`} {...props} entryMode={entryMode} initialCoverChoice={initialCoverChoice} initialPageChoice={initialPageChoice} initialLayoutChoice={initialLayoutChoice} initialVariantChoice={initialVariantChoice} />;
 }
 
-function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice, initialLayoutChoice }) {
+function ProductDetailContent({ product, children, entryMode, initialCoverChoice, initialPageChoice, initialLayoutChoice, initialVariantChoice }) {
+  const initialsOnly = Boolean(product.initialsOnly ?? product.customisation?.initialsOnly);
+  const letteringMethods = product.letteringMethods || product.customisation?.letteringMethods || [];
+  const premiumProduct = isPremiumCategory(product.category);
+  const colourOnly = Boolean(premiumProduct || (initialsOnly && letteringMethods.length && product.customisation?.initialsOnly));
   const router = useRouter();
   const bindingLabels = { hardbound: "Hardbound", spiral: "Spiral bound", perfectbound: "Perfect bound", ...Object.fromEntries((product.bindingOptions || []).map((item) => [item.value, item.label])) };
-  const covers = product.coverTypes?.length
+  const covers = colourOnly ? [] : product.coverTypes?.length
     ? product.coverTypes
     : ["hardcover"];
-  const coverDesigns = product.covers ?? [];
+  const coverDesigns = colourOnly ? [] : product.covers ?? [];
   const bindings = [
     ...new Set(
       (product.bindings || []).map((b) =>
@@ -151,8 +157,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       ),
     ),
   ].sort((a, b) => (a === "hardbound" ? -1 : b === "hardbound" ? 1 : 0));
-  const pages = product.innerPages ?? [];
-  const layouts = product.layouts?.length
+  const pages = colourOnly ? [] : product.innerPages ?? [];
+  const layouts = colourOnly ? [{ label: product.name, value: "default", hardcoverPrice: product.basePrice || product.prices?.hardcover || 0, softcoverPrice: 0 }] : product.layouts?.length
     ? product.layouts
     : [
         {
@@ -187,7 +193,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const filteredCovers = coverDesigns.filter(c => !collectionFilter || c.collectionId === collectionFilter);
   const coverCollections = [...new Map(coverDesigns.filter(c => c.collectionId && c.collectionName).map(c => [c.collectionId, c.collectionName])).entries()];
   const [coverMode, setCoverMode] = useState(entryMode);
-  const solidCoverColours = product.solidCoverColours?.length ? product.solidCoverColours : SOLID_COVERS.map((item) => ({ ...item, value: `${item.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, active: true }));
+  const solidCoverColours = colourOnly ? [] : product.solidCoverColours?.length ? product.solidCoverColours : SOLID_COVERS.map((item) => ({ ...item, value: `${item.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, active: true }));
   const defaultSolidColour = solidCoverColours.find((item) => item.label === DEFAULT_SOLID_COVER)?.value || solidCoverColours[0]?.value || "";
   const [solidColour, setSolidColour] = useState(defaultSolidColour);
   const [bindingPreview, setBindingPreview] = useState("");
@@ -252,6 +258,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   const bindingSurcharge = Number(product.bindingOptions?.find((item) => item.value === binding)?.surcharge) || 0;
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
+  const variantChoice = product.optionGroups?.flatMap((group) => group.options || []).find((option) => option.key === initialVariantChoice);
   const displayName = product.clientCatalogue && coverMode === "collection" && chosenCover ? `${chosenCover.name} — ${product.name}` : product.name;
   const selectedPage = pages.find((p) => p.value === innerPage);
   const solid = solidCoverColours.find((item) => item.value === solidColour || item.label === solidColour) || solidCoverColours[0] || { label: "", hex: "#000000", value: "" };
@@ -328,10 +335,15 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
       sku: product.sku || product.slug,
       name: product.name,
       type: product.type,
-      allowOwnDesign: product.allowOwnDesign !== false,
+      allowOwnDesign: colourOnly ? false : product.allowOwnDesign !== false,
       ownDesignPrice: product.ownDesignPrice || 0,
       personalisationPrice: product.personalisationPrice || 0,
       maxNameLength: product.maxNameLength || 20,
+      personal: product.personal,
+      initialsOnly,
+      letteringMethods,
+      personalisationFontIds: product.personalisationFontIds || [],
+      customisation: product.customisation,
       covers: product.covers || [],
       colours: product.colours || [],
       bindings: product.bindings || [],
@@ -423,7 +435,18 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
   };
   const spiral = String(binding || "").toLowerCase().includes("spiral");
   const chosenCoverImage = chosenCover?.mockup || chosenCover?.image || "";
-  const coverPhoto = coverMode === "upload" ? {
+  const premiumGalleryImage = premiumProduct && !variantChoice ? product.images?.[0] : null;
+  const coverPhoto = variantChoice?.image ? {
+    key: `variant-${variantChoice.key}`,
+    zoom: true,
+    label: variantChoice.name,
+    render: (cls, big) => <Image src={cloudinaryImageDelivery(variantChoice.image, big ? 1200 : 160)} unoptimized={isCloudinaryImage(variantChoice.image)} alt={variantChoice.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`} />,
+  } : premiumGalleryImage?.url ? {
+    key: `product-image-${premiumGalleryImage.url}`,
+    zoom: true,
+    label: premiumGalleryImage.alt || product.name,
+    render: (cls, big) => <Image src={cloudinaryImageDelivery(premiumGalleryImage.url, big ? 1200 : 160)} unoptimized={isCloudinaryImage(premiumGalleryImage.url)} alt={premiumGalleryImage.alt || product.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`} />,
+  } : coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,
   } : coverMode === "solid" ? {
@@ -621,14 +644,23 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
               {product.quoteOnly ? "Price on request" : rs(price)}
             </p>
             {product.pricingReview && <p className="mt-3 text-[14px] leading-relaxed text-mid">Prices are for guidance. Send your choices on WhatsApp to confirm the final price.</p>}
+            {premiumProduct && product.description && <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-mid">{product.description}</p>}
             {product.clientCatalogue && chosenCover?.note && coverMode === "collection" && <p className="mt-5 text-[15px] leading-relaxed text-mid">{chosenCover.note}</p>}
 
-            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-12 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-normal text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">Choose your cover type, binding and finish, then add personal touches.</p>{product.clientCatalogue && entryMode !== "collection" && product.allowOwnDesign !== false && <button type="button" onClick={() => { setCoverMode("upload"); openCustomisation(); }} className="mt-3 font-montreal text-[14px] text-[#0e7f77] underline underline-offset-4 hover:text-[#09645d]">Have your own cover? Upload a PDF or PNG</button>}</>}
+            {!product.quoteOnly && <><button type="button" onClick={openCustomisation} className="mt-7 flex min-h-12 w-full items-center justify-center rounded-full bg-[#0e7f77] px-6 font-montreal text-[16px] font-normal text-white transition-colors hover:bg-[#09645d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0e7f77]">Customise this</button><p className="mt-2 font-montreal text-[14px] leading-relaxed text-mid">{colourOnly ? "Choose a colour, then add your initials if you want personalisation." : "Choose your cover type, binding and finish, then add personal touches."}</p>{!colourOnly && product.clientCatalogue && entryMode !== "collection" && product.allowOwnDesign !== false && <button type="button" onClick={() => { setCoverMode("upload"); openCustomisation(); }} className="mt-3 font-montreal text-[14px] text-[#0e7f77] underline underline-offset-4 hover:text-[#09645d]">Have your own cover? Upload a PDF or PNG</button>}</>}
 
           </div>
 
           {/* Options and CTAs */}
-          <section
+          {premiumProduct && !product.quoteOnly && <section className="order-3 mt-6 min-w-0" aria-label="Premium product order actions">
+            <div className="flex items-center gap-4"><span className="font-montreal text-[12px] font-normal text-mid">Quantity</span><div className="flex h-8 w-32 items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head"><button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-11 place-items-center">−</button><span aria-live="polite" className="tabular-nums">{qty}</span><button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(20, q + 1))} className="grid size-11 place-items-center">+</button></div></div>
+            {qty >= 10 && <a href={waHref} className="mt-3 block text-[13px] underline">Buying 10 or more? Contact us for bulk pricing</a>}
+            <p className="mt-5 font-montreal text-[13px] leading-relaxed text-mid">Choose your colour, initials, lettering method, and extras in the next step.</p>
+            <div className="mt-3 grid gap-2.5"><button type="button" onClick={openCustomisation} className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-3 font-montreal text-[14px] text-white hover:bg-neutral-700">Add to cart</button><button type="button" onClick={() => openCustomisation("whatsapp")} className={`${sideCta} rounded-full px-2`}><WhatsAppLogo /><span>Order on WhatsApp</span></button></div>
+            <div className="mt-6 border-t border-neutral-200 pt-5 text-[13px] leading-[1.7] text-mid"><p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. See your estimated delivery date at checkout.</p><button type="button" onClick={() => setFeesOpen(true)} className="mt-1 underline underline-offset-2">Delivery fees</button></div>
+          </section>}
+          {premiumProduct && <DeliveryFeesDialog open={feesOpen} onClose={() => setFeesOpen(false)} />}
+          {!colourOnly && <section
             aria-label={product.clientCatalogue ? "Order actions" : "Choose your options"}
             hidden={product.quoteOnly}
             className="order-3 w-full min-w-0"
@@ -889,8 +921,8 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                   </span>
                 </legend>
                 <div className="grid gap-2">
-                  {pages.map((p) => (
-                    <label key={p.value} className={optionCard(innerPage === p.value)}>
+                  {pages.map((p, index) => (
+                    <label key={`${p.value || p.label}-${index}`} className={optionCard(innerPage === p.value)}>
                       <input
                         type="radio"
                         name="inner-pages"
@@ -947,7 +979,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
             )}
 
-            <div className="mt-6 flex items-center gap-4">
+            <div className={`mt-6 flex items-center gap-4 ${premiumProduct ? "hidden" : ""}`}>
               <span className="font-montreal text-[12px] font-normal text-mid">Quantity</span>
               <div className="flex h-8 w-32 rounded-none items-center justify-between border border-[#D6D2C4] text-[15px] font-normal text-head">
                 <button
@@ -971,13 +1003,13 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
                 </button>
               </div>
             </div>
-            {qty >= 10 && (
+            {!premiumProduct && qty >= 10 && (
               <a href={waHref} className="mt-3 block text-[13px] font-normal text-[#111] underline">
                 Buying 10 or more? Contact us for bulk pricing
               </a>
             )}
 
-            <div ref={actionsRef} className="mt-5 grid gap-2.5">
+            <div ref={actionsRef} className={`mt-5 grid gap-2.5 ${premiumProduct ? "hidden" : ""}`}>
               {product.clientCatalogue && <p className="font-montreal text-[13px] leading-relaxed text-mid">Choose your options in the next step before adding or ordering.</p>}
               <div className="grid gap-2.5">
                 <button
@@ -1009,7 +1041,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
 
             {/* Info band, like Aesop's promotion strip */}
-            <div className="mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-mid">
+            <div className={`mt-6 border-t border-neutral-200 py-5 text-[13px] leading-[1.7] font-normal text-mid ${premiumProduct ? "hidden" : ""}`}>
               <p>Delivery from <span className="font-montreal">{rs(DELIVERY_FROM)}</span>. {product.clientCatalogue ? "See your estimated delivery date at checkout." : `Processing: ${PROCESSING_TIME}.`}</p>
               <button
                 type="button"
@@ -1022,7 +1054,7 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
             </div>
             <DeliveryFeesDialog open={feesOpen} onClose={() => setFeesOpen(false)} />
 
-          </section>
+          </section>}
           {product.quoteOnly && (
             <section aria-label="Request a quote" className="order-3 min-w-0 border border-neutral-200 p-6 lg:self-start">
               <h2 className="font-montreal text-[20px] text-[#111]">Request a quote</h2>

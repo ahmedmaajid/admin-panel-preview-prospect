@@ -96,7 +96,7 @@ export default function OrderReceipt({ order, orderId, ready, review = false, sh
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3"><h3 className="text-[14px] leading-snug">{item.name}</h3><p className="whitespace-nowrap text-[13px] tabular-nums tracking-normal">{receiptMoney(item.lineTotal)}</p></div>
               <p className="mt-1.5 text-[12px] leading-relaxed text-[#777]">{receiptItemDetails(item)}</p>
               <p className="mt-1 text-[12px] text-[#777]">Qty {item.quantity}{item.addOns?.length ? ` · ${item.addOns.map((addon) => addon.name).join(", ")}` : ""}</p>
-              {item.personalisation?.text && <p className="mt-1 text-[12px] leading-relaxed text-[#777]">Personalisation: {[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.foil].filter(Boolean).join(" · ")}</p>}
+              {item.personalisation?.text && <p className="mt-1 text-[12px] leading-relaxed text-[#777]">Personalisation: {[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.letteringMethod === "debossing" ? "Debossing" : item.personalisation.letteringMethod === "gold-foil" ? "Gold Foil" : item.personalisation.foil].filter(Boolean).join(" · ")}</p>}
               {item.designFileName && <p className="mt-1 break-all text-[12px] text-[#777]">Your PDF: {item.designFileName}</p>}
               {item.note && <p className="mt-1 text-[12px] text-[#777]">{item.note}</p>}
             </li>)}

@@ -73,6 +73,35 @@ export async function PUT(request, context) {
   }
 }
 
+export async function POST(request, context) {
+  if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
+  try {
+    if (!await requireActiveAdmin(request)) return json({ message: "Please sign in again." }, 401);
+    const { id } = await context.params;
+    if (!validId(id)) return json({ message: "Invalid product." }, 400);
+    await connectDB();
+    const source = await Product.findById(id).lean();
+    if (!source) return json({ message: "Product not found." }, 404);
+    let body = {};
+    const raw = await request.text();
+    if (raw) {
+      if (raw.length > 4000) return json({ message: "Duplicate details are too large." }, 413);
+      try { body = JSON.parse(raw); } catch { return json({ message: "Invalid duplicate details." }, 400); }
+    }
+    const slugBase = String(body.slug || `${source.slug}-copy`).trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 190) || `${source.slug}-copy`;
+    let slug = slugBase;
+    let suffix = 2;
+    while (await Product.exists({ $or: [{ slug }, { previousSlugs: slug }] })) slug = `${slugBase}-${suffix++}`;
+    const copy = { ...source, _id: undefined, id: undefined, __v: undefined, name: String(body.name || `${source.name} (Copy)`).trim().slice(0, 200), slug, sku: "", previousSlugs: [], isActive: false, acceptingOrders: false, createdAt: undefined, updatedAt: undefined };
+    const product = await new Product(copy).save();
+    await invalidateStorefrontProducts();
+    return json({ product: { id: product.id, name: product.name, slug: product.slug, isActive: product.isActive } }, 201);
+  } catch (error) {
+    if (error?.name === "ValidationError" || error?.name === "CastError") return json({ message: "Unable to duplicate this product." }, 400);
+    return json({ message: "Unable to duplicate this product. Please retry." }, 503);
+  }
+}
+
 export async function DELETE(request, context) {
   if (!isSameOrigin(request)) return json({ message: "Request not allowed." }, 403);
 

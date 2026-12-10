@@ -41,6 +41,7 @@ const OrderItemSchema = new Schema(
       placement: String,
       foil: String,
       foilHex: String,
+      letteringMethod: String,
       price: Number,
     },
 

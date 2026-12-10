@@ -124,6 +124,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
     const personalisation = {
       name: text(config.name), initials: text(config.initials), font: text(config.font), fontId: text(config.fontId),
       placement: text(config.place), foil: text(config.foil),
+      ...(text(config.letteringMethod) ? { letteringMethod: text(config.letteringMethod) } : {}),
     };
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
       errors.items = "An item in your bag has details that are too long";

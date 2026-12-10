@@ -94,6 +94,8 @@ const ProductSchema = new Schema(
       allowPersonalisation: { type: Boolean, default: false },
       personalisationPrice: { type: Number, default: 0 },
       maxNameLength: { type: Number, default: 20 },
+      initialsOnly: { type: Boolean, default: false },
+      letteringMethods: { type: [String], enum: ["gold-foil", "debossing"], default: [] },
       placements: [String],                               // ["top-right", "bottom-centre"]
       fontIds: { type: [String], default: [] },            // empty = all active personalisation fonts
     },

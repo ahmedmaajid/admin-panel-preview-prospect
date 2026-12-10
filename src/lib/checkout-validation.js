@@ -52,7 +52,7 @@ export function validateOrderInput(body) {
     object(item.selection, ["layout", "coverType", "cover", "colour", "solidColour", "binding", "spiralColour", "bandColour", "ribbonColour", "pages", "paper", "finish", "optionsConfirmed", "optionSelections"]);
     if (typeof item.selection.optionsConfirmed !== "boolean") throw new CheckoutError("Please confirm the product choices before checkout.");
     for (const key of ["paper", "finish"]) if (item.selection[key] !== undefined) text(item.selection[key], 100);
-    object(item.personalisation, ["name", "initials", "font", "fontId", "placement", "foil"]);
+    object(item.personalisation, ["name", "initials", "font", "fontId", "placement", "foil", "letteringMethod"]);
     for (const key of ["layout", "coverType", "cover", "colour", "binding", "spiralColour", "pages"]) text(item.selection[key]);
     for (const key of ["bandColour", "ribbonColour"]) if (item.selection[key] !== undefined) text(item.selection[key], 100);
     if (item.selection.optionSelections !== undefined) {
@@ -62,6 +62,7 @@ export function validateOrderInput(body) {
     }
     if (item.selection.solidColour !== undefined) text(item.selection.solidColour, 120);
     for (const key of ["name", "initials", "font", "placement", "foil"]) text(item.personalisation[key]);
+    if (item.personalisation.letteringMethod !== undefined) text(item.personalisation.letteringMethod);
     if (item.personalisation.fontId !== undefined) text(item.personalisation.fontId, 100);
     list(item.addOnSlugs);
     text(item.designFileName, 240); text(item.designFileUrl, 1000); text(item.note, 500, false, true);

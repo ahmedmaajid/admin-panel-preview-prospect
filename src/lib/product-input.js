@@ -1,6 +1,7 @@
 const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
 const coverTypes = new Set(["hardcover", "softcover"]);
 const defaultBindings = new Set(["spiral", "hardbound", "perfectbound"]);
+const letteringMethods = new Set(["gold-foil", "debossing"]);
 const defaultSpiralColours = new Set(["black", "white"]);
 const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
 const objectIdPattern = /^[a-f0-9]{24}$/i;
@@ -160,9 +161,14 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
   const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
   const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 30);
   const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 30);
+  const selectedLetteringMethods = cleanStringList(customisation.letteringMethods ?? [], "Lettering methods", 2);
+  const selectedFontIds = cleanStringList(customisation.fontIds ?? [], "Personalisation fonts", 50);
+  const initialsOnly = cleanBoolean(customisation.initialsOnly, "Initials only");
   if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
   if (selectedBindings.some((value) => !bindingValues.has(value))) fail("Select valid bindings from Price Management.");
   if (selectedSpiralColours.some((value) => !spiralColourValues.has(value))) fail("Select valid spiral colours from Price Management.");
+  if (selectedLetteringMethods.some((value) => !letteringMethods.has(value))) fail("Select valid lettering methods.");
+  if (initialsOnly && selectedLetteringMethods.length && selectedFontIds.length === 0) fail("Select Clarendon BT in Personalisation fonts for initials-only products.");
   if (selectedBindings.includes("spiral") && selectedSpiralColours.length === 0) fail("Select at least one spiral colour.");
 
   return {
@@ -193,7 +199,9 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
       allowPersonalisation: cleanBoolean(customisation.allowPersonalisation, "Allow personalisation"),
       personalisationPrice: cleanNumber(customisation.personalisationPrice, "Personalisation price", { defaultValue: 0 }),
       maxNameLength: cleanNumber(customisation.maxNameLength, "Maximum name length", { integer: true, min: 1 }),
-      fontIds: cleanStringList(customisation.fontIds ?? [], "Personalisation fonts", 50),
+      initialsOnly,
+      letteringMethods: selectedLetteringMethods,
+      fontIds: selectedFontIds,
       placements: selectedPlacements,
     },
     addOns: cleanReferenceList(body.addOns ?? [], "add-on"),

@@ -56,7 +56,7 @@ export function customerEmailModel(order, event, { title, message, assetsBase } 
         ["Binding", [names[item.coverType], names[item.binding] || item.binding, item.spiralColour ? `${item.spiralColour} spiral` : ""].filter(Boolean).join(" · ")],
         ["Colour", item.colour?.name], ["Paper", item.paper], ["Finish", item.finish], ["Pages", item.innerPages?.label],
         ...(item.optionSelections || []).map((group) => [group.groupName, (group.choices || []).map((choice) => choice.name).join(", ")]),
-        ["Personalisation", item.personalisation?.text], ["Text style", [item.personalisation?.font, item.personalisation?.foil ? `${item.personalisation.foil}${["Gold", "Silver", "Rose", "Rose gold"].includes(item.personalisation.foil) ? " foil" : " lettering"}` : "", item.personalisation?.placement ? `${item.personalisation.placement} placement` : ""].filter(Boolean).join(" · ")],
+        ["Personalisation", item.personalisation?.text], ["Text style", [item.personalisation?.font, item.personalisation?.letteringMethod === "debossing" ? "Debossing" : item.personalisation?.letteringMethod === "gold-foil" ? "Gold Foil" : item.personalisation?.foil ? `${item.personalisation.foil}${["Gold", "Silver", "Rose", "Rose gold"].includes(item.personalisation.foil) ? " foil" : " lettering"}` : "", item.personalisation?.placement ? `${item.personalisation.placement} placement` : ""].filter(Boolean).join(" · ")],
         ["Your artwork", item.designFileName], ["Item note", item.note],
       ].filter(([, value]) => Boolean(value)),
       addOns: (item.addOns || []).map(addon => ({ name: addon.name, price: money(minor(null, addon.price)) })),

@@ -6,6 +6,7 @@ import { getStorefrontCategories, getStorefrontProducts } from "@/lib/storefront
 import { PRODUCT_CATEGORIES } from "@/lib/products";
 import { SHOP_PAGE_SIZE, shopRequest, shopSeo } from "@/lib/shop-seo";
 import { getNotebookShop, getPlannerShop } from "@/lib/planner-shop";
+import { isPremiumCategory } from "@/lib/product-category";
 
 // Metadata and HTML share the same request-scoped read and product snapshot.
 export const getShopPage = cache(async (routeCategory, queryString) => {
@@ -43,7 +44,7 @@ export const getShopPage = cache(async (routeCategory, queryString) => {
   });
   if (request.page > 1 && request.page > data.pagination.pages) notFound();
   if (category?.id === "notebooks") data.plannerJourney = await getNotebookShop();
-  else if (category?.id === "premium-collection") data.plannerJourney = await getPlannerShop("premium-collection");
+  else if (category && isPremiumCategory(category.id)) data.plannerJourney = await getPlannerShop(category.id);
   else if (!routeCategory || ["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop("2027-year-planners");
   return { category, request, data, metadata: shopSeo(category, request, data) };
 });
