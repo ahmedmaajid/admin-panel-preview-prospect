@@ -132,7 +132,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       }
       if (choices.length) optionSelections.push({ groupKey: group.key, groupName: group.name, choices: choices.map((choice) => ({ key: choice.key, name: choice.name, priceAdd: Number(choice.priceAdd) || 0, tracksStock: Boolean(choice.tracksStock) })) });
     }
-    if (bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
+    if (!colourOnly && bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
     if (chosen.has("book-band") && !bandColour) fail("Choose an available book band colour.");

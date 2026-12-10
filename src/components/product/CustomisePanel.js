@@ -146,6 +146,9 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const [previewLarge, setPreviewLarge] = useState(false);
   const [debossingPreviewOpen, setDebossingPreviewOpen] = useState(false);
   const [view, setView] = useState("cover");
+  useEffect(() => {
+    if (!availablePlaces.some((item) => item.id === place)) setPlace(availablePlaces[0]?.id || "bottom");
+  }, [availablePlaces, place]);
   const uploadOwnFile = async (event) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -195,7 +198,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const bindingBasePrice = (editing ? product.prices?.[selection.cover] : selection.price) ?? (binding
     ? (binding.cover === "softcover" ? product.prices?.softcover : product.prices?.hardcover) ?? base
     : base);
-  const bindingSurcharge = Number(binding?.bindingSurcharge) || 0;
+  const bindingSurcharge = premiumProduct ? 0 : Number(binding?.bindingSurcharge) || 0;
   const bindingPrice = bindingBasePrice + bindingSurcharge;
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
   const personalisationPrice = allowPersonalisation ? premiumLettering ? foilPrice : textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ")) : 0;
@@ -796,11 +799,11 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 onChange={(event) => { const raw = isTriumphCard ? centreCharacter(event.target.value) : textEntryMode === "numbers" ? event.target.value.replace(/\D/g, "") : limitPersonalisationText(event.target.value.replace(/[^\p{L} .'-]/gu, ""), initialsLimit); const value = limitPersonalisationText(raw, initialsLimit); setInitials(value); if (value.trim()) setShowTextRequiredNotice(false); }}
                 className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${initialsOnly ? "sm:flex-1 sm:rounded-l-none" : isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
-              {personalisationPrice > 0 && <span className="shrink-0 text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
+              {personalisationPrice > 0 && <span className="shrink-0 self-center whitespace-nowrap text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One character only: a letter, number or symbol, centred in South Korea Serif. Leave blank for no lettering." : initialsOnly ? `Initials only, up to ${textLimit} characters.` : `Use either field or both for names, numbers or symbols, such as “Maya 2027” or “!#”. Up to ${textLimit} characters in total, including spaces.`}</p>
             {initialsOnly && typedInitials && !isInitialsOnly(typedInitials) ? <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">Use initials such as AJ or A.J., or numbers such as 27.</p> : null}
-            {!hasPersonalisation ? <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">You can continue without lettering. If you choose a lettering option, we’ll bring you back here to add the text.</p> : textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">Printed lettering is included. Metallic foil adds {rs(foilPrice)}.</p>}
+            {!hasPersonalisation ? <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">You can continue without lettering. If you choose a lettering option, we’ll bring you back here to add the text.</p> : textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{premiumLettering ? "Choose Gold Foil or Debossing for your personalisation." : `Printed lettering is included. Metallic foil adds ${rs(foilPrice)}.`}</p>}
             {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this character.</p>}
             </section>
             </>}

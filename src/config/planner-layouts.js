@@ -12,8 +12,11 @@ export function plannerLayoutsFromProducts(products, { allLayouts = false, inclu
     const image = card.image || product.images?.[0]?.url || "";
     return layouts.map(layout => ({
       id: layout.value || product.slug,
-      label: layouts.length === 1 && card.title ? card.title : layout.label || product.name,
-      shortLabel: layouts.length === 1 && card.shortTitle ? card.shortTitle : layout.label || product.name,
+      // Premium collection cards should use the exact product name entered in
+      // the admin product record (for example, "Velour A6 Daily Planner").
+      // The standard catalogue can still use its configured layout labels.
+      label: includeUnchecked ? product.name : layouts.length === 1 && card.title ? card.title : layout.label || product.name,
+      shortLabel: includeUnchecked ? product.name : layouts.length === 1 && card.shortTitle ? card.shortTitle : layout.label || product.name,
       image, detail: card.caption || product.shortDescription || "",
       order: Number(card.order) || 0, slug: product.slug, layoutValue: layout.value, layoutCount: layouts.length,
       price: Number(layout.hardcoverPrice) > 0 ? Number(layout.hardcoverPrice) : Number(product.basePrice) || 0,

@@ -108,7 +108,7 @@ export default function CustomPreview({
           viewBox={bare ? "50 32 360 560" : "0 0 460 600"}
           role="img"
           aria-label="Cover preview"
-          className={`pointer-events-none absolute inset-0 m-auto ${bare ? "h-full w-full" : "h-[68%] w-auto"} origin-[20%_50%] overflow-hidden ${motion}`}
+          className={`pointer-events-none absolute inset-0 m-auto ${bare ? "h-full w-full" : "h-[82%] w-auto"} origin-[20%_50%] overflow-hidden ${motion}`}
           style={{
             opacity: view === "inside" ? 0 : 1,
             transform:
@@ -340,7 +340,7 @@ export default function CustomPreview({
             header={preview.insideHeader || ""}
             dateLine={preview.insideDate || ""}
             view={view}
-            className={`pointer-events-none absolute inset-0 m-auto h-[68%] w-auto overflow-visible ${motion}`}
+            className={`pointer-events-none absolute inset-0 m-auto h-[82%] w-auto overflow-visible ${motion}`}
           />
         )}
       </div>

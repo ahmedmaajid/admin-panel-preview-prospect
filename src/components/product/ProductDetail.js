@@ -255,7 +255,9 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     layout[`${cover}Price`] ??
     product.prices[cover] ??
     product.prices.hardcover;
-  const bindingSurcharge = Number(product.bindingOptions?.find((item) => item.value === binding)?.surcharge) || 0;
+  // Premium products have no customer-selectable binding; their displayed
+  // price must not inherit the catalogue's default spiral surcharge.
+  const bindingSurcharge = premiumProduct ? 0 : Number(product.bindingOptions?.find((item) => item.value === binding)?.surcharge) || 0;
   const chosenCover =
     coverDesigns.find((c) => c.id === coverId) ?? coverDesigns[0];
   const variantChoice = product.optionGroups?.flatMap((group) => group.options || []).find((option) => option.key === initialVariantChoice);
