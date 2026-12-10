@@ -838,8 +838,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 </div>}
                 {premiumLettering ? <>
                   <p className="mt-4 text-[13px] font-medium">Lettering method</p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">{letteringMethods.map((method) => <button key={method} type="button" aria-pressed={letteringMethod === method} onClick={() => setLetteringMethod(method)} className={`min-h-16 rounded-sm px-3 text-[14px] ${letteringMethod === method ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1f2ef]"}`}>{method === "gold-foil" ? "Gold Foil" : "Debossing"}<span className="mt-1 block text-[12px] text-mid">Same personalisation price</span></button>)}</div>
-                  {debossOn && <div className="mt-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2">{letteringMethods.map((method) => <button key={method} type="button" aria-pressed={letteringMethod === method} onClick={() => setLetteringMethod(method)} className={`min-h-16 rounded-sm px-3 text-[14px] ${letteringMethod === method ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1f2ef]"}`}>{method === "gold-foil" ? "Gold Foil" : "Debossing"}<span className="mt-1 block text-[12px] text-mid">{personalisationPrice > 0 ? `+ ${rs(personalisationPrice)}` : "Included"}</span></button>)}</div>
+                  {letteringMethods.includes("debossing") && <div className="mt-3">
                     <p className="text-[12px] text-neutral-500">Debossing presses the initials into the cover material.</p>
                     <button type="button" className="mt-1 text-[12px] text-neutral-700 underline underline-offset-2" onClick={() => setDebossingPreviewOpen(true)}>
                       View how debossing looks
