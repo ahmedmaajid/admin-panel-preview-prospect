@@ -54,9 +54,10 @@ const readParams = () => new URLSearchParams(window.location.search);
 export default function CustomisePanel({ product: rawProduct, qty = 1, selection = {}, onSelect, onPageChange, pageChoiceFromShop = false, checkoutOnComplete = false, onCheckout, editItem, onSave, onCancel }) {
   const editing = Boolean(editItem);
   const saved = editItem?.config || {};
-  const letteringMethods = rawProduct.letteringMethods || rawProduct.customisation?.letteringMethods || [];
+  const configuredLetteringMethods = rawProduct.letteringMethods || rawProduct.customisation?.letteringMethods || [];
   const initialsOnly = Boolean(rawProduct.initialsOnly ?? rawProduct.customisation?.initialsOnly);
   const premiumProduct = isPremiumCategory(rawProduct.category);
+  const letteringMethods = configuredLetteringMethods;
   const fontIds = rawProduct.personalisationFontIds || rawProduct.customisation?.fontIds || [];
   const allowPersonalisation = Boolean(rawProduct.personal ?? rawProduct.customisation?.allowPersonalisation);
   const premiumLettering = letteringMethods.length > 0;
@@ -123,7 +124,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const fontId = colourOnly ? availableFonts[0]?.id || "" : selectedFontId || fonts[0]?.id || "";
   const savedFoilId = foils.find((item) => item.name === saved.foil || item.id === legacyFoilId)?.id || (saved.foil === "Rose" ? "rose" : "designer");
   const [foilId, setFoilId] = useState(() => (saved.name?.trim() || saved.initials?.trim()) ? savedFoilId : METALLIC_FOILS.has(savedFoilId) ? "designer" : savedFoilId);
-  const [letteringMethod, setLetteringMethod] = useState(saved.letteringMethod || letteringMethods[0] || "gold-foil");
+  const [letteringMethod, setLetteringMethod] = useState(letteringMethods.includes(saved.letteringMethod) ? saved.letteringMethod : letteringMethods[0] || "gold-foil");
   const [picked, setPicked] = useState(() => addons.filter((item) => saved.addons?.includes(item.name)).map((item) => item.id));
   const [cardNote, setCardNote] = useState(saved.note || "");
   const [bandColour, setBandColour] = useState(() => selectedColour(bandColours, saved.bandColour));
@@ -860,7 +861,9 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                   <p className="mt-4 text-[13px] font-medium">Lettering method</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">{letteringMethods.map((method) => <button key={method} type="button" aria-pressed={letteringMethod === method} onClick={() => setLetteringMethod(method)} className={`min-h-16 rounded-sm px-3 text-[14px] ${letteringMethod === method ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1f2ef]"}`}>{method === "gold-foil" ? "Gold Foil" : "Debossing"}<span className="mt-1 block text-[12px] text-mid">{personalisationPrice > 0 ? `+ ${rs(personalisationPrice)}` : "Included"}</span></button>)}</div>
                   {letteringMethods.includes("debossing") && <div className="mt-3">
-                    <p className="text-[12px] text-neutral-500">Debossing presses the initials into the cover material.</p>
+                    <aside className="rounded-sm border-l-2 border-neutral-400 bg-neutral-50 px-3 py-2 text-[13px] leading-relaxed text-neutral-900">
+                      <span className="font-medium">Debossing note:</span> letters are produced at 8 mm height in Clarendon BT.
+                    </aside>
                     <button type="button" className="mt-1 text-[12px] text-neutral-700 underline underline-offset-2" onClick={() => setDebossingPreviewOpen(true)}>
                       View how debossing looks
                     </button>

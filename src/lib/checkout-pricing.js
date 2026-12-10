@@ -84,8 +84,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const s = item.selection;
     if (product.tags?.includes("client-2027") && !s.optionsConfirmed) fail("Please customise this product and confirm its cover, binding and finish before checkout.");
     const custom = product.customisation || {};
-    const letteringMethods = Array.isArray(custom.letteringMethods) ? custom.letteringMethods : [];
-    const colourOnly = Boolean(isPremiumCategory(product.category?.slug) || custom.initialsOnly && letteringMethods.length);
+    const premiumProduct = isPremiumCategory(product.category?.slug);
+    const configuredLetteringMethods = Array.isArray(custom.letteringMethods) ? custom.letteringMethods : [];
+    const letteringMethods = configuredLetteringMethods;
+    const colourOnly = Boolean(premiumProduct || custom.initialsOnly && letteringMethods.length);
     if (colourOnly) {
       if (item.designFileUrl || item.designFileName) fail("This product does not accept customer cover uploads.");
       if ([s.layout, s.coverType, s.cover, s.colour, s.solidColour, s.binding, s.spiralColour, s.pages, s.paper, s.finish].some(Boolean)) {
@@ -153,7 +155,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (custom.initialsOnly && p.name) fail("This product accepts initials only.");
     if (custom.initialsOnly && p.initials && !isInitialsOnly(p.initials)) fail("Enter initials only, not a name or other text.");
     if (letteringMethod && !letteringMethods.includes(letteringMethod)) fail("Choose an available lettering method.");
-    if (personalText && letteringMethods.length && !letteringMethod) fail("Choose Gold Foil or Debossing for your initials.");
+    if (personalText && letteringMethods.length && !letteringMethod) fail("Choose an available lettering method for your initials.");
     const selectedFont = resolvePersonalisationFont(fonts, p);
     const requestedFoil = letteringMethods.length
       ? letteringMethod === "gold-foil" ? "Gold" : letteringMethod === "debossing" ? "Debossing" : ""
