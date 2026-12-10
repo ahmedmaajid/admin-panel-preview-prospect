@@ -38,9 +38,9 @@ const BASE_FOILS = [
 ];
 const METALLIC_FOILS = new Set(["gold", "silver", "rose"]);
 const PLACES = [
-  { id: "top", name: "Top", align: "items-start justify-center pt-3" },
-  { id: "bottom", name: "Bottom", align: "items-end justify-center pb-3" },
-  { id: "right", name: "Right", align: "items-end justify-end pr-2 pb-3" },
+  { id: "top", name: "Top", value: "top-centre", align: "items-start justify-center pt-3" },
+  { id: "bottom", name: "Bottom", value: "bottom-centre", align: "items-end justify-center pb-3" },
+  { id: "right", name: "Right", value: "bottom-right", align: "items-end justify-end pr-2 pb-3" },
 ];
 const BINDING_DETAILS = {
   hardbound: { label: "Hardbound", description: "A traditional book finish with a firm spine.", image: "/images/products/bindings/blank-hardbound-cover.jpeg" },
@@ -61,6 +61,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const allowPersonalisation = Boolean(rawProduct.personal ?? rawProduct.customisation?.allowPersonalisation);
   const premiumLettering = letteringMethods.length > 0;
   const colourOnly = premiumProduct || initialsOnly;
+  const configuredPlaces = Array.isArray(rawProduct.placements) ? rawProduct.placements : [];
+  const availablePlaces = (configuredPlaces.length ? PLACES.filter((item) => configuredPlaces.includes(item.value)) : colourOnly ? PLACES.filter((item) => item.id !== "top") : PLACES);
   // Premium colour products have a fixed cover and binding. Keep the product
   // data intact for pricing and order records, but remove legacy customer
   // choice sources before rendering the customiser.
@@ -108,13 +110,14 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const setPageId = (id) => onPageChange?.(id);
   const [typedName, setName] = useState(saved.name || "");
   const [typedInitials, setInitials] = useState(saved.initials || "");
+  const [textEntryMode, setTextEntryMode] = useState(saved.textEntryMode === "numbers" ? "numbers" : "initials");
   const [letterCase, setLetterCase] = useState("typed");
   const applyCase = (text) => letterCase === "upper" ? text.toUpperCase() : letterCase === "lower" ? text.toLowerCase() : text;
   const name = applyCase(typedName);
   const initials = applyCase(typedInitials);
   const hasPersonalisation = Boolean(name.trim() || initials.trim());
   const { fonts, ready: fontReady, error: fontError, loaded: fontsLoaded } = usePersonalisationFonts(open && allowPersonalisation, fontIds);
-  const [place, setPlace] = useState(PLACES.find((item) => item.name === saved.place)?.id || PLACES[0].id);
+  const [place, setPlace] = useState(availablePlaces.find((item) => item.name === saved.place)?.id || availablePlaces[0].id);
   const [selectedFontId, setFontId] = useState(saved.fontId || BUILTIN_FONTS.find((item) => item.name === saved.font)?.id || "");
   const availableFonts = colourOnly ? fonts.filter((item) => item.name.trim().toLowerCase() === "clarendon bt") : fonts;
   const fontId = colourOnly ? availableFonts[0]?.id || "" : selectedFontId || fonts[0]?.id || "";
@@ -195,7 +198,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const bindingSurcharge = Number(binding?.bindingSurcharge) || 0;
   const bindingPrice = bindingBasePrice + bindingSurcharge;
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
-  const personalisationPrice = allowPersonalisation ? textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ")) : 0;
+  const personalisationPrice = allowPersonalisation ? premiumLettering ? foilPrice : textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ")) : 0;
   const paperPrice = paperUpgradePrice(selection.paper, product.addons);
   const addonTotal = addons.filter((item) => picked.includes(item.id) && !(foilOn && item.slug === "custom-foiling")).reduce((sum, item) => sum + (item.price || 0), 0);
   const previewAddons = addons
@@ -549,7 +552,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
           {ownFile && ownPreview.message && <p role="status" className="px-6 text-center text-[13px] text-mid">{ownPreview.message}</p>}
           <CustomPreview
             colour={selection.coverMode === "solid" ? solidChoice?.hex || selection.solidHex : !variantCoverImage && variantCoverColour ? variantCoverColour : showColour && !(cover?.image || product.preview?.coverImage) ? colour?.hex : ""}
-            foilHex={foil.hex}
+            foilHex={premiumLettering && letteringMethod === "gold-foil" ? "#B08A3E" : foil.hex}
             designImage={ownFile ? ownPreview.image : selection.coverMode === "solid" ? "" : variantCoverImage || (isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || "")}
             preview={{ ...product.preview, ...(selection.coverMode === "solid" || ownFile ? { coverImage: "" } : {}), insideImage: page?.image || product.preview?.insideImage || "" }}
             name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
@@ -763,13 +766,17 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
             </div>
             {currentStep.id === "name" && <>
             <section className="bg-white">
-            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the character you want printed at the centre of this cover. Any letter shown in the product image is just an example." : initialsOnly ? "Enter your initials only. Leave them blank if you do not want personalisation." : "A name, a few initials, a personal touch. Leave these blank if you do not want to add personalisation."}</p>
+            <p className="mb-5 text-[14px] leading-relaxed text-neutral-600">{isTriumphCard ? "Enter the character you want printed at the centre of this cover. Any letter shown in the product image is just an example." : initialsOnly ? "Enter your initials or numbers. Leave them blank if you do not want personalisation." : "A name, a few initials, a personal touch. Leave these blank if you do not want to add personalisation."}</p>
             {showTextRequiredNotice && !hasPersonalisation && <p role="alert" className="mb-4 rounded-sm border-l-2 border-red-500 bg-red-50 px-3 py-2 text-[13px] leading-relaxed text-red-800">Please add a name or initials to use the lettering option you selected. You can also leave these blank and continue without lettering.</p>}
-            {!isTriumphCard && !ownFile && !["solid", "upload"].includes(selection.coverMode) && <aside aria-label="Text included on your cover" className="mb-6 rounded-md bg-[#f5f3ef] px-4 py-4 text-[14px] leading-7 text-neutral-700 sm:px-5">
+            {false && !isTriumphCard && !ownFile && !["solid", "upload"].includes(selection.coverMode) && <aside aria-label="Text included on your cover" className="mb-6 rounded-md bg-[#f5f3ef] px-4 py-4 text-[14px] leading-7 text-neutral-700 sm:px-5">
               <p className="mb-1 text-[13px] font-medium text-neutral-900">Text included on your cover</p>
               <p>Please note that “2027” and any other text appearing on the cover mockup are for display purposes and will be included by default. These can be removed upon request - please provide instructions under <span className="font-medium text-neutral-900">{"'Order Notes'"}</span></p>
             </aside>}
-            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            {!isTriumphCard && !ownFile && !["solid", "upload"].includes(selection.coverMode) && <aside aria-label="Text included on your cover" className="mb-6 rounded-md bg-[#f5f3ef] px-4 py-4 text-[14px] leading-7 text-neutral-700 sm:px-5">
+              <p className="mb-1 text-[13px] font-medium text-neutral-900">Text included on your cover</p>
+              <p>Please note that 2027 and any other text appearing on the cover mockup are for display purposes and will be included by default.</p>
+            </aside>}
+            <div className={`flex items-stretch ${initialsOnly ? "flex-row gap-0" : "flex-col gap-3 sm:flex-row sm:items-center"}`}>
               {!isTriumphCard && !initialsOnly && <input
                 aria-label="Name or text to personalise"
                 value={typedName}
@@ -777,17 +784,22 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 onChange={(event) => { const value = limitPersonalisationText(event.target.value, nameLimit); setName(value); if (value.trim()) setShowTextRequiredNotice(false); }}
                 className="h-12 min-h-12 w-full min-w-0 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:flex-1"
               />}
+              {initialsOnly && <select aria-label="Personalisation type" value={textEntryMode} onChange={(event) => { const mode = event.target.value; setTextEntryMode(mode); setInitials(typedInitials.replace(mode === "numbers" ? /\D/g : /[^\p{L} .'-]/gu, "")); }} className="h-12 w-32 shrink-0 rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:rounded-r-none">
+                <option value="initials">Initials</option>
+                <option value="numbers">Numbers</option>
+              </select>}
               <input
-                aria-label={isTriumphCard ? "Centre character for cover" : initialsOnly ? "Initials for cover" : "Initials or extra text"}
+                aria-label={isTriumphCard ? "Centre character for cover" : initialsOnly ? `${textEntryMode === "numbers" ? "Numbers" : "Initials"} for cover` : "Initials or extra text"}
                 value={typedInitials}
-                placeholder={isTriumphCard ? "Character" : initialsOnly ? "Initials" : "Extra text"}
-                onChange={(event) => { const value = isTriumphCard ? centreCharacter(event.target.value) : limitPersonalisationText(event.target.value, initialsLimit); setInitials(value); if (value.trim()) setShowTextRequiredNotice(false); }}
-                className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
+                placeholder={isTriumphCard ? "Character" : initialsOnly ? textEntryMode === "numbers" ? "Numbers" : "Initials" : "Extra text"}
+                inputMode={initialsOnly && textEntryMode === "numbers" ? "numeric" : "text"}
+                onChange={(event) => { const raw = isTriumphCard ? centreCharacter(event.target.value) : textEntryMode === "numbers" ? event.target.value.replace(/\D/g, "") : limitPersonalisationText(event.target.value.replace(/[^\p{L} .'-]/gu, ""), initialsLimit); const value = limitPersonalisationText(raw, initialsLimit); setInitials(value); if (value.trim()) setShowTextRequiredNotice(false); }}
+                className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${initialsOnly ? "sm:flex-1 sm:rounded-l-none" : isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
               {personalisationPrice > 0 && <span className="shrink-0 text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One character only: a letter, number or symbol, centred in South Korea Serif. Leave blank for no lettering." : initialsOnly ? `Initials only, up to ${textLimit} characters.` : `Use either field or both for names, numbers or symbols, such as “Maya 2027” or “!#”. Up to ${textLimit} characters in total, including spaces.`}</p>
-            {initialsOnly && typedInitials && !isInitialsOnly(typedInitials) ? <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">Use initials only, such as AJ or A.J.</p> : null}
+            {initialsOnly && typedInitials && !isInitialsOnly(typedInitials) ? <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">Use initials such as AJ or A.J., or numbers such as 27.</p> : null}
             {!hasPersonalisation ? <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">You can continue without lettering. If you choose a lettering option, we’ll bring you back here to add the text.</p> : textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">Printed lettering is included. Metallic foil adds {rs(foilPrice)}.</p>}
             {isTriumphCard && initials.trim() && !centreFontReady && <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">The South Korea Serif font is unavailable. Please ask us to enable it before ordering this character.</p>}
             </section>
@@ -829,7 +841,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 </>}
                 <p className="mt-3 text-[13px] font-medium">Position on cover</p>
                 {isTriumphCard ? <p className="mt-3 rounded-sm bg-neutral-50 px-4 py-3 text-[14px]">Centre · fixed for this cover</p> : <div className="mt-3 grid grid-cols-3 gap-2">
-                  {PLACES.map((item) => (
+                  {availablePlaces.map((item) => (
                     <button key={item.id} type="button" aria-pressed={place === item.id} onClick={() => selectPersonalisationOption(() => setPlace(item.id))} className={`${choice(place === item.id)} flex-col gap-3 py-4`}>
                       <svg viewBox="0 0 48 62" aria-hidden="true" className="h-12 w-10"><rect x="5" y="2" width="38" height="58" rx="1" fill="#fafafa" stroke="#b4b4b4" /><path d="M10 2v58" stroke="#ddd" /><rect x={item.id === "right" ? 33 : 17} y={item.id === "bottom" ? 49 : item.id === "right" ? 25 : 11} width={item.id === "right" ? 3 : 16} height={item.id === "right" ? 16 : 3} fill="#333" /></svg>
                       {item.name}

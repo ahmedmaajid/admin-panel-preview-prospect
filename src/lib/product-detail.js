@@ -155,6 +155,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
     personalisationFontIds: product.customisation?.fontIds || [],
     initialsOnly: Boolean(product.customisation?.initialsOnly),
     letteringMethods: product.customisation?.letteringMethods || [],
+    placements: product.customisation?.placements || [],
     maxNameLength: Number(product.customisation?.maxNameLength) || 20,
     preview: {
       coverImage: covers[0]?.image || image,

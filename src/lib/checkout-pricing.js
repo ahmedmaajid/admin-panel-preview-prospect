@@ -180,7 +180,8 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       addOns.push(addCharge(addon.name, addon.price));
     }
     const personalPrice = minorUnits(textPersonalisationPrice(product, personalText));
-    unit += personalPrice;
+    const letteringPrice = letteringMethods.length && personalText ? minorUnits(product.addOns.find((addon) => addon.slug === "custom-foiling")?.price) : 0;
+    unit += personalPrice + letteringPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
     let mockupImage = "";
@@ -227,7 +228,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       ...(optionSelections.length ? { optionSelections } : {}),
       ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], bandColourHex: bandColour?.hex, ribbonColourHex: ribbonColour?.hex }) } : {}),
       colour: s.cover === SOLID_COVER_ID ? { name: solidCoverColours.find((row) => row.value === (s.solidColour || s.colour) || row.label === (s.solidColour || s.colour))?.label || s.colour, hex: mockupColour } : s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, letteringMethod: personalText ? letteringMethod : "", price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, letteringMethod: personalText ? letteringMethod : "", price: (personalPrice + letteringPrice) / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });

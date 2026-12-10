@@ -10,10 +10,10 @@ export function limitPersonalisationText(value, limit) {
   return personalisationCharacters(text).slice(0, Math.max(0, limit)).join("");
 }
 // Initials may contain short letter groups separated by spaces, dots, apostrophes
-// or hyphens (for example `AJ`, `A J`, or `A.J.`), but not names or arbitrary text.
+// or hyphens (for example `AJ`, `A J`, or `A.J.`), or a short numeric string.
 export function isInitialsOnly(value) {
   const text = String(value || "").trim();
-  return !text || /^(?:\p{L}{1,2})(?:[ .'-]+\p{L}{1,2}){0,3}\.?$/u.test(text);
+  return !text || /^(?:\d{1,3}|\p{L}{1,2}(?:[ .'-]+\p{L}{1,2}){0,3}\.?$)/u.test(text);
 }
 export function centreCharacter(value) {
   const text = limitPersonalisationText(String(value || "").trim(), 1);
