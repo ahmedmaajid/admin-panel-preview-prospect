@@ -116,6 +116,7 @@ function PlannerCardFields({ card, preview, fallbackImage, onChange, onSelect, o
 
 export default function AddProduct({ editId = null, onDone }) {
   const [product, setProduct] = useState(blank);
+  const [originalName, setOriginalName] = useState("");
   const [customSlug, setCustomSlug] = useState(false);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -161,6 +162,7 @@ export default function AddProduct({ editId = null, onDone }) {
       if (!response.ok) throw new Error(data.message || "Unable to load this product.");
       const value = data.product;
       setProduct({ ...blank(), ...value, optionGroups: (value.optionGroups || []).map((group) => ({ ...group, options: (group.options || []).map((choice) => ({ ...choice, clientId: crypto.randomUUID() })) })), plannerCard: { ...blank().plannerCard, ...value.plannerCard }, customisation: { ...blank().customisation, ...value.customisation } });
+      setOriginalName(value.name || "");
       setCustomSlug(true);
       setEditError("");
     }).catch((error) => { if (!controller.signal.aborted) setEditError(error.message || "Unable to load this product."); })
@@ -386,6 +388,7 @@ export default function AddProduct({ editId = null, onDone }) {
             <h2 ref={heading} tabIndex={-1} className="sr-only">{steps[step]}</h2>
             {step === 0 && <Panel title="Basic information" subtitle="The details customers see first."><div className="grid gap-4">
               <Field label="Product name" value={product.name} required maxLength={200} placeholder="2027 Colour Press Year Planner" onChange={(value) => update("name", value)} />
+              {editId && product.name.trim() !== originalName.trim() && <div className="flex flex-wrap items-center gap-2 rounded-sm bg-blue-50 px-3 py-2 text-sm text-blue-900"><span>Hmm, the product name has changed. Would you like to update the URL slug too?</span><button type="button" className={button} onClick={() => { setCustomSlug(true); update("slug", slugify(product.name)); }}>Generate slug</button></div>}
               <div><Field label="URL slug" value={product.slug} required maxLength={200} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="2027-weekly-planner" onChange={(value) => { setCustomSlug(true); update("slug", value.toLowerCase()); }} /><p className="mt-1 text-sm text-neutral-500">{editId ? "Changing this updates the address; the previous address redirects automatically." : "Generated from the product name. You can edit it."}</p></div>
               <div><Field label="Product code / SKU" value={product.sku || ""} maxLength={80} placeholder="CP-DP-2027-001" onChange={(value) => update("sku", value)} /><p className="mt-1 text-sm text-neutral-500">Used in WhatsApp order messages. The URL slug is used until a code is entered.</p></div>
               <div className="grid gap-3 min-[600px]:grid-cols-2"><label className="grid gap-1.5">Product type<select className={control} value={product.type} onChange={(e) => update("type", e.target.value)}>{["planner", "notebook", "stationery", "gift-set", "corporate"].map((value) => <option key={value}>{value}</option>)}</select></label><label className="grid gap-1.5">Category<select className={control} value={product.category} required onChange={(e) => update("category", e.target.value)}><option value="">{loading ? "Loading…" : "Select category"}</option>{options.categories.map((row) => <option key={row._id} value={row._id}>{row.name}</option>)}</select></label></div>

@@ -299,8 +299,10 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.body.style.overflow;
+    const previousRoot = document.documentElement.style.overflow;
     const previousFocus = document.activeElement;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const focusFrame = requestAnimationFrame(() => panelRef.current?.querySelector("button")?.focus({ preventScroll: true }));
     const onKey = (event) => {
       if (event.key === "Escape") closeRef.current();
@@ -319,6 +321,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
+      document.documentElement.style.overflow = previousRoot;
       cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKey);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
