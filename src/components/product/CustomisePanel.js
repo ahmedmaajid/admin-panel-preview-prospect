@@ -201,7 +201,9 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const bindingSurcharge = premiumProduct ? 0 : Number(binding?.bindingSurcharge) || 0;
   const bindingPrice = bindingBasePrice + bindingSurcharge;
   const foilPrice = product.addons?.find((item) => item.slug === "custom-foiling")?.price ?? FOIL_PRICE;
-  const personalisationPrice = allowPersonalisation ? premiumLettering ? foilPrice : textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ")) : 0;
+  const personalisationPrice = hasPersonalisation && allowPersonalisation
+    ? premiumLettering ? foilPrice : textPersonalisationPrice(product, [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" "))
+    : 0;
   const paperPrice = paperUpgradePrice(selection.paper, product.addons);
   const addonTotal = addons.filter((item) => picked.includes(item.id) && !(foilOn && item.slug === "custom-foiling")).reduce((sum, item) => sum + (item.price || 0), 0);
   const previewAddons = addons
