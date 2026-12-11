@@ -496,10 +496,10 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   }, [editing, personalisationText, addonsText, extras]);
 
   const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
-  const choice = (on) => `inline-flex min-h-11 items-center justify-center rounded-sm px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
+  const choice = (on) => `inline-flex min-h-11 items-center justify-center rounded-md border px-3 font-montreal text-[14px] font-normal text-neutral-900 transition-colors duration-200 ${on ? "border-neutral-800 bg-[#eae5df] ring-1 ring-neutral-800" : "border-neutral-200 bg-white hover:bg-[#f4f2ef]"}`;
   const optionBlock = (missing) => `rounded-sm bg-neutral-50 px-3 py-4 ring-inset sm:p-4 ${showOptionErrors && missing ? "ring-1 ring-[#bd716b]" : ""}`;
-  const optionCard = (on) => `flex min-h-32 flex-col items-start rounded-sm px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
-  const optionSwatchCard = (on) => `flex min-h-[76px] w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-sm px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "bg-[#eeece9]" : "bg-white hover:bg-[#f4f2ef]"}`;
+  const optionCard = (on) => `flex min-h-32 flex-col items-start rounded-md border px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "border-neutral-800 bg-[#eae5df] ring-1 ring-neutral-800" : "border-neutral-200 bg-white hover:bg-[#f4f2f0]"}`;
+  const optionSwatchCard = (on) => `flex min-h-[76px] w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-md border px-3 py-3 text-left font-montreal transition-colors duration-200 ${on ? "border-neutral-800 bg-[#eae5df] ring-1 ring-neutral-800" : "border-neutral-200 bg-white hover:bg-[#f4f2ef]"}`;
   const letteringButtons = (items) => items.map((item) => (
     <button key={item.id} type="button" aria-label={`${item.name}${METALLIC_FOILS.has(item.id) ? `, adds ${rs(foilPrice)} when text is entered` : ""}`} title={item.name} aria-pressed={foilId === item.id} onClick={() => selectPersonalisationOption(() => { if (hasPersonalisation && !foilOn && METALLIC_FOILS.has(item.id)) setFoilNotice(Date.now()); setFoilId(item.id); })} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm px-3 text-[14px] transition-colors ${foilId === item.id ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1eeea]"}`}>
       <span aria-hidden="true" className="size-6 rounded-full border border-black/10" style={{ background: `linear-gradient(135deg, ${item.stops[0]}, ${item.stops[1]})` }} /><span>{item.name}</span>{METALLIC_FOILS.has(item.id) && <span className="font-montreal text-[12px] text-[#0e7f77]">{hasPersonalisation ? `+ ${rs(foilPrice)}` : `${rs(foilPrice)} with text`}</span>}
@@ -641,8 +641,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 });
                 return <fieldset key={group.key} data-option-missing={group.required && selected.length === 0} className={optionBlock(group.required && selected.length === 0)}>
                   <legend className="mb-3 text-[14px] font-medium">{group.name}{group.required ? " · Required" : " · Optional"}</legend>
-                  {group.displayType === "dropdown" ? <select multiple={group.selectionMode === "multiple"} aria-label={group.name} className="min-h-11 w-full rounded-sm bg-white px-3" value={selected} onChange={(event) => setOptionSelections((current) => ({ ...current, [group.key]: [...event.target.selectedOptions].map((option) => option.value).filter(Boolean) }))}><option value="">{group.required ? "Choose one" : "No selection"}</option>{group.options.map((option) => <option key={option.key} value={option.key} disabled={option.tracksStock && option.stockQuantity < 1}>{option.name}{option.tracksStock && option.stockQuantity < 1 ? " — Sold out" : option.priceAdd ? ` (+ LKR ${Number(option.priceAdd).toLocaleString("en-LK")})` : ""}</option>)}</select> : <div className="grid grid-cols-2 gap-3">
-                    {group.options.map((option) => <button key={option.key} type="button" disabled={option.tracksStock && option.stockQuantity < 1} aria-pressed={selected.includes(option.key)} onClick={() => toggle(option.key)} className={`${group.displayType === "cards" ? optionCard(selected.includes(option.key)) : group.displayType === "swatches" ? optionSwatchCard(selected.includes(option.key)) : choice(selected.includes(option.key))} disabled:cursor-not-allowed disabled:opacity-40`}>
+                  {group.displayType === "dropdown" ? <select multiple={group.selectionMode === "multiple"} aria-label={group.name} className="min-h-11 w-full rounded-sm bg-white px-3" value={selected} onChange={(event) => setOptionSelections((current) => ({ ...current, [group.key]: [...event.target.selectedOptions].map((option) => option.value).filter(Boolean) }))}><option value="">{group.required ? "Choose one" : "No selection"}</option>{group.options.map((option) => <option key={option.key} value={option.key} disabled={option.tracksStock && option.stockQuantity < 1}>{option.name}{option.tracksStock && option.stockQuantity < 1 ? " — Sold out" : option.priceAdd ? ` (+ LKR ${Number(option.priceAdd).toLocaleString("en-LK")})` : ""}</option>)}</select> : <div className="flex flex-col gap-3">
+                    {group.options.map((option) => <button key={option.key} type="button" disabled={option.tracksStock && option.stockQuantity < 1} aria-pressed={selected.includes(option.key)} onClick={() => toggle(option.key)} className={`${group.displayType === "cards" ? optionCard(selected.includes(option.key)) : group.displayType === "swatches" ? optionSwatchCard(selected.includes(option.key)) : choice(selected.includes(option.key))} w-full disabled:cursor-not-allowed disabled:opacity-40`}>
                       {option.image && <Image src={option.image} alt="" width={64} height={64} unoptimized className={`${group.displayType === "swatches" ? "m-0 shrink-0" : "mb-1"} size-12 object-contain`} />}
                       {group.displayType === "swatches" && option.hex && <span aria-hidden="true" className="size-5 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: option.hex }} />}
                       <span className={`${group.displayType === "swatches" ? "min-w-0 flex-1 break-words leading-snug" : ""}`}>{option.name}{option.priceAdd > 0 && <span className="ml-1 text-[12px] text-mid">+ {rs(option.priceAdd)}</span>}
@@ -659,7 +659,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
               {hasCoverChoices && <fieldset data-option-missing={!optionTouched.cover} className={optionBlock(!optionTouched.cover)}>
                 <legend className="sr-only">Cover type</legend>
                 <p className="mb-3 text-[14px] font-medium">Cover type <span className="font-normal text-mid">· {optionTouched.cover ? (selection.cover === "hardcover" ? "Hardcover" : "Softcover") : "Choose one"}</span></p>
-                <div className="grid grid-cols-2 gap-1">
+                <div className={`grid gap-1 ${new Set(bindings.map((item) => item.cover)).size === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                   {[...new Set(bindings.map((item) => item.cover))].map((value) => <button key={value} type="button" aria-pressed={optionTouched.cover && selection.cover === value} onClick={() => {
                     const first = bindings.find((item) => item.cover === value);
                     onSelect?.({ cover: value, binding: first?.binding || first?.id });
@@ -674,7 +674,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
               {hasBindingChoices && <fieldset data-option-missing={!optionTouched.binding} className={optionBlock(!optionTouched.binding)}>
                 <legend className="sr-only">Binding</legend>
                 <p className="mb-3 text-[14px] font-medium">Binding <span className="font-normal text-mid">· {optionTouched.binding ? BINDING_DETAILS[selection.binding]?.label || "Selected" : "Choose one"}</span></p>
-                <div className="grid grid-cols-2 gap-1">
+                <div className={`grid gap-1 ${bindings.filter((item) => item.cover === selection.cover).length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                   {bindings.filter((item) => item.cover === selection.cover).map((item) => {
                     const detail = BINDING_DETAILS[item.binding] || { label: item.bindingLabel || item.name, description: item.note };
                     return <button key={item.id} type="button" aria-pressed={optionTouched.binding && bindingId === item.id} onClick={() => {
@@ -689,7 +689,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                   })}
                 </div>
               </fieldset>}
-              {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className="grid grid-cols-2 gap-1">
+              {selection.binding === "spiral" && product.spiralColours?.length > 0 && <fieldset className={optionBlock(false)}><legend className="mb-3 text-[14px] font-medium">Spiral colour</legend><div className={`grid gap-1 ${product.spiralColours.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                 {product.spiralColourOptions?.length ? product.spiralColourOptions.map((option) => <button key={option.value} type="button" aria-pressed={selection.spiralColour === option.value} onClick={() => onSelect?.({ spiralColour: option.value })} className={choice(selection.spiralColour === option.value)}><span className="mr-2 inline-block size-3 rounded-full border" style={{ backgroundColor: option.hex }} />{option.label}</button>) : product.spiralColours.map((value) => <button key={value} type="button" aria-pressed={selection.spiralColour === value} onClick={() => onSelect?.({ spiralColour: value })} className={choice(selection.spiralColour === value)}>{value}</button>)}
               </div></fieldset>}
               {product.paperOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.paper} className={optionBlock(!optionTouched.paper)}><legend className="mb-3 text-[14px] font-medium">Paper</legend><div className="flex flex-col gap-1">
@@ -698,7 +698,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                   setOptionTouched((current) => ({ ...current, paper: true }));
                 }} className={`${choice(optionTouched.paper && selection.paper === value)} w-full justify-start text-left`}>{value}{paperUpgradePrice(value, product.addons) > 0 && <span className="ml-2 text-[12px] text-mid">+ {rs(paperUpgradePrice(value, product.addons))}</span>}</button>)}
               </div></fieldset>}
-              {product.finishOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.finish} className={optionBlock(!optionTouched.finish)}><legend className="mb-3 text-[14px] font-medium">Cover finish</legend><div className="grid grid-cols-2 gap-1">
+              {product.finishOptions?.length > 0 && <fieldset data-option-missing={!optionTouched.finish} className={optionBlock(!optionTouched.finish)}><legend className="mb-3 text-[14px] font-medium">Cover finish</legend><div className={`grid gap-1 ${product.finishOptions.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                 {product.finishOptions.map((value) => <button key={value} type="button" aria-pressed={optionTouched.finish && selection.finish === value} onClick={() => {
                   onSelect?.({ finish: value });
                   setOptionTouched((current) => ({ ...current, finish: true }));
@@ -859,7 +859,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                 </div>}
                 {premiumLettering ? <>
                   <p className="mt-4 text-[13px] font-medium">Lettering method</p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">{letteringMethods.map((method) => <button key={method} type="button" aria-pressed={letteringMethod === method} onClick={() => setLetteringMethod(method)} className={`min-h-16 rounded-sm px-3 text-[14px] ${letteringMethod === method ? "bg-[#eae5df]" : "bg-neutral-50 hover:bg-[#f1f2ef]"}`}>{method === "gold-foil" ? "Gold Foil" : "Debossing"}<span className="mt-1 block text-[12px] text-mid">{personalisationPrice > 0 ? `+ ${rs(personalisationPrice)}` : "Included"}</span></button>)}</div>
+                  <div className={`mt-3 grid gap-2 ${letteringMethods.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>{letteringMethods.map((method) => <button key={method} type="button" aria-pressed={letteringMethod === method} onClick={() => setLetteringMethod(method)} className={`min-h-16 rounded-md border px-3 text-[14px] ${letteringMethod === method ? "border-neutral-800 bg-[#eae5df] ring-1 ring-neutral-800" : "border-neutral-200 bg-neutral-50 hover:bg-[#f1f2ef]"}`}>{method === "gold-foil" ? "Gold Foil" : "Debossing"}<span className="mt-1 block text-[12px] text-mid">{personalisationPrice > 0 ? `+ ${rs(personalisationPrice)}` : "Included"}</span></button>)}</div>
                   {letteringMethods.includes("debossing") && <div className="mt-3">
                     <aside className="rounded-sm border-l-2 border-neutral-400 bg-neutral-50 px-3 py-2 text-[13px] leading-relaxed text-neutral-900">
                       <span className="font-medium">Debossing note:</span> letters are produced at 8 mm height in Clarendon BT.
