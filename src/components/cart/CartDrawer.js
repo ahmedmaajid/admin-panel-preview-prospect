@@ -45,6 +45,32 @@ const emptyShops = [
 // hydrated, render the bag as empty so the server HTML and the first client render match.
 const noopSubscribe = () => () => {};
 
+function currentLetteringMethods(item) {
+  const product = item?.checkoutProduct;
+  const custom = product?.customisation || {};
+  return Array.isArray(product?.letteringMethods)
+    ? product.letteringMethods
+    : Array.isArray(custom.letteringMethods) ? custom.letteringMethods : [];
+}
+
+// Cart items can outlive catalogue changes. Keep their personalisation aligned
+// with the live product before checkout sends them to the server.
+function reconcileLetteringMethod(item) {
+  const methods = currentLetteringMethods(item);
+  const config = item?.config;
+  if (!config || typeof config !== "object") return item;
+  const method = typeof config.letteringMethod === "string" ? config.letteringMethod : "";
+  const nextMethod = methods.length
+    ? methods.includes(method) ? method : methods[0]
+    : "";
+  if (nextMethod === method) return item;
+  return { ...item, config: { ...config, letteringMethod: nextMethod } };
+}
+
+function reconcileBag(items) {
+  return Array.isArray(items) ? items.map(reconcileLetteringMethod) : [];
+}
+
 // Right-hand bag drawer from the Colour Press concept homepage.
 export default function CartDrawer() {
   const titleId = useId();
@@ -59,7 +85,7 @@ export default function CartDrawer() {
     if (typeof window === "undefined") return [];
     try {
       const saved = JSON.parse(localStorage.getItem("cp-bag") || "[]");
-      return Array.isArray(saved) ? saved : [];
+      return reconcileBag(saved);
     } catch {
       return [];
     }

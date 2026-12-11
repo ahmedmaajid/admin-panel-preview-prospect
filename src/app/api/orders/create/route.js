@@ -36,10 +36,20 @@ export async function POST(request) {
     await connectDB();
     await Order.init();
     const indexes = await Order.collection.indexes();
-    if (!indexes.some((index) => index.unique && index.key.idempotencyHash === 1) ||
-      !indexes.some((index) => index.unique && index.key.paymentMode === 1 && index.key.paymentId === 1) ||
-      !indexes.some((index) => index.unique && index.key.activeCheckoutKey === 1) ||
-      !indexes.some((index) => index.unique && index.key["paymentTransactions.paymentId"] === 1)) {
+    const requiredIndexes = [
+      ["idempotencyHash", (index) => index.key.idempotencyHash === 1],
+      ["activeCheckoutKey", (index) => index.key.activeCheckoutKey === 1],
+    ];
+    // PayHere is not involved in WhatsApp checkout. Keep its payment
+    // uniqueness safeguards conditional so WhatsApp orders do not depend on
+    // PayHere database setup, while retaining them when PayHere is enabled.
+    if (!whatsapp) {
+      requiredIndexes.push(
+        ["paymentId", (index) => index.key.paymentMode === 1 && index.key.paymentId === 1],
+        ["paymentTransactionId", (index) => index.key.paymentMode === 1 && index.key["paymentTransactions.paymentId"] === 1],
+      );
+    }
+    if (requiredIndexes.some(([, matches]) => !indexes.some((index) => index.unique && matches(index)))) {
       throw new CheckoutError("Checkout is temporarily unavailable.", 503);
     }
     if (afterOrderId && !await Order.exists({ orderId: afterOrderId, ownerHash, paymentMode: config.mode, checkoutVersion: 2 })) throw new CheckoutError("Previous order not found in this browser.", 404);

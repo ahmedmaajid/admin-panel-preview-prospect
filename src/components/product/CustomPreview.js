@@ -89,6 +89,7 @@ export default function CustomPreview({
   // bare: fill the parent with no backdrop, cropped to the book (used in the product gallery)
   bare = false,
   premiumPhoto = false,
+  cropPhotoEdge = false,
   // customiser placement: "top" | "bottom" | "right"; falls back to preview.nameArea
   place = "",
 }) {
@@ -220,10 +221,10 @@ export default function CustomPreview({
             {usePhoto && (
               <image
                 href={coverArt}
-                x={premiumPhoto ? "0" : "70"}
-                y={premiumPhoto ? "0" : "36"}
-                width={premiumPhoto ? "460" : "320"}
-                height={premiumPhoto ? "600" : "520"}
+                x={premiumPhoto ? "0" : cropPhotoEdge ? "54" : "70"}
+                y={premiumPhoto ? "0" : cropPhotoEdge ? "10" : "36"}
+                width={premiumPhoto ? "460" : cropPhotoEdge ? "352" : "320"}
+                height={premiumPhoto ? "600" : cropPhotoEdge ? "572" : "520"}
                 preserveAspectRatio="xMidYMid slice"
               />
             )}
