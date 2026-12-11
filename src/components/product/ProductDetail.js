@@ -442,12 +442,12 @@ function ProductDetailContent({ product, children, entryMode, initialCoverChoice
     key: `variant-${variantChoice.key}`,
     zoom: true,
     label: variantChoice.name,
-    render: (cls, big) => <Image src={cloudinaryImageDelivery(variantChoice.image, big ? 1200 : 160)} unoptimized={isCloudinaryImage(variantChoice.image)} alt={variantChoice.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`} />,
+    render: (cls, big) => <Image src={cloudinaryImageDelivery(variantChoice.image, big ? 1200 : 160)} unoptimized={isCloudinaryImage(variantChoice.image)} alt={variantChoice.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className={`${premiumProduct ? "scale-[1.4] object-cover object-center" : "object-contain object-center"} ${big && !premiumProduct ? "p-10 lg:p-16" : "p-0"}`} />,
   } : premiumGalleryImage?.url ? {
     key: `product-image-${premiumGalleryImage.url}`,
     zoom: true,
     label: premiumGalleryImage.alt || product.name,
-    render: (cls, big) => <Image src={cloudinaryImageDelivery(premiumGalleryImage.url, big ? 1200 : 160)} unoptimized={isCloudinaryImage(premiumGalleryImage.url)} alt={premiumGalleryImage.alt || product.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className={`object-contain object-center ${big ? "p-10 lg:p-16" : "p-1"}`} />,
+    render: (cls, big) => <Image src={cloudinaryImageDelivery(premiumGalleryImage.url, big ? 1200 : 160)} unoptimized={isCloudinaryImage(premiumGalleryImage.url)} alt={premiumGalleryImage.alt || product.name} fill priority={big} sizes={big ? "(min-width: 1000px) 62vw, 100vw" : "80px"} className="scale-[1.4] object-cover object-center p-0" />,
   } : coverMode === "upload" ? {
     key: "own-design", label: "Your own cover design",
     render: () => <CustomPreview preview={{ ...product.preview, coverImage: "" }} designImage={ownPreview.image} binding={binding} spiralColour={spiralColour} spiralColourHex={spiralColourOptions.find((item) => item.value === spiralColour)?.hex} bare />,

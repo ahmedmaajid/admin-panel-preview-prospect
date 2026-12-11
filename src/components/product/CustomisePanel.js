@@ -124,7 +124,11 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const fontId = colourOnly ? availableFonts[0]?.id || "" : selectedFontId || fonts[0]?.id || "";
   const savedFoilId = foils.find((item) => item.name === saved.foil || item.id === legacyFoilId)?.id || (saved.foil === "Rose" ? "rose" : "designer");
   const [foilId, setFoilId] = useState(() => (saved.name?.trim() || saved.initials?.trim()) ? savedFoilId : METALLIC_FOILS.has(savedFoilId) ? "designer" : savedFoilId);
-  const [letteringMethod, setLetteringMethod] = useState(letteringMethods.includes(saved.letteringMethod) ? saved.letteringMethod : letteringMethods[0] || "gold-foil");
+  // A lettering method is only valid for products that explicitly offer
+  // premium lettering.  Do not invent gold foil as a fallback: ordinary
+  // printed-lettering products use foilId/foil instead, and the checkout
+  // validator correctly rejects a method that is not in the product config.
+  const [letteringMethod, setLetteringMethod] = useState(letteringMethods.includes(saved.letteringMethod) ? saved.letteringMethod : letteringMethods[0] || "");
   const [picked, setPicked] = useState(() => addons.filter((item) => saved.addons?.includes(item.name)).map((item) => item.id));
   const [cardNote, setCardNote] = useState(saved.note || "");
   const [bandColour, setBandColour] = useState(() => selectedColour(bandColours, saved.bandColour));
@@ -564,6 +568,7 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
             foilHex={premiumLettering && letteringMethod === "gold-foil" ? "#B08A3E" : foil.hex}
             designImage={ownFile ? ownPreview.image : selection.coverMode === "solid" ? "" : variantCoverImage || (isTriumphCard ? cover?.letterPreview : cover?.image || product.preview?.coverImage || "")}
             preview={{ ...product.preview, ...(selection.coverMode === "solid" || ownFile ? { coverImage: "" } : {}), insideImage: page?.image || product.preview?.insideImage || "" }}
+            cropPhotoEdge={premiumProduct}
             name={fontValid && !isTriumphCard ? [personalName.trim(), personalInitials.trim()].filter(Boolean).join(" ") : ""}
             monogram={centreFontReady ? centreLetter : ""}
             monogramFontFamily={centreFont?.css}

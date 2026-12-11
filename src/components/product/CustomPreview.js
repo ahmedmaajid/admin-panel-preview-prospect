@@ -9,6 +9,23 @@ const PLACE_AREA = {
   top: { x: 50, y: 17, align: "middle" },
   bottom: { x: 50, y: 82, align: "middle" },
   right: { x: 80, y: 88, align: "end" },
+  "top-left": { x: 25, y: 25, align: "start" },
+  "top-centre": { x: 50, y: 25, align: "middle" },
+  "top-right": { x: 75, y: 25, align: "end" },
+  "bottom-left": { x: 25, y: 72, align: "start" },
+  "bottom-centre": { x: 50, y: 72, align: "middle" },
+  "bottom-right": { x: 75, y: 72, align: "end" },
+};
+const PREMIUM_PHOTO_AREA = {
+  top: { x: 192, y: 165, anchor: "middle" },
+  bottom: { x: 200, y: 450, anchor: "middle" },
+  right: { x: 340, y: 500, anchor: "end" },
+  "top-left": { x: 105, y: 170, anchor: "start" },
+  "top-centre": { x: 192, y: 165, anchor: "middle" },
+  "top-right": { x: 275, y: 170, anchor: "end" },
+  "bottom-left": { x: 105, y: 390, anchor: "start" },
+  "bottom-centre": { x: 200, y: 450, anchor: "middle" },
+  "bottom-right": { x: 318, y: 450, anchor: "end" },
 };
 
 const EASE = "cubic-bezier(.22,.7,.2,1)";
@@ -71,6 +88,8 @@ export default function CustomPreview({
   spiralColourHex = "",
   // bare: fill the parent with no backdrop, cropped to the book (used in the product gallery)
   bare = false,
+  premiumPhoto = false,
+  cropPhotoEdge = false,
   // customiser placement: "top" | "bottom" | "right"; falls back to preview.nameArea
   place = "",
 }) {
@@ -82,6 +101,7 @@ export default function CustomPreview({
   const ribbon = ribbonColour || preview.ribbonColour || "#B8954A";
   const band = bandColour || shade(cloth, -0.38);
   const area = PLACE_AREA[place] || preview.nameArea || { x: 50, y: 78, w: 62, align: "middle" };
+  const premiumArea = PREMIUM_PHOTO_AREA[place] || PREMIUM_PHOTO_AREA["bottom-centre"];
   const letters = name.trim();
   const mono = letters.length > 0 && letters.length <= 3;
   const has = (key) => addons.includes(key) && (key !== "ribbon" || !String(binding || "").toLowerCase().includes("spiral"));
@@ -189,7 +209,7 @@ export default function CustomPreview({
             fill={shade(cloth, -0.28)}
             style={{ transition: "fill .6s" }}
           />
-          <g clipPath={`url(#${id("board")})`}>
+          <g clipPath={premiumPhoto ? undefined : `url(#${id("board")})`}>
             <rect
               x="70"
               y="36"
@@ -201,15 +221,15 @@ export default function CustomPreview({
             {usePhoto && (
               <image
                 href={coverArt}
-                x="70"
-                y="36"
-                width="320"
-                height="520"
+                x={premiumPhoto ? "0" : cropPhotoEdge ? "54" : "70"}
+                y={premiumPhoto ? "0" : cropPhotoEdge ? "10" : "36"}
+                width={premiumPhoto ? "460" : cropPhotoEdge ? "352" : "320"}
+                height={premiumPhoto ? "600" : cropPhotoEdge ? "572" : "520"}
                 preserveAspectRatio="xMidYMid slice"
               />
             )}
             {usePhoto && monogram && <g aria-label={`Centre letter ${monogram}`}>
-              <text x="230" y="296" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#b89b68"} style={{ fontFamily: monogramFontFamily, fontSize: 176, fontWeight: 400 }}>{monogram}</text>
+              <text x="230" y="296" dominantBaseline="central" textAnchor="middle" fill={stops ? `url(#${id("foil")})` : "#b89b68"} style={{ fontFamily: monogramFontFamily, fontSize: premiumPhoto ? 150 : 176, fontWeight: 400 }}>{monogram}</text>
             </g>}
             <rect
               x="70"
@@ -243,20 +263,20 @@ export default function CustomPreview({
             >
               {mono ? (
                 <text
-                  x={PLACE_AREA[place] ? area.x * 4.6 : 230}
-                  y={PLACE_AREA[place] ? area.y * 6 + (place === "top" ? 20 : 0) : 310}
-                  textAnchor={PLACE_AREA[place] ? area.align : "middle"}
-                  style={{ fontFamily, fontSize: 54, fontWeight: 400 }}
+                  x={premiumPhoto ? premiumArea.x : PLACE_AREA[place] ? area.x * 4.6 : 230}
+                  y={premiumPhoto ? premiumArea.y : PLACE_AREA[place] ? area.y * 6 + (place === "top" ? 20 : 0) : 310}
+                  textAnchor={premiumPhoto ? premiumArea.anchor : PLACE_AREA[place] ? area.align : "middle"}
+                  style={{ fontFamily, fontSize: premiumPhoto ? (place === "right" ? 34 : 42) : 54, fontWeight: 400 }}
                 >
                   {letters}
                 </text>
               ) : (
                 letters && (
                   <text
-                    x={area.x * 4.6}
-                    y={area.y * 6}
-                    textAnchor={area.align || "middle"}
-                    style={{ fontFamily, fontSize: 22, fontWeight: 400 }}
+                    x={premiumPhoto ? premiumArea.x : area.x * 4.6}
+                    y={premiumPhoto ? premiumArea.y : area.y * 6}
+                    textAnchor={premiumPhoto ? premiumArea.anchor : area.align || "middle"}
+                    style={{ fontFamily, fontSize: premiumPhoto ? (place === "right" ? 15 : 18) : 22, fontWeight: 400 }}
                   >
                     {letters}
                   </text>
