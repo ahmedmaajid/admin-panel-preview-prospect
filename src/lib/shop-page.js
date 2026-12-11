@@ -45,6 +45,13 @@ export const getShopPage = cache(async (routeCategory, queryString) => {
   if (request.page > 1 && request.page > data.pagination.pages) notFound();
   if (category?.id === "notebooks") data.plannerJourney = await getNotebookShop();
   else if (category && isPremiumCategory(category.id)) data.plannerJourney = await getPlannerShop(category.id);
-  else if (!routeCategory || ["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop("2027-year-planners");
+  else if (!routeCategory) {
+    const [premium, planners, notebooks] = await Promise.all([
+      getPlannerShop("premium-collection-2027-year-planners"),
+      getPlannerShop("2027-year-planners"),
+      getNotebookShop(),
+    ]);
+    data.plannerJourneys = [premium && { key: "premium", label: "Premium Collection", journey: premium, href: "/shop/premium-collection-2027-year-planners" }, planners && { key: "planners", label: "Year Planners", journey: planners, href: "/shop/planners" }, notebooks && { key: "notebooks", label: "Notebooks", journey: notebooks, href: "/shop/notebooks" }].filter(Boolean);
+  } else if (["planners", "personalised-stationery"].includes(category?.id)) data.plannerJourney = await getPlannerShop("2027-year-planners");
   return { category, request, data, metadata: shopSeo(category, request, data) };
 });

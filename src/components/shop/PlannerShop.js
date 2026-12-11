@@ -64,8 +64,8 @@ export default function PlannerShop({ catalogue }) {
     <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? premium ? "Choose a planner layout, then select its premium cover material and colour." : notebooks ? "Choose your page style. Then find a cover you love or create your own." : `Explore our ${site.collectionYear} year planners. Choose the pages inside, then find a cover you love or create your own.` : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
-      <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>
-      <div className={`grid grid-cols-2 gap-1 sm:grid-cols-3 ${notebooks ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
+      <h2 id="choose-layout" className="mb-4 font-montreal text-[20px] font-medium tracking-[-0.015em] md:text-[22px]">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>
+      <div className={`grid grid-cols-2 gap-[2px] sm:grid-cols-3 ${notebooks ? "lg:grid-cols-4" : "lg:grid-cols-4"}`}>
         {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
     </section> : premium ? <LayoutIntroduction key={layout.id} layout={layout} premium /> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>

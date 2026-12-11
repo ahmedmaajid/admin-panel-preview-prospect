@@ -30,7 +30,28 @@ function countFilters(params) {
 }
 
 export default function ShopBrowser(props) {
+  if (props.initialData.plannerJourneys) return <ShopAllCollections collections={props.initialData.plannerJourneys} />;
   return props.initialData.plannerJourney ? <PlannerShop catalogue={props.initialData.plannerJourney} /> : <ClassicShopBrowser {...props} />;
+}
+
+function ShopAllCollections({ collections }) {
+  return <main className="mx-auto min-h-[70vh] max-w-[1440px] px-5 pt-24 pb-20 font-glacial text-[#111] md:px-10 md:pt-32">
+    <header className="max-w-2xl">
+      <h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">Shop all</h1>
+      <p className="mt-4 font-montreal text-[16px] leading-relaxed text-mid">Explore our premium collection, year planners and notebooks. Choose the format that suits you, then make it your own.</p>
+    </header>
+    <div className="mt-16 space-y-20">
+      {collections.map(({ key, label, journey, href }) => <section key={key} aria-labelledby={`shop-all-${key}`}>
+        <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+          <div><h2 id={`shop-all-${key}`} className="font-serif text-[32px] leading-none font-normal italic md:text-[40px]">{label}</h2><p className="mt-3 max-w-xl text-[14px] leading-relaxed text-mid">{key === "premium" ? "Distinctive materials and colours for a more considered finish." : key === "planners" ? "Choose your inner layout, then find a cover and add your personal touches." : "A flexible place for notes, ideas and everything in between."}</p></div>
+          <Link href={href} className="shrink-0 text-[13px] underline underline-offset-4">View {label}</Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
+          {journey.layouts.map((layout) => <li key={layout.id} className="min-w-0"><CollectionCard product={{ slug: layout.slug, name: layout.shortLabel || layout.label, shortDescription: layout.detail, basePrice: layout.price, image: layout.image, imageAlt: `${layout.label} inner page layout`, href: `${href}?layout=${encodeURIComponent(layout.id)}` }} listing imageSizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" /></li>)}
+        </ul>
+      </section>)}
+    </div>
+  </main>;
 }
 
 function ClassicShopBrowser({ initialData, initialCategory = null, categoryLabel }) {
