@@ -1,6 +1,7 @@
 const productTypes = new Set(["planner", "notebook", "stationery", "gift-set", "corporate"]);
 const coverTypes = new Set(["hardcover", "softcover"]);
 const defaultBindings = new Set(["spiral", "hardbound", "perfectbound"]);
+const letteringMethods = new Set(["gold-foil", "debossing"]);
 const defaultSpiralColours = new Set(["black", "white"]);
 const placements = new Set(["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"]);
 const objectIdPattern = /^[a-f0-9]{24}$/i;
@@ -99,6 +100,41 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
     image: cleanImageUrl(row.image ?? "", `Inner page choice ${index + 1} image`),
     description: cleanText(row.description ?? "", `Inner page choice ${index + 1} description`, { max: 400 }),
   }));
+  const optionGroups = cleanRows(body.optionGroups ?? [], "Option groups", 20, (group, groupIndex) => {
+    const label = `Option group ${groupIndex + 1}`;
+    const key = cleanText(group.key, `${label} key`, { required: true, max: 80 }).toLowerCase();
+    if (!slugPattern.test(key)) fail(`${label} needs a valid key.`);
+    if (!['single', 'multiple'].includes(group.selectionMode)) fail(`${label} needs a valid selection mode.`);
+    if (!['buttons', 'swatches', 'cards', 'dropdown'].includes(group.displayType)) fail(`${label} needs a valid display style.`);
+    const options = cleanRows(group.options ?? [], `${label} choices`, 50, (choice, choiceIndex) => {
+      const choiceLabel = `${label} choice ${choiceIndex + 1}`;
+      const choiceKey = cleanText(choice.key, `${choiceLabel} key`, { required: true, max: 80 }).toLowerCase();
+      if (!slugPattern.test(choiceKey)) fail(`${choiceLabel} needs a valid key.`);
+      if (choice.hex && !/^#[a-f0-9]{6}$/i.test(choice.hex)) fail(`${choiceLabel} colour must be a six-digit hex value.`);
+      return {
+        key: choiceKey,
+        name: cleanText(choice.name, `${choiceLabel} name`, { required: true, max: 100 }),
+        image: cleanImageUrl(choice.image ?? '', `${choiceLabel} image`),
+        hex: cleanText(choice.hex ?? '', `${choiceLabel} colour`, { max: 7 }),
+        description: cleanText(choice.description ?? '', `${choiceLabel} description`, { max: 400 }),
+        priceAdd: cleanNumber(choice.priceAdd, `${choiceLabel} additional price`, { defaultValue: 0 }),
+        order: choiceIndex,
+        isActive: cleanBoolean(choice.isActive ?? true, `${choiceLabel} active status`),
+        tracksStock: cleanBoolean(choice.tracksStock ?? false, `${choiceLabel} stock tracking`),
+        stockQuantity: cleanNumber(choice.stockQuantity, `${choiceLabel} stock quantity`, { integer: true, defaultValue: 0 }),
+      };
+    });
+    if (!options.some((choice) => choice.isActive)) fail(`${label} needs at least one active choice.`);
+    if (new Set(options.map((choice) => choice.key)).size !== options.length) fail(`${label} choice keys must be unique.`);
+    return {
+      key, name: cleanText(group.name, `${label} name`, { required: true, max: 100 }),
+      required: cleanBoolean(group.required ?? false, `${label} required status`),
+      tracksStock: cleanBoolean(group.tracksStock ?? false, `${label} stock tracking`),
+      selectionMode: group.selectionMode, displayType: group.displayType,
+      order: groupIndex, options,
+    };
+  });
+  if (new Set(optionGroups.map((group) => group.key)).size !== optionGroups.length) fail('Option group keys must be unique.');
   if (body.type === "notebook" && new Set(innerPages.map(page => page.value)).size !== innerPages.length) fail("Each notebook page style needs a different value.");
   const cardInput = body.plannerCard ?? {};
   if (typeof cardInput !== "object" || Array.isArray(cardInput)) fail("Planner shop card is invalid.");
@@ -125,9 +161,14 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
   const selectedCoverTypes = cleanStringList(body.coverTypes ?? [], "Cover types", 2);
   const selectedBindings = cleanStringList(body.bindings ?? [], "Bindings", 30);
   const selectedSpiralColours = cleanStringList(body.spiralColours ?? [], "Spiral colours", 30);
+  const selectedLetteringMethods = cleanStringList(customisation.letteringMethods ?? [], "Lettering methods", 2);
+  const selectedFontIds = cleanStringList(customisation.fontIds ?? [], "Personalisation fonts", 50);
+  const initialsOnly = cleanBoolean(customisation.initialsOnly, "Initials only");
   if (selectedCoverTypes.some((value) => !coverTypes.has(value))) fail("Select valid cover types.");
   if (selectedBindings.some((value) => !bindingValues.has(value))) fail("Select valid bindings from Price Management.");
   if (selectedSpiralColours.some((value) => !spiralColourValues.has(value))) fail("Select valid spiral colours from Price Management.");
+  if (selectedLetteringMethods.some((value) => !letteringMethods.has(value))) fail("Select valid lettering methods.");
+  if (initialsOnly && selectedLetteringMethods.length && selectedFontIds.length === 0) fail("Select Clarendon BT in Personalisation fonts for initials-only products.");
   if (selectedBindings.includes("spiral") && selectedSpiralColours.length === 0) fail("Select at least one spiral colour.");
 
   return {
@@ -150,6 +191,7 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
     innerPages,
     paperOptions: cleanStringList(body.paperOptions ?? [], "Paper options", 10),
     finishOptions: cleanStringList(body.finishOptions ?? [], "Cover finishes", 10),
+    optionGroups,
     customisation: {
       coverDesigns: cleanReferenceList(customisation.coverDesigns ?? [], "cover design"),
       allowOwnDesign: cleanBoolean(customisation.allowOwnDesign, "Allow own design"),
@@ -157,6 +199,9 @@ export function parseProductInput(body, { bindingValues = defaultBindings, spira
       allowPersonalisation: cleanBoolean(customisation.allowPersonalisation, "Allow personalisation"),
       personalisationPrice: cleanNumber(customisation.personalisationPrice, "Personalisation price", { defaultValue: 0 }),
       maxNameLength: cleanNumber(customisation.maxNameLength, "Maximum name length", { integer: true, min: 1 }),
+      initialsOnly,
+      letteringMethods: selectedLetteringMethods,
+      fontIds: selectedFontIds,
       placements: selectedPlacements,
     },
     addOns: cleanReferenceList(body.addOns ?? [], "add-on"),

@@ -10,6 +10,7 @@ import { calcLineTotal, DELIVERY_AREAS } from "@/config/pricing";
 import { PRODUCT_CATEGORIES } from "@/lib/products";
 import { cloudinaryImageDelivery } from "@/lib/cloudinary-image";
 import { readJson, CHECKOUT_FORM_KEY } from "@/lib/checkout";
+import { cartBulkDiscountMinor } from "@/lib/bulk-discount";
 import { BAG_NOTE_KEY, NOTE_LIMIT, checkoutFormWithBagNote } from "@/lib/order-notes";
 
 const money = new Intl.NumberFormat("en-LK", {
@@ -76,8 +77,9 @@ export default function CartDrawer() {
   const needsPriceConfirmation = lines.some((item) => item.checkoutProduct?.pricingReview || item.checkoutProduct?.acceptingOrders === false);
   const qty = savedItems.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = lines.reduce((sum, item) => sum + calcLineTotal(item), 0);  // Delivery depends on the address, so it is added at checkout. The bag shows the lowest fee.
+  const bulkDiscount = cartBulkDiscountMinor(lines, calcLineTotal) / 100;
   const deliveryFrom = Math.min(...DELIVERY_AREAS.map((a) => a.fee));
-  const total = subtotal;
+  const total = subtotal - bulkDiscount;
   const empty = lines.length === 0;
 
   const loaded = useRef(false);
@@ -397,6 +399,7 @@ export default function CartDrawer() {
                 <dt>Subtotal</dt>
                 <dd className="tabular-nums">{rs(subtotal)}</dd>
               </div>
+              {bulkDiscount > 0 && <div className="flex justify-between py-[3px] text-[14px] text-green-800"><dt>10% quantity discount</dt><dd className="tabular-nums">−{rs(bulkDiscount)}</dd></div>}
               <div className="flex justify-between py-[3px] text-[14px] text-mid">
                 <dt>Delivery {rs(deliveryFrom)}. Pickup is free.</dt>
               </div>

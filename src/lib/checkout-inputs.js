@@ -119,10 +119,12 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
       cover: text(config.coverId || config.cover), colour: text(config.colour), solidColour: text(config.solidColour), binding: text(config.binding), spiralColour: text(config.spiralColour),
       bandColour: text(config.bandColour), ribbonColour: text(config.ribbonColour),
       pages: text(config.pageId || config.pages),
+      optionSelections: Object.fromEntries(Object.entries(config.optionSelections || {}).map(([groupKey, values]) => [text(groupKey), Array.isArray(values) ? values.map(text) : []])),
     };
     const personalisation = {
       name: text(config.name), initials: text(config.initials), font: text(config.font), fontId: text(config.fontId),
       placement: text(config.place), foil: text(config.foil),
+      ...(text(config.letteringMethod) ? { letteringMethod: text(config.letteringMethod) } : {}),
     };
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
       errors.items = "An item in your bag has details that are too long";

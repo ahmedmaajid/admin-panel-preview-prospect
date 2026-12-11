@@ -32,6 +32,7 @@ export default function ProductList({ onEdit }) {
   const [selectedId, setSelectedId] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [reload, setReload] = useState(0);
   const detailsRef = useRef(null);
 
@@ -92,6 +93,21 @@ export default function ProductList({ onEdit }) {
     } finally {
       setRemoving(false);
     }
+  }
+
+  async function duplicateProduct() {
+    if (!selected || duplicating) return;
+    const name = window.prompt("Name for the duplicated product", `${selected.name} (Copy)`);
+    if (!name?.trim()) return;
+    setDuplicating(true); setError("");
+    try {
+      const response = await adminFetch(`/api/admin/products/${selected.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Unable to duplicate this product.");
+      setNotice(`${data.product.name} was created as an inactive copy. Review its colourways and activate it when ready.`);
+      setSelectedId(""); setReload((value) => value + 1);
+    } catch (reason) { setError(reason.message || "Unable to duplicate this product."); }
+    finally { setDuplicating(false); }
   }
 
   return (
@@ -179,6 +195,7 @@ export default function ProductList({ onEdit }) {
             </dl>
             <footer className="mt-5 flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
               <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} onClick={() => onEdit(selected.id)}>Edit</button>
+              <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} disabled={duplicating} onClick={duplicateProduct}>{duplicating ? "Duplicating…" : "Duplicate"}</button>
               {confirming ? <>
                 <button type="button" className={`${button} bg-red-600 text-white hover:bg-red-700`} disabled={removing} onClick={removeProduct}>{removing ? "Removing…" : "Confirm delete"}</button>
                 <button type="button" className={`${button} bg-neutral-100 hover:bg-neutral-200`} disabled={removing} onClick={() => setConfirming(false)}>Cancel</button>

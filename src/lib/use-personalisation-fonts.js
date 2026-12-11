@@ -18,6 +18,10 @@ export function useFontFaces(fonts) {
   useEffect(() => {
     let alive = true;
     fonts.forEach(font => {
+      if (!font.fileUrl) {
+        setReady(old => ({ ...old, [font.id]: "ready" }));
+        return;
+      }
       loadPersonalisationFont(font).then(() => { if (alive) setReady(old => ({ ...old, [font.id]: "ready" })); })
         .catch(() => { if (alive) setReady(old => ({ ...old, [font.id]: "error" })); });
     });
@@ -26,22 +30,24 @@ export function useFontFaces(fonts) {
   return ready;
 }
 
-export function usePersonalisationFonts(open) {
+export function usePersonalisationFonts(open, allowedIds = []) {
   const [fonts, setFonts] = useState([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
+  const allowedKey = allowedIds.join("|");
+  const allowedIdSet = new Set(allowedKey ? allowedKey.split("|") : []);
   if (wasOpen !== open) { setWasOpen(open); setLoaded(false); setError(""); }
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    fetch("/api/fonts", { cache: "no-store" }).then(async response => {
+    fetch("/api/fonts", { cache: "no-store", signal: AbortSignal.timeout(8000) }).then(async response => {
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.fonts)) throw new Error();
-      if (alive) { setFonts(data.fonts); setLoaded(true); }
+      if (alive) { setFonts(allowedKey ? data.fonts.filter((font) => allowedIdSet.has(font.id)) : data.fonts); setLoaded(true); }
     }).catch(() => { if (alive) setError("Unable to load fonts. Close and reopen customisation to retry."); });
     return () => { alive = false; };
-  }, [open]);
+  }, [open, allowedKey]);
   const ready = useFontFaces(fonts);
   return { fonts, ready, error, loaded };
 }

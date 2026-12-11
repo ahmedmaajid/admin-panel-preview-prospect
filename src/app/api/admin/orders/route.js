@@ -9,6 +9,7 @@ import { ORDER_STATUSES, canTransitionOrder } from "@/lib/order-status";
 import { readCheckoutJson, requireBrowserOrigin } from "@/lib/checkout-security";
 import { financialAggregationStages, orderBalanceSettled, orderFinancials } from "@/lib/order-financials";
 import { releaseCouponForOrder } from "@/lib/coupon-lifecycle";
+import { deductPaidOrderStock } from "@/lib/inventory";
 
 const STATUSES = ORDER_STATUSES;
 // Sandbox fulfilment is only a local test and must never be enabled on a deployment.
@@ -66,8 +67,14 @@ export async function PATCH(request) {
         $inc: { paymentRevision: 1 },
       }, { returnDocument: "after" }).lean();
       if (!order) return json({ message: "The order changed. Refresh before updating." }, 409);
+      let inventory;
+      try { inventory = await deductPaidOrderStock(order.orderId); }
+      catch {
+        await Order.updateOne({ _id: order._id }, { $set: { inventoryReview: true, inventoryReviewReason: "Stock deduction could not be completed automatically." } });
+        inventory = { ok: false };
+      }
       scheduleOrderEmails(order.orderId, events.map(e => e.key));
-      return json({ order });
+      return json({ order: inventory.ok ? order : { ...order, inventoryReview: true, inventoryReviewReason: "A tracked option needs a stock check before fulfilment." } });
     } catch { return json({ message: "Could not confirm payment." }, 503); }
   }
   if (!body || Object.keys(body).some((key) => !["orderId", "status", "confirmation", "updatedAt", "reason"].includes(key)) ||

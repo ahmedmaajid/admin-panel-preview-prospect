@@ -14,12 +14,15 @@ import { customerDesignExists } from "./cloudinary-upload.js";
 import { hasCentreLetter, centreLetterPreview } from "./triumph-card.js";
 import { mockupSnapshot } from "./order-mockup.js";
 import { paperUpgradePrice, textPersonalisationPrice } from "./customisation-pricing.js";
+import { isInitialsOnly } from "./personalisation-text.js";
+import { isPremiumCategory } from "./product-category.js";
 import { personalisationLength, personalisationLimit } from "./personalisation-text.js";
 import { allowsBindingAddon } from "./binding-addons.js";
 import { ORDER_ADDON_SLUGS, withGiftWrap } from "./checkout-addons.js";
 import { calculateCouponDiscount, validateCouponCode } from "./coupon.js";
 import { releaseCouponIfStale } from "./coupon-lifecycle.js";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "./binding-pricing.js";
+import { calculateBulkDiscountMinor, stockVariationKey } from "./bulk-discount.js";
 
 const fail = (message) => { throw new CheckoutError(message); };
 function designUrl(url, slug, owner) {
@@ -38,7 +41,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
   const couponCode = validateCouponCode(body.couponCode);
   const [products, giftWrap, bindingPricingSettings] = await Promise.all([
     Product.find({ slug: { $in: [...new Set(body.items.map((item) => item.productSlug))] }, isActive: true, quoteOnly: { $ne: true } })
-    .populate("category", "isActive")
+    .populate("category", "isActive slug")
     .populate({ path: "customisation.coverDesigns", match: { isActive: true } })
     .populate({ path: "addOns", match: { isActive: true } }).lean(),
     AddOn.findOne({ slug: "gift-wrap", isActive: true }).lean(),
@@ -54,7 +57,11 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   for (const product of products) product.addOns = withGiftWrap(product.addOns || [], giftWrap, product.type);
   const collectionCovers = await CoverDesign.find({ isActive: true }).lean();
-  for (const product of products) product.customisation.coverDesigns = collectionCovers;
+  for (const product of products) {
+    // Preserve explicit product cover selections. The shared catalogue is a
+    // compatibility fallback for older products that have no saved selection.
+    if (!(product.customisation.coverDesigns || []).length && !product.customisation.initialsOnly) product.customisation.coverDesigns = collectionCovers;
+  }
   const verified = new Set();
   for (const item of body.items) {
     if (!item.designFileUrl || verified.has(item.designFileUrl)) continue;
@@ -77,6 +84,17 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const s = item.selection;
     if (product.tags?.includes("client-2027") && !s.optionsConfirmed) fail("Please customise this product and confirm its cover, binding and finish before checkout.");
     const custom = product.customisation || {};
+    const premiumProduct = isPremiumCategory(product.category?.slug);
+    const configuredLetteringMethods = Array.isArray(custom.letteringMethods) ? custom.letteringMethods : [];
+    const letteringMethods = configuredLetteringMethods;
+    const colourOnly = Boolean(premiumProduct || custom.initialsOnly && letteringMethods.length);
+    if (colourOnly) {
+      if (item.designFileUrl || item.designFileName) fail("This product does not accept customer cover uploads.");
+      if ([s.layout, s.coverType, s.cover, s.colour, s.solidColour, s.binding, s.spiralColour, s.pages, s.paper, s.finish].some(Boolean)) {
+        fail("This product only accepts a colour choice and personalisation.");
+      }
+      if (!isPremiumCategory(product.category?.slug) && item.addOnSlugs?.length) fail("This product only accepts a colour choice and personalisation.");
+    }
     for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
       if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
     }
@@ -95,10 +113,28 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     const ribbonColour = s.ribbonColour ? ribbonColours.find((row) => (row.value === s.ribbonColour || row.label === s.ribbonColour || row.value === optionKey(s.ribbonColour)) && row.active) : null;
     if ((s.bandColour && !bandColour) || (s.ribbonColour && !ribbonColour)) fail("A book band or ribbon colour is no longer available. Please refresh your bag.");
     if (binding !== "spiral" && s.spiralColour) fail("Spiral colour requires spiral binding.");
-    let unit = minorUnits(layout ? layout[`${s.coverType}Price`] : product.basePrice);
+    const selectedLayoutPrice = layout ? Number(layout[`${s.coverType}Price`]) : 0;
+    let unit = minorUnits(selectedLayoutPrice > 0 ? selectedLayoutPrice : product.basePrice);
     const addOns = [];
     const addCharge = (name, price) => { const cents = minorUnits(price || 0); unit += cents; return { name, price: cents / 100 }; };
-    if (bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
+    const optionSelections = [];
+    const submittedOptions = s.optionSelections || {};
+    const allowedGroupKeys = new Set((product.optionGroups || []).map((group) => group.key));
+    if (Object.keys(submittedOptions).some((key) => !allowedGroupKeys.has(key))) fail("A product choice is no longer available. Please refresh your bag.");
+    for (const group of product.optionGroups || []) {
+      const requested = submittedOptions[group.key] || [];
+      const available = (group.options || []).filter((option) => option.isActive !== false);
+      if (!Array.isArray(requested) || (group.required && !requested.length) || (group.selectionMode === "single" && requested.length > 1)) fail(`Choose an available ${group.name} option.`);
+      if (new Set(requested).size !== requested.length) fail(`Choose each ${group.name} option only once.`);
+      const choices = requested.map((key) => available.find((option) => option.key === key));
+      if (choices.some((option) => !option)) fail(`A ${group.name} option is no longer available. Please refresh your bag.`);
+      for (const choice of choices) {
+        if (choice.tracksStock && Number(choice.stockQuantity) < item.quantity) fail(`${choice.name} does not have enough stock. Please reduce the quantity or choose another option.`);
+        addCharge(`${group.name}: ${choice.name}`, choice.priceAdd);
+      }
+      if (choices.length) optionSelections.push({ groupKey: group.key, groupName: group.name, choices: choices.map((choice) => ({ key: choice.key, name: choice.name, priceAdd: Number(choice.priceAdd) || 0, tracksStock: Boolean(choice.tracksStock) })) });
+    }
+    if (!colourOnly && bindingOption?.surcharge > 0) addOns.push(addCharge(binding === "spiral" ? "Spiral binding surcharge" : `${bindingOption.label} surcharge`, bindingOption.surcharge));
     const allowed = new Map(product.addOns.map((addon) => [addon.slug, addon]));
     const chosen = new Set(item.addOnSlugs);
     if (chosen.has("book-band") && !bandColour) fail("Choose an available book band colour.");
@@ -113,30 +149,41 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       if (paperPrice) addOns.push(addCharge("Premium off-white pages", paperPrice));
     }
     const p = item.personalisation;
+    const letteringMethod = String(p.letteringMethod || "").trim();
     const requestedCentreLetter = custom.coverDesigns?.some(design => (design.name === s.cover || String(design._id) === s.cover) && hasCentreLetter(design)) && !item.designFileUrl && s.cover !== SOLID_COVER_ID;
     const personalText = [p.name, p.initials].filter(Boolean).join(" ");
+    if (custom.initialsOnly && p.name) fail("This product accepts initials only.");
+    if (custom.initialsOnly && p.initials && !isInitialsOnly(p.initials)) fail("Enter initials only, not a name or other text.");
+    if (letteringMethod && !letteringMethods.includes(letteringMethod)) fail("Choose an available lettering method.");
+    if (personalText && letteringMethods.length && !letteringMethod) fail("Choose an available lettering method for your initials.");
     const selectedFont = resolvePersonalisationFont(fonts, p);
-    const requestedFoil = p.foil && p.foil !== "None" ? p.foil : "";
+    const requestedFoil = letteringMethods.length
+      ? letteringMethod === "gold-foil" ? "Gold" : letteringMethod === "debossing" ? "Debossing" : ""
+      : p.foil && p.foil !== "None" ? p.foil : "";
     const foilKey = String(requestedFoil || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const printedFoil = printedLetteringColours.find((row) => row.active && (row.value === requestedFoil || row.label === requestedFoil || row.value === foilKey));
-    const foil = printedFoil?.label || requestedFoil;
-    const foilHex = printedFoil?.hex || "";
+    const foil = letteringMethods.length ? requestedFoil : printedFoil?.label || requestedFoil;
+    const foilHex = letteringMethods.length && letteringMethod === "debossing" ? "" : printedFoil?.hex || (letteringMethod === "gold-foil" ? "#B08A3E" : "");
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
+      if (custom.fontIds?.length && !custom.fontIds.includes(selectedFont?.id)) fail("Choose an available personalisation font.");
+      if (colourOnly && (!selectedFont || selectedFont.name.trim().toLowerCase() !== "clarendon bt" || custom.fontIds?.length !== 1 || custom.fontIds[0] !== selectedFont.id)) fail("This product only accepts the Clarendon BT font.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
       if (foil && !printedFoil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)"].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
+    if (letteringMethods.length) chosen.delete("custom-foiling");
     for (const slug of chosen) {
       const addon = allowed.get(slug);
       if (!addon) fail(`An add-on is unavailable for ${product.name}.`);
       addOns.push(addCharge(addon.name, addon.price));
     }
     const personalPrice = minorUnits(textPersonalisationPrice(product, personalText));
-    unit += personalPrice;
+    const letteringPrice = letteringMethods.length && personalText ? minorUnits(product.addOns.find((addon) => addon.slug === "custom-foiling")?.price) : 0;
+    unit += personalPrice + letteringPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;
     let mockupImage = "";
@@ -180,9 +227,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       binding, bindingLabel: bindingOption?.label, spiralColour: binding === "spiral" ? s.spiralColour : undefined,
       spiralColourLabel: binding === "spiral" ? activeSpiralColours.find((colour) => colour.value === s.spiralColour)?.label : undefined, innerPages, cover,
       paper: s.paper || undefined, finish: s.finish || undefined,
+      ...(optionSelections.length ? { optionSelections } : {}),
       ...(!ownDesignUrl ? { mockup: mockupSnapshot({ designImage: mockupImage, colourHex: mockupColour, centre: monogramCover, accessorySlugs: [...chosen], bandColourHex: bandColour?.hex, ribbonColourHex: ribbonColour?.hex }) } : {}),
       colour: s.cover === SOLID_COVER_ID ? { name: solidCoverColours.find((row) => row.value === (s.solidColour || s.colour) || row.label === (s.solidColour || s.colour))?.label || s.colour, hex: mockupColour } : s.colour ? { name: s.colour } : undefined, ownDesignUrl, designFileName: ownDesignUrl ? item.designFileName : "",
-      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, price: personalPrice / 100 },
+      note: [item.note, monogramCover && p.initials ? `Centre character: ${p.initials} (South Korea Serif)` : ""].filter(Boolean).join(" · "), personalisation: { text: personalText, font: personalText ? orderFont.name : "", fontId: personalText ? orderFont.id : "", fontUrl: personalText ? orderFont.fileUrl : "", placement: personalText ? centreFont && !p.name ? "Centre" : p.placement : "", foil, foilHex, letteringMethod: personalText ? letteringMethod : "", price: (personalPrice + letteringPrice) / 100 },
       quantity: item.quantity, unitPrice: unit / 100, unitMinor: unit, lineMinor: unit * item.quantity, lineTotal: unit * item.quantity / 100, addOns,
     };
   });
@@ -193,6 +241,11 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     return { name: addon.name, price: minorUnits(addon.price) / 100 };
   });
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
+  const bulkDiscountMinor = calculateBulkDiscountMinor(items.map((item) => ({
+    variationKey: stockVariationKey(item.productCode, item.optionSelections || []),
+    quantity: item.quantity,
+    unitMinor: item.unitMinor,
+  })));
   const feeMinor = minorUnits(FULFILMENT[body.fulfilment.method].fee);
   let couponDoc = null;
   if (couponCode) {
@@ -201,8 +254,9 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     couponDoc = await Coupon.findOne({ $or: [{ normalizedCode: couponCode }, { code: couponCode }] }).lean();
   }
   const coupon = couponCode ? calculateCouponDiscount(couponDoc, subtotalMinor, new Date(), { orderId: couponOrderId }) : null;
+  if (coupon && bulkDiscountMinor > 0) fail("A promo code cannot be combined with the 10% quantity discount. Remove the promo code to keep the quantity discount.");
   const discountMinor = coupon?.discountAmountMinor || 0;
-  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor;
+  const totalMinor = subtotalMinor + feeMinor + orderAddOns.reduce((sum, addon) => sum + minorUnits(addon.price), 0) - discountMinor - bulkDiscountMinor;
   if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) fail("The order amount is invalid.");
-  return { items, orderAddOns, subtotalMinor, feeMinor, discountMinor, ...(coupon ? { coupon } : {}), totalMinor };
+  return { items, orderAddOns, subtotalMinor, feeMinor, discountMinor, bulkDiscountMinor, ...(coupon ? { coupon } : {}), totalMinor };
 }

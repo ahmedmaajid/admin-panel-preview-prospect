@@ -1,5 +1,7 @@
 const redisUrl = () => process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
 const redisToken = () => process.env.UPSTASH_REDIS_REST_TOKEN;
+const redisEnvironment = () => process.env.VERCEL_ENV || process.env.NODE_ENV || "development";
+export const redisKey = (key) => `colourpress:${redisEnvironment()}:${key}`;
 
 async function command(parts) {
   const url = redisUrl();
@@ -34,10 +36,10 @@ export async function setRedisJson(key, value, seconds = 120) {
 }
 
 export async function getStorefrontCacheVersion() {
-  return String(await command(["GET", "colourpress:storefront:products:version"]) || "1");
+  return String(await command(["GET", redisKey("storefront:products:version")]) || "1");
 }
 
 export async function invalidateStorefrontProducts() {
-  await command(["INCR", "colourpress:storefront:products:version"]);
+  await command(["INCR", redisKey("storefront:products:version")]);
 }
 

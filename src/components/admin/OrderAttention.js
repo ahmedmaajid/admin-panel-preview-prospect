@@ -21,8 +21,9 @@ export function OrderAddons({ addons, title = "Item add-ons" }) {
 export function OrderAttentionSummary({ order }) {
   const notes = [order.customer?.note, ...(order.items || []).map(item => item.note)].filter(Boolean);
   const addons = [...new Set([...(order.orderAddOns || []), ...(order.items || []).flatMap(item => item.addOns || [])].map(addon => addon.name))];
-  if (!notes.length && !addons.length && !order.isGift && !order.giftMessage) return null;
+  if (!notes.length && !addons.length && !order.isGift && !order.giftMessage && !order.inventoryReview) return null;
   return <div className="mt-3 grid gap-2 sm:grid-cols-2">
+    {order.inventoryReview && <p role="alert" className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">Stock needs checking before fulfilment. {order.inventoryReviewReason}</p>}
     {notes.length > 0 && <div className="min-w-0 rounded-sm border border-neutral-200/70 bg-neutral-50 px-3 py-2.5"><p className="flex items-center gap-2 text-xs font-medium text-neutral-900"><MessageSquareText size={14} aria-hidden="true" />Customer instructions{notes.length > 1 ? ` · ${notes.length} notes` : ""}</p><p className="mt-1 line-clamp-2 break-words text-sm text-neutral-700">{notes[0]}</p></div>}
     {addons.length > 0 && <div className="min-w-0 rounded-sm border border-neutral-200/70 bg-neutral-50 px-3 py-2.5"><p className="flex items-center gap-2 text-xs font-medium text-neutral-900"><PackagePlus size={14} aria-hidden="true" />Add-ons included</p><p className="mt-1 line-clamp-2 break-words text-sm text-neutral-700">{addons.join(" · ")}</p></div>}
     {(order.isGift || order.giftMessage) && <div className="flex items-center gap-2 rounded-sm border border-neutral-200/70 bg-neutral-50 px-3 py-2.5 text-xs font-medium text-neutral-900"><Gift size={14} aria-hidden="true" />Gift order{order.giftMessage ? " · message included" : ""}</div>}

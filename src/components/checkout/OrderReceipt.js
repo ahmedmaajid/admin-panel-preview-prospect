@@ -96,13 +96,14 @@ export default function OrderReceipt({ order, orderId, ready, review = false, sh
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3"><h3 className="text-[14px] leading-snug">{item.name}</h3><p className="whitespace-nowrap text-[13px] tabular-nums tracking-normal">{receiptMoney(item.lineTotal)}</p></div>
               <p className="mt-1.5 text-[12px] leading-relaxed text-[#777]">{receiptItemDetails(item)}</p>
               <p className="mt-1 text-[12px] text-[#777]">Qty {item.quantity}{item.addOns?.length ? ` · ${item.addOns.map((addon) => addon.name).join(", ")}` : ""}</p>
-              {item.personalisation?.text && <p className="mt-1 text-[12px] leading-relaxed text-[#777]">Personalisation: {[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.foil].filter(Boolean).join(" · ")}</p>}
+              {item.personalisation?.text && <p className="mt-1 text-[12px] leading-relaxed text-[#777]">Personalisation: {[item.personalisation.text, item.personalisation.font, item.personalisation.placement, item.personalisation.letteringMethod === "debossing" ? "Debossing" : item.personalisation.letteringMethod === "gold-foil" ? "Gold Foil" : item.personalisation.foil].filter(Boolean).join(" · ")}</p>}
               {item.designFileName && <p className="mt-1 break-all text-[12px] text-[#777]">Your PDF: {item.designFileName}</p>}
               {item.note && <p className="mt-1 text-[12px] text-[#777]">{item.note}</p>}
             </li>)}
           </ul>
           <dl className="space-y-2.5 border-t border-dashed border-[#dedcd6] py-5 text-[13px]">
             <div className="flex justify-between gap-4"><dt className="text-[#777]">Items subtotal</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">{receiptMoney(order.subtotal)}</dd></div>
+            {order.bulkDiscountMinor > 0 && <div className="flex justify-between gap-4 text-green-800"><dt>10% quantity discount</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">−{receiptMoney(order.bulkDiscountMinor / 100)}</dd></div>}
             {(order.orderAddons || []).map((addon) => <div key={addon.name} className="flex justify-between gap-4"><dt className="text-[#777]">{addon.name}</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">{receiptMoney(addon.price)}</dd></div>)}
             <div className="flex justify-between gap-4"><dt className="text-[#777]">{order.fulfilment.method === "pickup" ? "Collection" : "Delivery"}</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">{receiptMoney(order.fulfilmentFee)}</dd></div>
             <div className="flex justify-between gap-4 border-t border-[#eeece7] pt-4 text-[19px] font-medium"><dt>Total</dt><dd className="whitespace-nowrap tabular-nums tracking-normal">{receiptMoney(order.total)}</dd></div>

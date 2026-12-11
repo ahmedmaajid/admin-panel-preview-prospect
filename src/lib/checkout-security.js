@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { CheckoutError, digest } from "./payment-core.js";
+import { redisKey } from "./redis-cache.js";
 
 export const OWNER_COOKIE = "cp_checkout";
 export function ownerToken(request) {
@@ -57,7 +58,7 @@ export async function limitCheckout(key, limit, seconds) {
   try {
     const response = await fetch(url.replace(/\/$/, ""), {
       method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(["EVAL", "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n", "1", `cp:checkout:limit:${digest(key)}`, String(seconds)]),
+      body: JSON.stringify(["EVAL", "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n", "1", redisKey(`checkout:limit:${digest(key)}`), String(seconds)]),
       cache: "no-store", signal: AbortSignal.timeout(2500),
     });
     const body = await response.json();

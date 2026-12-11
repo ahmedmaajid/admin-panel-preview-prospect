@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { cache } from "react";
 import { COVER_TYPES } from "@/config/pricing";
 import connectDB from "@/lib/mongodb";
-import { getRedisJson, getStorefrontCacheVersion, setRedisJson } from "@/lib/redis-cache";
+import { getRedisJson, getStorefrontCacheVersion, redisKey, setRedisJson } from "@/lib/redis-cache";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
 import BindingPricingSettings from "@/models/BindingPricingSettings";
@@ -135,7 +135,7 @@ export async function getStorefrontProducts(options = {}) {
   const filters = { page, limit, sort, query, category: selectedCategories, ...selected };
   const version = await getStorefrontCacheVersion();
   const digest = createHash("sha256").update(JSON.stringify(filters)).digest("hex").slice(0, 24);
-  const cacheKey = `colourpress:storefront:products:s3:v${version}:${digest}`;
+  const cacheKey = redisKey(`storefront:products:s3:v${version}:${digest}`);
   const cached = await getRedisJson(cacheKey);
   if (cached) return { ...cached, cache: "redis" };
 
@@ -149,7 +149,7 @@ export async function getStorefrontProducts(options = {}) {
   if (query) baseFilter.$text = { $search: query };
   const scope = categoryMatch(selectedCategories, categories);
   const facetDigest = createHash("sha256").update(JSON.stringify({ query, selectedCategories })).digest("hex").slice(0, 24);
-  const facetKey = `colourpress:storefront:facets:v${version}:${facetDigest}`;
+  const facetKey = redisKey(`storefront:facets:v${version}:${facetDigest}`);
   // On a cache miss, calculate filters alongside the product query.
   // Price filters alone need those bands before their query can be built.
   const facetsRequest = (async () => {
@@ -208,7 +208,7 @@ export async function getStorefrontSearchResults(value) {
 
   const version = await getStorefrontCacheVersion();
   const digest = createHash("sha256").update(query.toLowerCase()).digest("hex").slice(0, 24);
-  const cacheKey = `colourpress:storefront:search:v${version}:${digest}`;
+  const cacheKey = redisKey(`storefront:search:v${version}:${digest}`);
   const cached = await getRedisJson(cacheKey);
   if (cached) return { ...cached, cache: "redis" };
 

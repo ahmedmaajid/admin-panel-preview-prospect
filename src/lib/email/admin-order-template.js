@@ -45,6 +45,7 @@ export default function AdminOrderTemplate({ model, kind }) {
             ...model.items.map((item, index) => h(Product, { key: index, item })),
             h(Section, { style: { padding: "26px 0" } },
               h(TotalRow, { name: "Subtotal", amount: model.subtotal }),
+              model.bulkDiscount && h(TotalRow, { name: "10% quantity discount", amount: `−${model.bulkDiscount}` }),
               ...model.orderAddOns.map((addon, index) => h(TotalRow, { key: index, name: addon.name, amount: addon.price })),
               h(TotalRow, { name: model.pickup ? "Collection" : "Delivery", amount: model.fee }),
               model.coupon && h(TotalRow, { name: `Promo code (${model.coupon.code})`, amount: `−${model.coupon.discount}` }),

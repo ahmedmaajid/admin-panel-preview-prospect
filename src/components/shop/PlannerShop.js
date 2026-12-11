@@ -14,7 +14,7 @@ import { cloudinaryImageDelivery, isCloudinaryImage } from "@/lib/cloudinary-ima
 const price = value => `LKR ${new Intl.NumberFormat("en-LK").format(value)}`;
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
-function LayoutIntroduction({ layout }) {
+function LayoutIntroduction({ layout, premium = false }) {
   const [shown, setShown] = useState(0);
   const images = layout.images?.length ? layout.images : [{ url: layout.image, alt: layout.label }];
   return <section aria-label={`${layout.label} details`} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
@@ -29,7 +29,9 @@ function LayoutIntroduction({ layout }) {
       <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-mid">{layout.description}</p>
       <details className="mt-5 border-t border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Product details</summary><dl className="mt-3 space-y-2 text-[14px] leading-relaxed">{layout.specs?.map(spec => <div key={spec.label}><dt className="inline font-medium">{spec.label}: </dt><dd className="inline text-mid">{spec.value}</dd></div>)}</dl></details>
       <details className="border-y border-neutral-200 py-3"><summary className="cursor-pointer font-montreal text-[14px] font-medium">Inside your {layout.id.startsWith("dated") ? "diary" : layout.pageStyle ? "notebook" : "planner"}</summary><ul className="mt-3 list-disc space-y-2 pl-4 text-[14px] leading-relaxed text-mid">{layout.included?.map(item => <li key={item}>{item}</li>)}</ul></details>
-      <a href="#choose-cover-route" className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose your cover</a>
+      {premium
+        ? <><Link href={plannerProductHref(layout)} className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose material and colour</Link>{layout.variants?.length > 0 && <section className="mt-12 border-t border-neutral-200 pt-8" aria-labelledby="choose-premium-variant"><h2 id="choose-premium-variant" className="font-montreal text-[20px] font-medium">2. Choose your colour</h2><p className="mt-2 text-[14px] text-mid">These are the available stock variants for this planner.</p><div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{layout.variants.map(variant => <Link key={variant.key} aria-disabled={variant.soldOut} href={variant.soldOut ? "#choose-premium-variant" : plannerProductHref({ ...layout, variant: variant.key })} className={`group rounded-sm bg-[#f3f2ef] p-3 ${variant.soldOut ? "pointer-events-none opacity-45" : `${focus} hover:bg-[#eeece7]`}`}><div className="relative aspect-[4/5] overflow-hidden bg-white">{variant.image ? <Image src={cloudinaryImageDelivery(variant.image, 480)} alt="" fill unoptimized={isCloudinaryImage(variant.image)} sizes="(min-width: 1024px) 20vw, 45vw" className="object-contain" /> : variant.hex ? <div className="size-full" style={{ backgroundColor: variant.hex }} /> : null}</div><p className="mt-3 font-montreal text-[14px] font-medium">{variant.name}</p>{variant.soldOut ? <p className="mt-1 text-[12px] text-red-700">Sold out</p> : variant.stockQuantity !== null && variant.stockQuantity <= 5 ? <p className="mt-1 text-[12px] text-amber-800">Only {variant.stockQuantity} left</p> : variant.stockQuantity !== null && variant.stockQuantity <= 11 ? <p className="mt-1 text-[12px] text-amber-800">Low stock</p> : null}</Link>)}</div></section>}</>
+        : <a href="#choose-cover-route" className={`mt-8 flex min-h-11 w-full items-center justify-center rounded-full bg-black px-6 font-montreal text-[14px] text-white transition-colors hover:bg-neutral-800 ${focus}`}>Choose your cover</a>}
     </div>
   </section>;
 }
@@ -37,8 +39,10 @@ function LayoutIntroduction({ layout }) {
 export default function PlannerShop({ catalogue }) {
   const params = useSearchParams();
   const notebooks = catalogue.kind === "notebooks";
+  const premium = catalogue.kind === "premium";
   const pathname = usePathname();
-  const layout = catalogue.layouts.find(l => l.id === params.get("layout"));
+  const requestedLayout = (params.get("layout") || "").toLowerCase();
+  const layout = catalogue.layouts.find(l => l.id.toLowerCase() === requestedLayout);
   const collection = params.get("collection") || "";
   const [visible, setVisible] = useState(12);
   const collections = [...new Map(catalogue.covers.filter(c => c.collectionId).map(c => [c.collectionId, c.collection])).entries()];
@@ -56,15 +60,15 @@ export default function PlannerShop({ catalogue }) {
       {layout && <><span aria-hidden="true">/</span><Link href={href(layout.id)} className={`underline-offset-4 hover:underline ${focus}`}>{layout.shortLabel || layout.label}</Link></>}
       {selectedCollection && <><span aria-hidden="true">/</span><span className="text-black">{selectedCollection[1]}</span></>}
     </nav>
-    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? notebooks ? "Made for everything you write" : `${site.collectionYear} Year Planners` : selectedCollection[1]}</h1>
-    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? notebooks ? "Choose your page style. Then find a cover you love or create your own." : `Explore our ${site.collectionYear} year planners. Choose the pages inside, then find a cover you love or create your own.` : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
+    {(!layout || selectedCollection) && <><h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">{!layout ? premium ? "Premium Collection" : notebooks ? "Made for everything you write" : `${site.collectionYear} Year Planners` : selectedCollection[1]}</h1>
+    <p className="mt-4 max-w-xl font-montreal text-[16px] leading-relaxed text-mid">{!layout ? premium ? "Choose a planner layout, then select its premium cover material and colour." : notebooks ? "Choose your page style. Then find a cover you love or create your own." : `Explore our ${site.collectionYear} year planners. Choose the pages inside, then find a cover you love or create your own.` : `Choose a cover for your ${layout.label.toLowerCase()}. Then add your personal touches.`}</p></>}
 
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
       <h2 id="choose-layout" className="mb-4 font-montreal text-[18px] font-medium">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>
       <div className={`grid grid-cols-2 gap-1 sm:grid-cols-3 ${notebooks ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
         {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
-    </section> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>
+    </section> : premium ? <LayoutIntroduction key={layout.id} layout={layout} premium /> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>
       {collections.map(([id, name]) => {
         const sample = catalogue.covers.find(c => c.collectionId === id);
         return <Link key={id} href={href(layout.id, id)} className={`group flex shrink-0 basis-[78%] snap-start flex-col overflow-hidden rounded-[3px] bg-[#f3f2ef] transition-colors hover:bg-[#eeece7] sm:basis-auto ${focus}`}>
