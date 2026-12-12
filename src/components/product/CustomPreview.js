@@ -7,8 +7,8 @@ import { cloudinaryImageDelivery } from "@/lib/cloudinary-image";
 // Name position on the board for the customiser's placement choice (x/y in % of the 460x600 viewBox)
 const PLACE_AREA = {
   top: { x: 50, y: 17, align: "middle" },
-  bottom: { x: 50, y: 82, align: "middle" },
-  right: { x: 80, y: 88, align: "end" },
+  bottom: { x: 50, y: 86, align: "middle" },
+  right: { x: 80, y: 86, align: "end" },
   "top-left": { x: 25, y: 25, align: "start" },
   "top-centre": { x: 50, y: 25, align: "middle" },
   "top-right": { x: 75, y: 25, align: "end" },
@@ -18,8 +18,8 @@ const PLACE_AREA = {
 };
 const PREMIUM_PHOTO_AREA = {
   top: { x: 192, y: 165, anchor: "middle" },
-  bottom: { x: 200, y: 450, anchor: "middle" },
-  right: { x: 340, y: 500, anchor: "end" },
+  bottom: { x: 200, y: 475, anchor: "middle" },
+  right: { x: 340, y: 475, anchor: "end" },
   "top-left": { x: 105, y: 170, anchor: "start" },
   "top-centre": { x: 192, y: 165, anchor: "middle" },
   "top-right": { x: 275, y: 170, anchor: "end" },
@@ -178,12 +178,12 @@ export default function CustomPreview({
               />
             </filter>
             <filter id={id("deboss")} x="-20%" y="-20%" width="140%" height="140%">
-              <feOffset dx="1.2" dy="1.2" result="highlightOffset" />
-              <feGaussianBlur in="highlightOffset" stdDeviation=".7" result="highlightBlur" />
-              <feColorMatrix in="highlightBlur" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .28 0" result="highlight" />
+              <feOffset dx="1" dy="1" result="highlightOffset" />
+              <feGaussianBlur in="highlightOffset" stdDeviation=".65" result="highlightBlur" />
+              <feColorMatrix in="highlightBlur" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .2 0" result="highlight" />
               <feOffset dx="-1" dy="-1" result="shadowOffset" />
-              <feGaussianBlur in="shadowOffset" stdDeviation=".65" result="shadowBlur" />
-              <feColorMatrix in="shadowBlur" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0" result="shadow" />
+              <feGaussianBlur in="shadowOffset" stdDeviation=".6" result="shadowBlur" />
+              <feColorMatrix in="shadowBlur" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0" result="shadow" />
               <feMerge><feMergeNode in="highlight" /><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
             <linearGradient id={id("wire")} x1="0" y1="0" x2="0" y2="1">
@@ -258,15 +258,16 @@ export default function CustomPreview({
               key={letters + foil + letteringMethod + fontFamily}
               className={motion}
               style={{ animation: "cp-name .28s ease" }}
-              fill={deboss ? "#28231f" : stops ? `url(#${id("foil")})` : "#2a2a2a"}
+              fill={deboss ? "#75695f" : stops ? `url(#${id("foil")})` : "#2a2a2a"}
               filter={deboss ? `url(#${id("deboss")})` : undefined}
+              opacity={deboss ? 0.72 : 1}
             >
               {mono ? (
                 <text
                   x={premiumPhoto ? premiumArea.x : PLACE_AREA[place] ? area.x * 4.6 : 230}
                   y={premiumPhoto ? premiumArea.y : PLACE_AREA[place] ? area.y * 6 + (place === "top" ? 20 : 0) : 310}
                   textAnchor={premiumPhoto ? premiumArea.anchor : PLACE_AREA[place] ? area.align : "middle"}
-                  style={{ fontFamily, fontSize: premiumPhoto ? (place === "right" ? 34 : 42) : 54, fontWeight: 400 }}
+                  style={{ fontFamily, fontSize: premiumPhoto ? 25 : 28, fontWeight: 400 }}
                 >
                   {letters}
                 </text>
