@@ -7,6 +7,7 @@ import Image from "next/image";
 import CollectionCard from "@/components/home/CollectionCard";
 import SelectionLabel from "@/components/ui/SelectionLabel";
 import PlannerShop from "./PlannerShop";
+import { plannerProductHref } from "@/config/planner-layouts";
 
 const SORTS = [
   { id: "bestsellers", label: "Best sellers" },
@@ -47,7 +48,7 @@ function ShopAllCollections({ collections }) {
           <Link href={href} className="shrink-0 text-[13px] underline underline-offset-4">View {label}</Link>
         </div>
         <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
-          {journey.layouts.map((layout) => <li key={layout.id} className="min-w-0"><CollectionCard product={{ slug: layout.slug, name: layout.shortLabel || layout.label, shortDescription: layout.detail, basePrice: layout.price, image: layout.image, imageAlt: `${layout.label} inner page layout`, href: `${href}?layout=${encodeURIComponent(layout.id)}` }} listing imageSizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" /></li>)}
+          {journey.layouts.map((layout) => <li key={`${key}-${layout.slug}-${layout.id}`} className="min-w-0"><CollectionCard product={{ slug: layout.slug, name: layout.shortLabel || layout.label, shortDescription: layout.detail, basePrice: layout.price, image: layout.image, imageAlt: `${layout.label} inner page layout`, href: key === "premium" ? plannerProductHref(layout) : `${href}?layout=${encodeURIComponent(layout.id)}` }} listing imageSizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" /></li>)}
         </ul>
       </section>)}
     </div>
