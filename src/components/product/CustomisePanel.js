@@ -651,8 +651,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
                       {option.image && <Image src={option.image} alt="" width={64} height={64} unoptimized className={`${group.displayType === "swatches" ? "m-0 shrink-0" : "mb-1"} size-12 object-contain`} />}
                       {group.displayType === "swatches" && option.hex && <span aria-hidden="true" className="size-5 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: option.hex }} />}
                       <span className={`${group.displayType === "swatches" ? "min-w-0 flex-1 break-words leading-snug" : ""}`}>{option.name}{option.priceAdd > 0 && <span className="ml-1 text-[12px] text-mid">+ {rs(option.priceAdd)}</span>}
-                        {option.tracksStock && option.stockQuantity <= 5 && option.stockQuantity > 0 && <span className="mt-1 block text-[12px] leading-snug text-amber-800">Only {option.stockQuantity} left</span>}
-                        {option.tracksStock && option.stockQuantity > 5 && option.stockQuantity <= 11 && <span className="mt-1 block text-[12px] leading-snug text-amber-800">Low stock</span>}
+                        {option.tracksStock && option.stockQuantity <= 3 && option.stockQuantity > 0 && <span className="mt-1 block text-[12px] leading-snug text-amber-800">Only {option.stockQuantity} left</span>}
+                        {option.tracksStock && option.stockQuantity > 3 && option.stockQuantity < 7 && <span className="mt-1 block text-[12px] leading-snug text-amber-800">Low stock</span>}
                         {option.tracksStock && option.stockQuantity < 1 && <span className="mt-1 block text-[12px] leading-snug text-red-700">Sold out</span>}
                       </span>
                       {group.displayType === "cards" && option.description && <span className="mt-1 text-left text-[12px] text-mid">{option.description}</span>}
