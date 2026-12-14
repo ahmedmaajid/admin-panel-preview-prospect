@@ -66,7 +66,7 @@ export default function PlannerShop({ catalogue }) {
     {!layout ? <section aria-labelledby="choose-layout" className="mt-10">
       <h2 id="choose-layout" className="mb-4 font-montreal text-[20px] font-medium tracking-[-0.015em] md:text-[22px]">1. Choose your {notebooks ? "page style" : "inner layout"}</h2>
       <div className={`grid grid-cols-2 gap-[2px] sm:grid-cols-3 ${notebooks ? "lg:grid-cols-4" : "lg:grid-cols-4"}`}>
-        {catalogue.layouts.map(l => <CollectionCard key={l.id} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
+        {catalogue.layouts.map(l => <CollectionCard key={`${l.slug}-${l.id}`} home compact product={{ slug: l.slug, name: l.shortLabel || l.label, shortDescription: l.detail, basePrice: l.price, image: l.image, imageAlt: `${l.label} inner page layout`, href: premium ? plannerProductHref(l) : href(l.id) }} imageSizes="(min-width: 1440px) 260px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />)}
       </div>
     </section> : premium ? <LayoutIntroduction key={layout.id} layout={layout} premium /> : !selectedCollection ? <><LayoutIntroduction key={layout.id} layout={layout} /><h2 id="choose-cover-route" className="mt-10 scroll-mt-24 font-montreal text-[20px] font-medium">2. Choose your cover</h2><CoverChoiceScroller>
       {collections.map(([id, name]) => {
