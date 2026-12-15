@@ -15,6 +15,7 @@ import FontManager from "./FontManager";
 import CouponManager from "./CouponManager";
 import BindingPriceManager from "./BindingPriceManager";
 import CoverColourManager from "./CoverColourManager";
+import InventoryManager from "./InventoryManager";
 
 const statusClasses = { new: "bg-[#eaf4ff] text-[#0071e3]", inproduction: "bg-[#fff5d9] text-[#906300]", ready: "bg-[#e8f7ed] text-[#278242]", pending: "bg-[#fff5d9] text-[#906300]", processing: "bg-[#eaf4ff] text-[#0071e3]", confirmed: "bg-[#e8f7ed] text-[#278242]", shipped: "bg-[#edf5ee] text-[#4d5b4e]", delivered: "bg-[#edf5ee] text-[#4d5b4e]", cancelled: "bg-[#fff0ee] text-[#a0332b]" };
 
@@ -58,6 +59,7 @@ export default function AdminPortal() {
     if (section === "Category") return <CategoryManager />;
     if (section === "Cover Designs") return <CoverDesignManager />;
     if (section === "Product List") return <ProductList onEdit={(id) => { setEditId(id); navigate("Edit Product"); }} />;
+    if (section === "Inventory") return <InventoryManager />;
     if (section === "Add-ons") return <AddOnManager />;
     return <ComingSoon section={section} />;
   }
