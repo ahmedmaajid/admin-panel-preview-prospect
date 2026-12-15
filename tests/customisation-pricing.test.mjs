@@ -15,7 +15,7 @@ const mocks = {
   "@/models/BindingPricingSettings": "export default { findOne() { return { async lean() { return globalThis.pricingBindingSettings || null } } } }",
   "@/models/Category": "export default {}",
   "@/models/CoverDesign": "export default { find() { return { async lean() {return []} } } }",
-  "@/lib/font-catalogue": 'export async function getPersonalisationFonts() { return [{id:"plain",name:"Plain",fileUrl:"",isActive:true}] }',
+  "@/lib/font-catalogue": 'export async function getPersonalisationFonts() { return [{id:"plain",name:"Plain",fileUrl:"",isActive:true},{id:"clarendon",name:"Clarendon BT",fileUrl:"",isActive:true}] }',
 };
 const hooks = registerHooks({ resolve(specifier, context, next) {
   if (mocks[specifier]) return { url: `data:text/javascript,${encodeURIComponent(mocks[specifier])}`, shortCircuit: true };
@@ -199,6 +199,95 @@ test("printed lettering does not retain a stale metallic foil charge", async () 
 
 test("unsupported paper cannot be used to bypass a premium paper charge", async () => {
   await assert.rejects(quote({paper:"Off-white but free"}),/available paper/);
+});
+
+test("colour-only products do not require hidden catalogue paper or finish choices", async () => {
+  const fixture = product("planner", {
+    slug: "premium-planner",
+    name: "Premium Planner",
+    category: { isActive: true, slug: "premium-collection-2027-year-planners" },
+    layouts: [],
+    coverTypes: [],
+    bindings: [],
+    spiralColours: [],
+    innerPages: [{ label: "Daily Planner pages", value: "Ruled", priceAdd: 0 }],
+    paperOptions: ["80 GSM, Off- White Paper"],
+    finishOptions: ["Velvet-Suede cover"],
+    customisation: {
+      coverDesigns: [{ name: "Legacy cover", priceAdd: 0 }],
+      allowPersonalisation: true,
+      personalisationPrice: 0,
+      maxNameLength: 20,
+      letteringMethods: ["debossing"],
+      placements: ["bottom-centre"],
+      fontIds: [],
+    },
+  });
+  const request = body({ name: "", foil: "", paper: "" });
+  request.items[0].productSlug = "premium-planner";
+  request.items[0].selection = {
+    optionsConfirmed: true,
+    layout: "",
+    coverType: "",
+    cover: "",
+    colour: "",
+    solidColour: "",
+    binding: "",
+    spiralColour: "",
+    bandColour: "",
+    ribbonColour: "",
+    pages: "",
+    paper: "",
+    finish: "",
+    optionSelections: {},
+  };
+  request.items[0].personalisation = { name: "", initials: "", font: "", fontId: "", placement: "", foil: "" };
+  globalThis.pricingProducts = [fixture];
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].unitPrice, 3000);
+  assert.equal(result.items[0].paper, undefined);
+  assert.equal(result.items[0].finish, undefined);
+});
+
+test("premium products accept three-letter initials and their configured debossing method", async () => {
+  const fixture = product("planner", {
+    slug: "premium-planner",
+    name: "Premium Planner",
+    category: { isActive: true, slug: "premium-collection-2027-year-planners" },
+    layouts: [],
+    coverTypes: [],
+    bindings: [],
+    spiralColours: [],
+    innerPages: [{ label: "Daily Planner pages", value: "Ruled", priceAdd: 0 }],
+    paperOptions: ["80 GSM, Off- White Paper"],
+    finishOptions: ["Velvet-Suede cover"],
+    optionGroups: [{ key: "sartor", name: "Sartor", required: true, selectionMode: "single", options: [{ key: "navy-blue", name: "Navy Blue", priceAdd: 0, isActive: true, tracksStock: true, stockQuantity: 10 }] }],
+    customisation: {
+      coverDesigns: [{ name: "Legacy cover", priceAdd: 0 }],
+      allowPersonalisation: true,
+      personalisationPrice: 0,
+      maxNameLength: 3,
+      initialsOnly: true,
+      letteringMethods: ["debossing"],
+      placements: ["bottom-right"],
+      fontIds: ["clarendon"],
+    },
+  });
+  const request = body({ name: "", foil: "", paper: "" });
+  request.items[0].productSlug = "premium-planner";
+  request.items[0].selection = {
+    optionsConfirmed: true, layout: "", coverType: "", cover: "", colour: "", solidColour: "",
+    binding: "", spiralColour: "", bandColour: "", ribbonColour: "", pages: "", paper: "", finish: "", optionSelections: { sartor: ["navy-blue"] },
+  };
+  request.items[0].personalisation = {
+    name: "", initials: "ABC", font: "Clarendon BT", fontId: "clarendon", placement: "Right", foil: "Debossing", letteringMethod: "debossing",
+  };
+  globalThis.pricingProducts = [fixture];
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].personalisation.text, "ABC");
+  assert.equal(result.items[0].personalisation.letteringMethod, "debossing");
+  assert.equal(result.items[0].personalisation.foil, "Debossing");
+  assert.equal(result.items[0].unitPrice, 3500);
 });
 
 test("paper surcharge works if an older product omitted the separate paper add-on", async () => {

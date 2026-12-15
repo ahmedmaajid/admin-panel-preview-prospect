@@ -95,19 +95,26 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       }
       if (!isPremiumCategory(product.category?.slug) && item.addOnSlugs?.length) fail("This product only accepts a colour choice and personalisation.");
     }
-    for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
-      if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
+    // Colour-only products (such as Premium) deliberately hide the standard
+    // layout, cover, binding, page, paper and finish choices in the UI. Their
+    // catalogue records may still contain legacy values for those fields, so
+    // do not validate or charge choices the customer was never offered.
+    if (!colourOnly) {
+      for (const [key, field] of [["paper", "paperOptions"], ["finish", "finishOptions"]]) {
+        if ((product[field] || []).length ? !product[field].includes(s[key]) : Boolean(s[key])) fail(`Choose an available ${key} option.`);
+      }
     }
-    const layout = product.layouts.find((row) => row.value === s.layout);
-    if (product.layouts.length && !layout) fail(`Choose a valid layout for ${product.name}.`);
-    if (!product.layouts.length && s.layout && s.layout !== "default") fail("Invalid layout.");
-    if (product.coverTypes.length && !product.coverTypes.includes(s.coverType)) fail("Choose a valid cover type.");
+    const layout = colourOnly ? null : product.layouts.find((row) => row.value === s.layout);
+    if (!colourOnly && product.layouts.length && !layout) fail(`Choose a valid layout for ${product.name}.`);
+    if (!colourOnly && !product.layouts.length && s.layout && s.layout !== "default") fail("Invalid layout.");
+    if (!colourOnly && product.coverTypes.length && !product.coverTypes.includes(s.coverType)) fail("Choose a valid cover type.");
+    if (!colourOnly && !product.coverTypes.length && s.coverType) fail("This cover type is no longer available. Please refresh your bag.");
     const requestedBinding = String(s.binding || "").trim().toLowerCase();
-    const bindingOption = activeBindings.find((option) => option.value === requestedBinding || option.label.toLowerCase() === requestedBinding || `${s.coverType} ${option.label}`.toLowerCase() === requestedBinding);
+    const bindingOption = colourOnly || !product.bindings.length ? null : activeBindings.find((option) => product.bindings.includes(option.value) && (option.value === requestedBinding || option.label.toLowerCase() === requestedBinding || `${s.coverType} ${option.label}`.toLowerCase() === requestedBinding));
     const binding = bindingOption?.value;
-    if (product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
-    if (binding && !bindingOption) fail("This binding is no longer available. Please refresh your bag.");
-    if (binding === "spiral" && (!product.spiralColours.includes(s.spiralColour) || !activeSpiralColours.some((colour) => colour.value === s.spiralColour))) fail("Choose an available spiral colour.");
+    if (!colourOnly && product.bindings.length && !product.bindings.includes(binding)) fail("Choose a valid binding.");
+    if (!colourOnly && !product.bindings.length && s.binding) fail("This binding is no longer available. Please refresh your bag.");
+    if (!colourOnly && binding === "spiral" && (!product.spiralColours.includes(s.spiralColour) || !activeSpiralColours.some((colour) => colour.value === s.spiralColour))) fail("Choose an available spiral colour.");
     const optionKey = (value) => String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const bandColour = s.bandColour ? bandColours.find((row) => (row.value === s.bandColour || row.label === s.bandColour || row.value === optionKey(s.bandColour)) && row.active) : null;
     const ribbonColour = s.ribbonColour ? ribbonColours.find((row) => (row.value === s.ribbonColour || row.label === s.ribbonColour || row.value === optionKey(s.ribbonColour)) && row.active) : null;
@@ -143,7 +150,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     // Lettering finish determines foiling; stale bag add-ons cannot charge print.
     chosen.delete("custom-foiling");
     // Paper is selected as a product option; do not also charge a legacy add-on.
-    if (product.paperOptions?.length) {
+    if (!colourOnly && product.paperOptions?.length) {
       chosen.delete("off-white-pages");
       const paperPrice = paperUpgradePrice(s.paper, product.addOns);
       if (paperPrice) addOns.push(addCharge("Premium off-white pages", paperPrice));
@@ -172,7 +179,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");
-      if (foil && !printedFoil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)"].includes(foil)) fail("Choose an available lettering finish.");
+      // Products with managed lettering methods (for example debossing) do
+      // not use the separate printed-lettering colour catalogue. The method
+      // was already validated above against this product's own data.
+      if (!letteringMethods.length && foil && !printedFoil && !["Gold", "Silver", "Rose", "Rose gold", "Rose Gold", "Black", "White", "Designer’s Choice (Best Match)"].includes(foil)) fail("Choose an available lettering finish.");
       if (["Gold", "Silver", "Rose", "Rose gold", "Rose Gold"].includes(foil)) chosen.add("custom-foiling");
     }
     if (letteringMethods.length) chosen.delete("custom-foiling");
@@ -199,7 +209,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       if (!solid) fail("Choose an available solid cover colour.");
       cover = { name: "Solid colour", thumbnail: "", priceAdd: 0 };
       mockupColour = solid.hex;
-    } else if (custom.coverDesigns?.length) {
+    } else if (!colourOnly && custom.coverDesigns?.length) {
       const design = custom.coverDesigns.find((row) => row.name === s.cover || String(row._id) === s.cover);
       if (!design) fail("Choose an available cover design.");
       monogramCover = hasCentreLetter(design);
@@ -212,15 +222,15 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       const charge = addCharge(design.name, design.priceAdd);
       cover = { name: design.name, thumbnail: design.image?.url || design.thumbnail, priceAdd: charge.price };
       if (s.colour && (!design.allowsColour || !design.colours.some((colour) => colour.name === s.colour))) fail("Choose an available cover colour.");
-    } else if (s.cover || s.colour) fail("This cover choice is no longer available.");
+    } else if (!colourOnly && (s.cover || s.colour)) fail("This cover choice is no longer available.");
     const centreFont = monogramCover && p.initials ? fonts.find(isSouthKoreaSerif) : null;
     const orderFont = centreFont && !p.name ? centreFont : selectedFont;
     let innerPages;
-    if (product.innerPages.length) {
+    if (!colourOnly && product.innerPages.length) {
       const page = product.innerPages.find((row) => [row.value, row.label].includes(s.pages));
       if (!page) fail("Choose an available inner page style.");
       innerPages = { label: page.label, priceAdd: addCharge(page.label, page.priceAdd).price };
-    } else if (s.pages) fail("This page style is unavailable.");
+    } else if (!colourOnly && s.pages) fail("This page style is unavailable.");
     return {
       product: product._id, productCode: product.slug, name: product.name, image: product.images?.[0]?.url || "",
       layout: layout ? { label: layout.label, priceAdd: 0 } : undefined, coverType: s.coverType || undefined,
