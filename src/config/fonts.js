@@ -34,9 +34,14 @@ export function insertFontOrder(fonts, font, position) {
   return ordered.map((font, index) => ({ ...font, order: index + 1 }));
 }
 
+export function fontNamesEqual(left, right) {
+  return String(left || "").trim().replace(/\s+/g, " ").toLowerCase() === String(right || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 export function resolvePersonalisationFont(fonts, selection) {
-  const id = selection.fontId || BUILTIN_FONTS.find(font => font.name === selection.font)?.id;
-  return fonts.find(font => font.id === id && font.isActive !== false);
+  const byId = selection.fontId && fonts.find(font => font.id === selection.fontId && font.isActive !== false);
+  if (byId) return byId;
+  return fonts.find(font => fontNamesEqual(font.name, selection.font) && font.isActive !== false);
 }
 
 export function fontFileError(bytes, filename) {

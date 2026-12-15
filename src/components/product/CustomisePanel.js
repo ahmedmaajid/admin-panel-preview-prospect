@@ -120,8 +120,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const { fonts, ready: fontReady, error: fontError, loaded: fontsLoaded } = usePersonalisationFonts(open && allowPersonalisation, fontIds);
   const [place, setPlace] = useState(availablePlaces.find((item) => item.name === saved.place)?.id || availablePlaces[0].id);
   const [selectedFontId, setFontId] = useState(saved.fontId || BUILTIN_FONTS.find((item) => item.name === saved.font)?.id || "");
-  const availableFonts = colourOnly ? fonts.filter((item) => item.name.trim().toLowerCase() === "clarendon bt") : fonts;
-  const fontId = colourOnly ? availableFonts[0]?.id || "" : selectedFontId || fonts[0]?.id || "";
+  const availableFonts = colourOnly && fontIds.length ? fonts.filter((item) => fontIds.includes(item.id)) : fonts;
+  const fontId = availableFonts.find((item) => item.id === selectedFontId)?.id || availableFonts[0]?.id || "";
   const savedFoilId = foils.find((item) => item.name === saved.foil || item.id === legacyFoilId)?.id || (saved.foil === "Rose" ? "rose" : "designer");
   const [foilId, setFoilId] = useState(() => (saved.name?.trim() || saved.initials?.trim()) ? savedFoilId : METALLIC_FOILS.has(savedFoilId) ? "designer" : savedFoilId);
   // A lettering method is only valid for products that explicitly offer

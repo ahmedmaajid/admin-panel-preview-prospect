@@ -1,5 +1,5 @@
 import { getPersonalisationFonts } from "@/lib/font-catalogue";
-import { isSouthKoreaSerif, resolvePersonalisationFont } from "@/config/fonts";
+import { fontNamesEqual, isSouthKoreaSerif, resolvePersonalisationFont } from "@/config/fonts";
 import Product from "@/models/Product";
 import AddOn from "@/models/AddOn";
 import Coupon from "@/models/Coupon";
@@ -164,6 +164,8 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (letteringMethod && !letteringMethods.includes(letteringMethod)) fail("Choose an available lettering method.");
     if (personalText && letteringMethods.length && !letteringMethod) fail("Choose an available lettering method for your initials.");
     const selectedFont = resolvePersonalisationFont(fonts, p);
+    const configuredFontIds = Array.isArray(custom.fontIds) ? custom.fontIds : [];
+    const selectedFontAllowed = Boolean(selectedFont) && (!configuredFontIds.length || configuredFontIds.includes(selectedFont.id) || fonts.some((font) => configuredFontIds.includes(font.id) && fontNamesEqual(font.name, selectedFont.name)));
     const requestedFoil = letteringMethods.length
       ? letteringMethod === "gold-foil" ? "Gold" : letteringMethod === "debossing" ? "Debossing" : ""
       : p.foil && p.foil !== "None" ? p.foil : "";
@@ -174,8 +176,7 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
     if (foil && !personalText) fail("Enter a name or initial before choosing a lettering finish.");
     if (personalText || foil) {
       if (!custom.allowPersonalisation || personalisationLength(personalText) > personalisationLimit(product)) fail("This personalisation is not available for the product.");
-      if (custom.fontIds?.length && !custom.fontIds.includes(selectedFont?.id)) fail("Choose an available personalisation font.");
-      if (colourOnly && (!selectedFont || selectedFont.name.trim().toLowerCase() !== "clarendon bt" || custom.fontIds?.length !== 1 || custom.fontIds[0] !== selectedFont.id)) fail("This product only accepts the Clarendon BT font.");
+      if (!selectedFontAllowed) fail("Choose an available personalisation font.");
       if (!selectedFont || !["Top", "Bottom", "Right", ...(requestedCentreLetter ? ["Centre"] : [])].includes(p.placement)) fail("Choose a valid font and placement.");
       const placement = { Top: "top-centre", Bottom: "bottom-centre", Right: "bottom-right", Centre: "centre" }[p.placement];
       if (custom.placements?.length && p.placement !== "Centre" && !custom.placements.includes(placement)) fail("This text placement is unavailable.");

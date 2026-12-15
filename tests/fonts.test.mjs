@@ -22,11 +22,11 @@ test("included fonts can be hidden and reordered without reappearing as duplicat
   assert.ok(rows.findIndex(row => row.id === "font-inter") < rows.findIndex(row => row.id === "montreal"));
 });
 
-test("checkout resolves uploaded fonts by ID and rejects inactive or invented selections", () => {
+test("checkout resolves uploaded fonts by ID or current name and rejects inactive or invented selections", () => {
   const font = { id: "font-inter", name: "Inter Regular", fileUrl: "https://example.com/inter.ttf", isActive: true };
   assert.equal(resolvePersonalisationFont([font], { fontId: font.id, font: "Forged name" }), font);
   assert.equal(resolvePersonalisationFont([{ ...font, isActive: false }], { fontId: font.id }), undefined);
-  assert.equal(resolvePersonalisationFont([font], { font: font.name }), undefined);
+  assert.equal(resolvePersonalisationFont([font], { font: font.name }), font);
   assert.equal(resolvePersonalisationFont(BUILTIN_FONTS, { font: "Montreal" }).id, "montreal");
   assert.equal(resolvePersonalisationFont([], { font: "Montreal" }), undefined);
 });

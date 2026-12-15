@@ -290,6 +290,38 @@ test("premium products accept three-letter initials and their configured debossi
   assert.equal(result.items[0].unitPrice, 3500);
 });
 
+test("premium font validation accepts a stale saved ID when the configured font name still matches", async () => {
+  const fixture = product("planner", {
+    slug: "premium-font-name-fallback",
+    category: { isActive: true, slug: "premium-collection-2027-year-planners" },
+    layouts: [], coverTypes: [], bindings: [], spiralColours: [], innerPages: [],
+    customisation: { allowPersonalisation: true, personalisationPrice: 0, maxNameLength: 3, initialsOnly: true, letteringMethods: ["debossing"], placements: ["bottom-right"], fontIds: ["clarendon"] },
+  });
+  const request = body({ name: "", initials: "PS", paper: "" });
+  request.items[0].productSlug = fixture.slug;
+  request.items[0].selection = { optionsConfirmed: true, layout: "", coverType: "", cover: "", colour: "", solidColour: "", binding: "", spiralColour: "", pages: "", paper: "", finish: "", optionSelections: {} };
+  request.items[0].personalisation = { name: "", initials: "PS", font: "Clarendon BT", fontId: "old-clarendon-id", placement: "Right", foil: "Debossing", letteringMethod: "debossing" };
+  globalThis.pricingProducts = [fixture];
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].personalisation.fontId, "clarendon");
+});
+
+test("premium font validation follows product configuration instead of a hard-coded font name", async () => {
+  const fixture = product("planner", {
+    slug: "premium-configured-font",
+    category: { isActive: true, slug: "premium-collection-2027-year-planners" },
+    layouts: [], coverTypes: [], bindings: [], spiralColours: [], innerPages: [],
+    customisation: { allowPersonalisation: true, personalisationPrice: 0, maxNameLength: 3, initialsOnly: true, letteringMethods: ["debossing"], placements: ["bottom-right"], fontIds: ["plain"] },
+  });
+  const request = body({ name: "", initials: "PS", paper: "" });
+  request.items[0].productSlug = fixture.slug;
+  request.items[0].selection = { optionsConfirmed: true, layout: "", coverType: "", cover: "", colour: "", solidColour: "", binding: "", spiralColour: "", pages: "", paper: "", finish: "", optionSelections: {} };
+  request.items[0].personalisation = { name: "", initials: "PS", font: "Plain", fontId: "plain", placement: "Right", foil: "Debossing", letteringMethod: "debossing" };
+  globalThis.pricingProducts = [fixture];
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].personalisation.font, "Plain");
+});
+
 test("paper surcharge works if an older product omitted the separate paper add-on", async () => {
   const fixture=product(); fixture.addOns=fixture.addOns.filter(a=>a.slug!=="off-white-pages");
   assert.equal((await quote({paper:"Premium Off-White"},fixture)).totalMinor,350000);
