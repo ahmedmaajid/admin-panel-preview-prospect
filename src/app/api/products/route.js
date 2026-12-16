@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStorefrontProducts } from "@/lib/storefront-products";
+import { CATALOGUE_TAGS } from "@/lib/catalogue-cache";
 
 export const instant = false;
 
@@ -22,7 +23,9 @@ export async function GET(request) {
     });
     return NextResponse.json(data, {
       headers: {
-        "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=0",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=3600",
+        "Vercel-Cache-Tag": CATALOGUE_TAGS.join(","),
         "X-Storefront-Cache": data.cache,
       },
     });

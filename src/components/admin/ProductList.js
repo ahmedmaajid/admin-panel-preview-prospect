@@ -29,6 +29,8 @@ export default function ProductList({ onEdit }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [cacheEventId, setCacheEventId] = useState("");
+  const [retryingCache, setRetryingCache] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -80,14 +82,15 @@ export default function ProductList({ onEdit }) {
     setError("");
     try {
       const response = await adminFetch(`/api/admin/products/${selected.id}`, { method: "DELETE" });
+      const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
       if (!response.ok && response.status !== 204) {
-        const data = await response.json().catch(() => ({}));
         throw new Error(data.message || "Unable to remove this product.");
       }
       setProducts((current) => current.filter((product) => product.id !== selected.id));
       setSelectedId("");
       setConfirming(false);
-      setNotice(`${selected.name} was removed.`);
+      setCacheEventId(data.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : "");
+      setNotice(`${selected.name} was removed.${data.cacheInvalidation?.status === "pending" ? " Cache refresh is pending." : ""}`);
     } catch (reason) {
       setError(reason.message || "Unable to remove this product.");
     } finally {
@@ -104,10 +107,18 @@ export default function ProductList({ onEdit }) {
       const response = await adminFetch(`/api/admin/products/${selected.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Unable to duplicate this product.");
-      setNotice(`${data.product.name} was created as an inactive copy. Review its colourways and activate it when ready.`);
+      setCacheEventId(data.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : "");
+      setNotice(`${data.product.name} was created as an inactive copy. Review its colourways and activate it when ready.${data.cacheInvalidation?.status === "pending" ? " Cache refresh is pending." : ""}`);
       setSelectedId(""); setReload((value) => value + 1);
     } catch (reason) { setError(reason.message || "Unable to duplicate this product."); }
     finally { setDuplicating(false); }
+  }
+
+  async function retryCacheRefresh() {
+    setRetryingCache(true);
+    try { const response = await adminFetch("/api/admin/cache-invalidation/retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: cacheEventId }) }); const data = await response.json(); if (!response.ok) throw new Error(data.message || "Unable to retry cache refresh."); setNotice(data.status === "complete" ? "Cache refresh complete." : data.message || "Cache refresh is still pending."); if (data.status === "complete") setCacheEventId(""); }
+    catch (reason) { setError(reason.message || "Unable to retry cache refresh."); }
+    finally { setRetryingCache(false); }
   }
 
   return (
@@ -207,6 +218,7 @@ export default function ProductList({ onEdit }) {
       </div>
 
       <AlertPopup open={Boolean(notice || (error && products.length))} title={error ? "Something went wrong" : notice.includes("not connected") ? "Edit" : "Product removed"} message={error || notice} tone={error ? "error" : "success"} onClose={() => { setError(""); setNotice(""); }} />
+      {cacheEventId && <div className="rounded-sm bg-amber-50 p-3 text-sm text-amber-900"><p>Catalogue saved, but cache refresh is pending.</p><button type="button" onClick={retryCacheRefresh} disabled={retryingCache} className="mt-2 rounded-sm bg-amber-200 px-3 py-1.5 disabled:opacity-50">{retryingCache ? "Refreshing…" : "Retry cache refresh"}</button></div>}
     </div>
   );
 }

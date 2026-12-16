@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { getStorefrontSearchResults } from "@/lib/storefront-products";
+import { CATALOGUE_TAGS } from "@/lib/catalogue-cache";
 
 export async function GET(request) {
   try {
     const data = await getStorefrontSearchResults(request.nextUrl.searchParams.get("q"));
     return NextResponse.json(data, {
       headers: {
-        "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=0",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=3600",
+        "Vercel-Cache-Tag": CATALOGUE_TAGS.join(","),
         "X-Storefront-Cache": data.cache,
       },
     });

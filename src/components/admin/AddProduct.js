@@ -124,6 +124,8 @@ export default function AddProduct({ editId = null, onDone }) {
   const [optionError, setOptionError] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [cacheEventId, setCacheEventId] = useState("");
+  const [retryingCache, setRetryingCache] = useState(false);
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState("");
   const [saved, setSaved] = useState(false);
@@ -353,14 +355,26 @@ export default function AddProduct({ editId = null, onDone }) {
         localStorage.removeItem("colourpress-product-draft");
       }
       setSaved(true);
+      setCacheEventId(data.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : "");
       if (editId) {
         setMessage("");
         setSuccessPopup(`${data.product.name} has been updated.`);
       } else {
-        setMessage(`${data.product.name} was created${data.product.isActive ? " and marked active" : " as an inactive product"}.`);
+        setMessage(`${data.product.name} was created${data.product.isActive ? " and marked active" : " as an inactive product"}.${data.cacheInvalidation?.status === "pending" ? " Cache refresh is pending." : ""}`);
       }
     } catch (error) { setMessage(error.message || "Unable to save. Please retry."); }
     finally { setSaving(false); }
+  }
+  async function retryCacheRefresh() {
+    setRetryingCache(true);
+    try {
+      const response = await adminFetch("/api/admin/cache-invalidation/retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: cacheEventId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to retry cache refresh.");
+      setMessage(data.status === "complete" ? "Cache refresh complete." : data.message || "Cache refresh is still pending.");
+      if (data.status === "complete") setCacheEventId("");
+    } catch (error) { setMessage(error.message || "Unable to retry cache refresh."); }
+    finally { setRetryingCache(false); }
   }
   const selection = (key, values) => <div className="flex flex-wrap gap-1">{values.map((option) => { const value = typeof option === "string" ? option : option.value; const label = typeof option === "string" ? option.replace(/(^|-)([a-z])/g, (_, space, letter) => `${space ? " " : ""}${letter.toUpperCase()}`) : option.label; return <ChoiceChip key={value} label={label} checked={product[key].includes(value)} onChange={(checked) => update(key, checked ? [...product[key], value] : product[key].filter((item) => item !== value))} />; })}</div>;
   const references = (label, rows, selected, onChange) => <div className="grid gap-1"><p className="text-sm font-medium">{label}</p>{rows.length ? rows.map((row) => <Toggle key={row._id} label={`${row.name}${row.isActive === false ? " (inactive)" : ""}`} checked={selected.includes(row._id)} onChange={(checked) => onChange(checked ? [...selected, row._id] : selected.filter((id) => id !== row._id))} />) : <p className="text-sm text-neutral-500">No {label.toLowerCase()} available yet.</p>}</div>;
@@ -375,7 +389,7 @@ export default function AddProduct({ editId = null, onDone }) {
 
   return <form ref={form} onSubmit={submit} className="mt-1 grid gap-1 font-montreal text-sm">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-white p-3"><p className="text-neutral-500">{editId ? "Update this product, then review and save your changes." : "Create a product, one detail at a time."}</p>{editId ? <button type="button" className={button} onClick={onDone} disabled={saving}>Back to products</button> : <div className="flex gap-1"><button type="button" className={button} onClick={restore} disabled={saving || Boolean(drafting)}>{drafting === "restore" ? "Restoring…" : "Restore draft"}</button><button type="button" className={button} onClick={draft} disabled={saving || Boolean(drafting)}>{drafting === "save" ? "Saving…" : "Save local draft"}</button></div>}</div>
-    {message && <p role="status" className={`rounded-sm p-3 ${saved ? "bg-green-50 text-green-800" : "bg-blue-50 text-blue-800"}`}>{message}</p>}
+    {message && <div className={`rounded-sm p-3 ${cacheEventId ? "bg-amber-50 text-amber-900" : saved ? "bg-green-50 text-green-800" : "bg-blue-50 text-blue-800"}`}><p role="status">{message}</p>{cacheEventId && <button type="button" onClick={retryCacheRefresh} disabled={retryingCache} className="mt-2 rounded-sm bg-amber-200 px-3 py-1.5 text-sm disabled:opacity-50">{retryingCache ? "Refreshing…" : "Retry cache refresh"}</button>}</div>}
     {optionError && <div role="alert" className="flex flex-wrap items-center gap-3 bg-amber-50 p-3"><p>{optionError}</p><button type="button" className={button} onClick={() => { setLoading(true); setReload(reload + 1); }}>Retry</button></div>}
     <div className="grid min-w-0 items-start gap-1 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
       <div className="grid min-w-0 gap-1">

@@ -38,6 +38,8 @@ export default function CategoryManager() {
   const [pendingPreview, setPendingPreview] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [cacheEventId, setCacheEventId] = useState("");
+  const [retryingCache, setRetryingCache] = useState(false);
   const [removing, setRemoving] = useState(null);
   const nameRef = useRef(null);
 
@@ -119,7 +121,8 @@ export default function CategoryManager() {
       const data = await request(editing ? `${endpoint}/${encodeURIComponent(editing)}` : endpoint, { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!data.category?._id) throw new Error("The API must return the saved category with its _id. Reload the list before retrying.");
       setCategories((previous) => [...previous.filter((category) => category._id !== data.category._id), data.category]);
-      setNotice(editing ? "Category updated." : "Category added.");
+      setCacheEventId(data.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : "");
+      setNotice(`${editing ? "Category updated." : "Category added."}${data.cacheInvalidation?.status === "pending" ? " Cache refresh is pending." : ""}`);
       setDraft(empty()); setEditing(null); setCustomSlug(false);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); setUploading(false); }
@@ -128,12 +131,19 @@ export default function CategoryManager() {
   async function remove(category) {
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(`${endpoint}/${encodeURIComponent(category._id)}`, { method: "DELETE" });
+      const data = await request(`${endpoint}/${encodeURIComponent(category._id)}`, { method: "DELETE" });
       setCategories((previous) => previous.filter((item) => item._id !== category._id));
       if (editing === category._id) { setEditing(null); setDraft(empty()); setCustomSlug(false); }
-      setRemoving(null); setNotice("Category removed.");
+      setRemoving(null); setCacheEventId(data?.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : ""); setNotice(`Category removed.${data?.cacheInvalidation?.status === "pending" ? " Cache refresh is pending." : ""}`);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
+  }
+
+  async function retryCacheRefresh() {
+    setRetryingCache(true);
+    try { const response = await adminFetch("/api/admin/cache-invalidation/retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: cacheEventId }) }); const data = await response.json(); if (!response.ok) throw new Error(data.message || "Unable to retry cache refresh."); setNotice(data.status === "complete" ? "Cache refresh complete." : data.message || "Cache refresh is still pending."); if (data.status === "complete") setCacheEventId(""); }
+    catch (cause) { setError(cause.message || "Unable to retry cache refresh."); }
+    finally { setRetryingCache(false); }
   }
 
   const visible = categories.filter((category) => `${category.name} ${category.slug}`.toLowerCase().includes(search.toLowerCase()) && (filter === "all" || (filter === "active" ? category.isActive : !category.isActive))).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
@@ -174,5 +184,5 @@ export default function CategoryManager() {
         </fieldset>
       </form>
     </section>
-  </div><AlertPopup open={Boolean(alertMessage)} title={alertTitle} message={alertMessage} tone={error ? "error" : "success"} onClose={() => { setError(""); setNotice(""); }} /></>;
+  </div>{cacheEventId && <div className="mt-2 rounded-sm bg-amber-50 p-3 text-sm text-amber-900"><p>Catalogue saved, but cache refresh is pending.</p><button type="button" onClick={retryCacheRefresh} disabled={retryingCache} className="mt-2 rounded-sm bg-amber-200 px-3 py-1.5 disabled:opacity-50">{retryingCache ? "Refreshing…" : "Retry cache refresh"}</button></div>}<AlertPopup open={Boolean(alertMessage)} title={alertTitle} message={alertMessage} tone={error ? "error" : "success"} onClose={() => { setError(""); setNotice(""); }} /></>;
 }

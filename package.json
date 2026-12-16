@@ -14,6 +14,7 @@
     "seed:addons": "node --env-file=.env.local scripts/seed-addons.mjs"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.57.0",
     "mongoose": "^9.11.2",

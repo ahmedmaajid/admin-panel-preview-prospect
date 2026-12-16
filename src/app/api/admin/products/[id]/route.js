@@ -4,7 +4,7 @@ import Product from "@/models/Product";
 import BindingPricingSettings from "@/models/BindingPricingSettings";
 import connectDB from "@/lib/mongodb";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
-import { invalidateStorefrontProducts } from "@/lib/redis-cache";
+import { CATALOGUE_TAGS, refreshCatalogueCache } from "@/lib/catalogue-cache";
 import { parseProductInput, ProductInputError } from "@/lib/product-input";
 import { validateProductReferences } from "@/lib/product-references";
 import StockMovement from "@/models/StockMovement";
@@ -63,8 +63,8 @@ export async function PUT(request, context) {
         await StockMovement.create({ key: `adjust:${product.id}:${group.key}:${choice.key}:${product.updatedAt.getTime()}`, orderId: "", productId: product._id, groupKey: group.key, choiceKey: choice.key, productName: product.name, choiceName: choice.name, quantity: Number(choice.stockQuantity) - oldQuantity, kind: "adjustment", state: "applied", note: old?.tracksStock ? "Stock quantity changed in the admin product form." : "Starting stock quantity entered in the admin product form." });
       }
     }
-    await invalidateStorefrontProducts();
-    return json({ product: { id: product.id, name: product.name, isActive: product.isActive, updatedAt: product.updatedAt } });
+    const cacheInvalidation = await refreshCatalogueCache({ operation: "product.update", tags: CATALOGUE_TAGS });
+    return json({ product: { id: product.id, name: product.name, isActive: product.isActive, updatedAt: product.updatedAt }, cacheInvalidation });
   } catch (error) {
     if (error instanceof ProductInputError) return json({ message: error.message }, 400);
     if (error?.code === 11000) return json({ message: "That URL slug is already in use. Choose another." }, 409);
@@ -94,8 +94,8 @@ export async function POST(request, context) {
     while (await Product.exists({ $or: [{ slug }, { previousSlugs: slug }] })) slug = `${slugBase}-${suffix++}`;
     const copy = { ...source, _id: undefined, id: undefined, __v: undefined, name: String(body.name || `${source.name} (Copy)`).trim().slice(0, 200), slug, sku: "", previousSlugs: [], isActive: false, acceptingOrders: false, createdAt: undefined, updatedAt: undefined };
     const product = await new Product(copy).save();
-    await invalidateStorefrontProducts();
-    return json({ product: { id: product.id, name: product.name, slug: product.slug, isActive: product.isActive } }, 201);
+    const cacheInvalidation = await refreshCatalogueCache({ operation: "product.duplicate", tags: CATALOGUE_TAGS });
+    return json({ product: { id: product.id, name: product.name, slug: product.slug, isActive: product.isActive }, cacheInvalidation }, 201);
   } catch (error) {
     if (error?.name === "ValidationError" || error?.name === "CastError") return json({ message: "Unable to duplicate this product." }, 400);
     return json({ message: "Unable to duplicate this product. Please retry." }, 503);
@@ -111,8 +111,8 @@ export async function DELETE(request, context) {
     if (!validId(id)) return json({ message: "Invalid product." }, 400);
     const product = await Product.findByIdAndDelete(id);
     if (!product) return json({ message: "Product not found." }, 404);
-    await invalidateStorefrontProducts();
-    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    const cacheInvalidation = await refreshCatalogueCache({ operation: "product.delete", tags: CATALOGUE_TAGS });
+    return json({ cacheInvalidation });
   } catch {
     return json({ message: "Unable to remove this product. Please retry." }, 503);
   }

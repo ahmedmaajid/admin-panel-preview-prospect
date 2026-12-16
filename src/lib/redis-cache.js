@@ -31,7 +31,7 @@ export async function getRedisJson(key) {
   try { return JSON.parse(value); } catch { return null; }
 }
 
-export async function setRedisJson(key, value, seconds = 120) {
+export async function setRedisJson(key, value, seconds = 86400) {
   await command(["SET", key, JSON.stringify(value), "EX", String(seconds)]);
 }
 
@@ -40,6 +40,10 @@ export async function getStorefrontCacheVersion() {
 }
 
 export async function invalidateStorefrontProducts() {
-  await command(["INCR", redisKey("storefront:products:version")]);
+  const result = await command(["INCR", redisKey("storefront:products:version")]);
+  if (!Number.isSafeInteger(Number(result))) {
+    throw new Error("Redis catalogue-version invalidation did not complete.");
+  }
+  return Number(result);
 }
 

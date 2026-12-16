@@ -15,6 +15,8 @@ export default function BindingPriceManager() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [cacheEventId, setCacheEventId] = useState("");
+  const [retryingCache, setRetryingCache] = useState(false);
   const [newBindingName, setNewBindingName] = useState("");
   const [newBindingPrice, setNewBindingPrice] = useState("0");
 
@@ -53,9 +55,15 @@ export default function BindingPriceManager() {
       const response = await adminFetch("/api/admin/settings/binding-pricing", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not save price management.");
-      setSettings(data.settings); setSaved(JSON.stringify(data.settings)); setMessage(data.message);
+      setSettings(data.settings); setSaved(JSON.stringify(data.settings)); setCacheEventId(data.cacheInvalidation?.status === "pending" ? data.cacheInvalidation.eventId : ""); setMessage(data.cacheInvalidation?.status === "pending" ? `${data.message} Cache refresh is pending.` : data.message);
     } catch (cause) { setError(cause.message || "Could not save price management."); }
     finally { setBusy(false); }
+  }
+  async function retryCacheRefresh() {
+    setRetryingCache(true);
+    try { const response = await adminFetch("/api/admin/cache-invalidation/retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: cacheEventId }) }); const data = await response.json(); if (!response.ok) throw new Error(data.message || "Unable to retry cache refresh."); setMessage(data.status === "complete" ? "Cache refresh complete." : data.message || "Cache refresh is still pending."); if (data.status === "complete") setCacheEventId(""); }
+    catch (cause) { setError(cause.message || "Unable to retry cache refresh."); }
+    finally { setRetryingCache(false); }
   }
 
   return <form onSubmit={save} className="mt-1 grid gap-1">
@@ -68,6 +76,6 @@ export default function BindingPriceManager() {
       </div>)}</div>
       <div className="mt-3 grid gap-2 rounded-sm border border-neutral-200 p-3 sm:grid-cols-[minmax(0,1fr)_150px_auto] sm:items-end"><label className="grid gap-1 text-sm"><span>New binding name</span><input className={input} value={newBindingName} maxLength={60} placeholder="e.g. Linen bound" onChange={(event) => setNewBindingName(event.target.value)} /></label><label className="grid gap-1 text-sm"><span>Additional price (LKR)</span><input className={input} type="number" min="0" max="1000000" step="1" value={newBindingPrice} onChange={(event) => setNewBindingPrice(event.target.value)} /></label><button type="button" onClick={addBinding} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-sm bg-neutral-100 px-3 text-sm hover:bg-neutral-200"><Plus size={15} />Add binding</button></div>
     </section>
-    <section className="flex flex-wrap items-center gap-3 rounded-sm bg-white p-3"><button type="submit" disabled={loading || busy || saved === JSON.stringify(settings)} className="inline-flex min-h-9 items-center gap-2 rounded-sm bg-blue-600 px-3 text-sm text-white hover:bg-blue-500 disabled:opacity-40"><Save size={15} />{busy ? "Saving…" : "Save price management"}</button><span className="text-sm text-neutral-500">Prices use whole LKR amounts. Set an additional price to 0 when the binding has no surcharge.</span>{error && <p role="alert" className="w-full text-sm text-red-700">{error}</p>}{message && <p role="status" className="w-full text-sm text-green-700">{message}</p>}</section>
+    <section className="flex flex-wrap items-center gap-3 rounded-sm bg-white p-3"><button type="submit" disabled={loading || busy || saved === JSON.stringify(settings)} className="inline-flex min-h-9 items-center gap-2 rounded-sm bg-blue-600 px-3 text-sm text-white hover:bg-blue-500 disabled:opacity-40"><Save size={15} />{busy ? "Saving…" : "Save price management"}</button><span className="text-sm text-neutral-500">Prices use whole LKR amounts. Set an additional price to 0 when the binding has no surcharge.</span>{error && <p role="alert" className="w-full text-sm text-red-700">{error}</p>}{message && <div className={`w-full text-sm ${cacheEventId ? "text-amber-700" : "text-green-700"}`}><p role="status">{message}</p>{cacheEventId && <button type="button" onClick={retryCacheRefresh} disabled={retryingCache} className="mt-2 rounded-sm bg-amber-100 px-3 py-1.5 disabled:opacity-50">{retryingCache ? "Refreshing…" : "Retry cache refresh"}</button>}</div>}</section>
   </form>;
 }

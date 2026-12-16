@@ -4,7 +4,7 @@ import { boundedText, requireBrowserOrigin } from "@/lib/checkout-security";
 import connectDB from "@/lib/mongodb";
 import BindingPricingSettings from "@/models/BindingPricingSettings";
 import { BINDING_PRICING_KEY, bindingPricingFor, cleanBindingPricing } from "@/lib/binding-pricing";
-import { invalidateStorefrontProducts } from "@/lib/redis-cache";
+import { PRICING_TAGS, refreshCatalogueCache } from "@/lib/catalogue-cache";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -32,8 +32,8 @@ export async function PUT(request) {
       { $set: { ...body, updatedBy: String(actor.admin._id) }, $setOnInsert: { key: BINDING_PRICING_KEY } },
       { upsert: true, returnDocument: "after", runValidators: true },
     ).lean();
-    await invalidateStorefrontProducts();
-    return json({ settings: bindingPricingFor(settings), isSaved: true, message: "Price and colour options saved. Product customisation and new orders now use the updated choices." });
+    const cacheInvalidation = await refreshCatalogueCache({ operation: "binding-pricing.update", tags: PRICING_TAGS });
+    return json({ settings: bindingPricingFor(settings), isSaved: true, message: "Price and colour options saved. Product customisation and new orders now use the updated choices.", cacheInvalidation });
   } catch (error) {
     return json({ message: error instanceof SyntaxError ? "Invalid request." : error.message || "Could not save binding pricing." }, 400);
   }

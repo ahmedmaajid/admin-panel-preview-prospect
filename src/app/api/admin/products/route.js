@@ -10,7 +10,7 @@ import BindingPricingSettings from "@/models/BindingPricingSettings";
 import { getPersonalisationFonts } from "@/lib/font-catalogue";
 import connectDB from "@/lib/mongodb";
 import { BINDING_PRICING_KEY, bindingPricingFor } from "@/lib/binding-pricing";
-import { invalidateStorefrontProducts } from "@/lib/redis-cache";
+import { CATALOGUE_TAGS, refreshCatalogueCache } from "@/lib/catalogue-cache";
 
 const MAX_REQUEST_SIZE = 64_000;
 
@@ -126,7 +126,7 @@ export async function POST(request) {
     if (await Product.exists({ previousSlugs: productData.slug })) return json({ message: "That URL is reserved by an existing record." }, 409);
     const product = new Product(productData);
     await product.save();
-    await invalidateStorefrontProducts();
+    const cacheInvalidation = await refreshCatalogueCache({ operation: "product.create", tags: CATALOGUE_TAGS });
 
     return json({
       product: {
@@ -135,6 +135,7 @@ export async function POST(request) {
         slug: product.slug,
         isActive: product.isActive,
       },
+      cacheInvalidation,
     }, 201);
   } catch (error) {
     if (error instanceof ProductInputError) {
