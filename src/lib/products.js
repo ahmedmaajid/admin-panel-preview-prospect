@@ -11,7 +11,7 @@ export const PRODUCT_CATEGORIES = {
   notebooks: { label: "Notebooks", href: "/shop/notebooks" },
   "personalised-stationery": { label: "Personalised Stationery", href: "/shop/personalised-stationery" },
   "gift-sets": { label: "Gift Sets", href: "/shop/gift-sets" },
-  "corporate-gifting": { label: "Corporate Gifting", href: "/shop/corporate-gifting" },
+  "corporate-gifting": { label: "Corporate Gifting", href: "/corporate" },
 };
 export const CATEGORY_ALIASES = { customised: "personalised-stationery" };
 

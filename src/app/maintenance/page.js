@@ -1,4 +1,4 @@
-import { getMaintenanceSettings } from "@/lib/maintenance";
+import { headers } from "next/headers";
 import MaintenanceStatus from "./MaintenanceStatus";
 
 export const instant = false;
@@ -7,7 +7,8 @@ const css = `@keyframes cp-breathe{0%,100%{opacity:1;transform:scale(1)}50%{opac
 function formatReturn(value) { if (!value) return null; const date = new Date(value); if (Number.isNaN(date.getTime())) return null; const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: TZ }); const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }).toLowerCase(); return `${day} at ${time}`; }
 
 export default async function MaintenancePage() {
-  const settings = await getMaintenanceSettings().catch(() => ({ active: true, expectedBackAt: null, startedAt: null }));
+  const requestHeaders = await headers();
+  const settings = { active: true, expectedBackAt: requestHeaders.get("x-colourpress-expected-back-at") || null, startedAt: requestHeaders.get("x-colourpress-started-at") || null };
   const returnText = formatReturn(settings.expectedBackAt);
   const expectedBackAt = returnText ? new Date(settings.expectedBackAt).toISOString() : null;
   const startedAt = settings.startedAt ? new Date(settings.startedAt).toISOString() : null;

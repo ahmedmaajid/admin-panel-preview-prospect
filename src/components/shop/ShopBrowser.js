@@ -36,13 +36,24 @@ export default function ShopBrowser(props) {
 }
 
 function ShopAllCollections({ collections }) {
+  const params = useSearchParams();
+  const requestedLayout = params.get("layout");
+
+  useEffect(() => {
+    if (requestedLayout !== "notebook-planner") return;
+    const section = document.getElementById("shop-all-notebooks");
+    if (!section) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+  }, [requestedLayout]);
+
   return <main className="mx-auto min-h-[70vh] max-w-[1440px] px-5 pt-24 pb-20 font-glacial text-[#111] md:px-10 md:pt-32">
     <header className="max-w-2xl">
       <h1 className="font-serif text-[42px] leading-none font-normal italic md:text-[56px]">Shop all</h1>
       <p className="mt-4 font-montreal text-[16px] leading-relaxed text-mid">Explore our premium collection, year planners and notebooks. Choose the format that suits you, then make it your own.</p>
     </header>
     <div className="mt-16 space-y-20">
-      {collections.map(({ key, label, journey, href }) => <section key={key} aria-labelledby={`shop-all-${key}`}>
+      {collections.map(({ key, label, journey, href }) => <section key={key} id={`shop-all-${key}`} aria-labelledby={`shop-all-${key}`} className="scroll-mt-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <div><h2 id={`shop-all-${key}`} className="font-serif text-[32px] leading-none font-normal italic md:text-[40px]">{label}</h2><p className="mt-3 max-w-xl text-[14px] leading-relaxed text-mid">{key === "premium" ? "Distinctive materials and colours for a more considered finish." : key === "planners" ? "Choose your inner layout, then find a cover and add your personal touches." : "A flexible place for notes, ideas and everything in between."}</p></div>
           <Link href={href} className="shrink-0 text-[13px] underline underline-offset-4">View {label}</Link>

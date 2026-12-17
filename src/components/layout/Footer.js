@@ -27,7 +27,7 @@ export default function Footer() {
           <div className="min-w-0 space-y-10 min-[400px]:col-span-2 lg:col-span-1">
             <section aria-labelledby="footer-contact">
               <h2 id="footer-contact" className={label}>Get in touch</h2>
-              <p className="mb-5 max-w-md text-[14px] leading-6 text-neutral-300">A question about your planner, personalisation or an order? We're here to help.</p>
+              <p className="mb-5 max-w-md text-[14px] leading-6 text-neutral-300">A question about your planner, personalisation or an order? We&apos;re here to help.</p>
               <a href={`mailto:${site.contact.email}`} className="flex min-h-12 items-center justify-between gap-4 border-b border-neutral-600 py-3 text-[15px] transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><span className="break-all">{site.contact.email}</span><span aria-hidden="true">↗</span></a>
               {site.contact.phone && <a href={`tel:${site.contact.phone.replace(/[^\d+]/g, "")}`} className={link}>{site.contact.phone}</a>}
               {site.contact.address && <p className="mt-4 whitespace-pre-line text-[14px] leading-6 text-neutral-300">{site.contact.address}</p>}

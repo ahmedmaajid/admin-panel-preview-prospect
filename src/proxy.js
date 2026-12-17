@@ -20,10 +20,13 @@ async function validSession(token) {
   } catch { return false; }
 }
 
-async function maintenanceIsActive() {
+let maintenanceCache = { expiresAt: 0, value: null };
+
+async function maintenanceState() {
+  if (maintenanceCache.expiresAt > Date.now() && maintenanceCache.value) return maintenanceCache.value;
   const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return false;
+  if (!url || !token) return { active: false, expectedBackAt: null, startedAt: null };
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -32,13 +35,21 @@ async function maintenanceIsActive() {
       cache: "no-store",
       signal: AbortSignal.timeout(800),
     });
-    const value = (await response.json()).result;
-    return Boolean(value && JSON.parse(value)?.active === true);
-  } catch { return false; }
+    const parsed = JSON.parse((await response.json()).result || "null");
+    const value = { active: parsed?.active === true, expectedBackAt: parsed?.expectedBackAt || null, startedAt: parsed?.startedAt || null };
+    maintenanceCache = { expiresAt: Date.now() + 30000, value };
+    return value;
+  } catch { return { active: false, expectedBackAt: null, startedAt: null }; }
 }
 
 export async function proxy(request) {
   const pathname = request.nextUrl.pathname;
+  const staticAsset = !pathname.startsWith("/api/") && (
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    /\.(css|js|map|woff2?|ttf|otf|png|jpg|jpeg|webp|gif|svg|ico|avif)$/i.test(pathname)
+  );
+  if (staticAsset) return NextResponse.next();
 
   if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") {
     const safeMethod = request.method === "GET" || request.method === "HEAD";
@@ -58,10 +69,14 @@ export async function proxy(request) {
     }
   }
 
-  if (pathname !== "/maintenance" && !pathname.startsWith("/_next/") && pathname !== "/favicon.ico" && !pathname.startsWith("/admin") && !pathname.startsWith("/api/admin/") && await maintenanceIsActive()) {
+  const publicRequest = pathname !== "/maintenance" && !pathname.startsWith("/_next/") && pathname !== "/favicon.ico" && !pathname.startsWith("/admin") && !pathname.startsWith("/api/admin/");
+  const maintenance = publicRequest ? await maintenanceState() : { active: false, expectedBackAt: null, startedAt: null };
+  if (publicRequest && maintenance.active) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ message: "The site is temporarily unavailable for maintenance." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     const headers = new Headers(request.headers);
     headers.set("x-colourpress-maintenance", "1");
+    headers.set("x-colourpress-expected-back-at", maintenance.expectedBackAt || "");
+    headers.set("x-colourpress-started-at", maintenance.startedAt || "");
     return NextResponse.rewrite(new URL("/maintenance", request.url), { request: { headers } });
   }
 

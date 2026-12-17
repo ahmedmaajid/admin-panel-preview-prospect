@@ -7,7 +7,7 @@ import BindingPricingSettings from "@/models/BindingPricingSettings";
 import "@/models/Category";
 import CoverDesign from "@/models/CoverDesign";
 import "@/models/AddOn";
-import { FULFILMENT } from "@/config/pricing";
+import { ADD_ONS, FULFILMENT } from "@/config/pricing";
 import { SOLID_COVER_ID } from "@/config/solid-covers";
 import { CheckoutError, minorUnits } from "./payment-core.js";
 import { customerDesignExists } from "./cloudinary-upload.js";
@@ -193,7 +193,10 @@ export async function priceCheckout(body, owner, { allowPricingReview = false, c
       addOns.push(addCharge(addon.name, addon.price));
     }
     const personalPrice = minorUnits(textPersonalisationPrice(product, personalText));
-    const letteringPrice = letteringMethods.length && personalText ? minorUnits(product.addOns.find((addon) => addon.slug === "custom-foiling")?.price || 0) : 0;
+    const letteringFee = product.addOns.find((addon) => addon.slug === "custom-foiling")?.price
+      ?? ADD_ONS.find((addon) => addon.slug === "custom-foiling")?.price
+      ?? 0;
+    const letteringPrice = letteringMethods.length && personalText ? minorUnits(letteringFee) : 0;
     unit += personalPrice + letteringPrice;
     const ownDesignUrl = designUrl(item.designFileUrl, product.slug, owner);
     let cover;

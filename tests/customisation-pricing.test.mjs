@@ -290,6 +290,36 @@ test("premium products accept three-letter initials and their configured debossi
   assert.equal(result.items[0].unitPrice, 3500);
 });
 
+test("premium debossing uses the shared lettering fee when the product has no foiling add-on", async () => {
+  const fixture = product("planner", {
+    isActive: true,
+    slug: "premium-without-foiling-addon",
+    category: { isActive: true, slug: "premium-collection-2027-year-planners" },
+    layouts: [], coverTypes: [], bindings: [], spiralColours: [], innerPages: [], paperOptions: [], finishOptions: [],
+    addOns: [{ slug: "book-band", name: "Book band", price: 250 }],
+    customisation: {
+      allowPersonalisation: true, personalisationPrice: 0, maxNameLength: 3, initialsOnly: true,
+      letteringMethods: ["debossing"], placements: ["bottom-right"], fontIds: ["clarendon"],
+    },
+  });
+  const request = body({ name: "", foil: "", paper: "" });
+  request.items[0].productSlug = fixture.slug;
+  request.items[0].selection = {
+    optionsConfirmed: true, layout: "", coverType: "", cover: "", colour: "", solidColour: "",
+    binding: "", spiralColour: "", bandColour: "", ribbonColour: "", pages: "", paper: "", finish: "",
+  };
+  request.items[0].personalisation = {
+    name: "", initials: "YH", font: "Clarendon BT", fontId: "clarendon", placement: "Right", foil: "Debossing", letteringMethod: "debossing",
+  };
+
+  globalThis.pricingProducts = [fixture];
+  const result = await priceCheckout(request, "owner");
+  assert.equal(result.items[0].personalisation.price, 500);
+  assert.equal(result.items[0].unitPrice, 3500);
+  assert.equal(result.items[0].lineTotal, 3500);
+  assert.equal(result.totalMinor, 350000);
+});
+
 test("premium font validation accepts a stale saved ID when the configured font name still matches", async () => {
   const fixture = product("planner", {
     slug: "premium-font-name-fallback",

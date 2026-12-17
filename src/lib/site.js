@@ -65,7 +65,6 @@ export const sitemapPages = [
   { path: "/shop/notebooks", priority: 0.8, changeFrequency: "weekly" },
   { path: "/shop/personalised-stationery", priority: 0.8, changeFrequency: "weekly" },
   { path: "/shop/gift-sets", priority: 0.8, changeFrequency: "weekly" },
-  { path: "/shop/corporate-gifting", priority: 0.8, changeFrequency: "weekly" },
   { path: "/corporate", priority: 0.7, changeFrequency: "monthly" },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.6, changeFrequency: "monthly" },

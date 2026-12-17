@@ -3,6 +3,7 @@ import { invalidateByTag } from "@vercel/functions";
 import connectDB from "@/lib/mongodb";
 import CacheInvalidation from "@/models/CacheInvalidation";
 import { invalidateStorefrontProducts } from "@/lib/redis-cache";
+import { markSitemapStale } from "@/lib/sitemap-cache";
 
 export const CATALOGUE_TAGS = Object.freeze([
   "cp-catalogue", "cp-product-list", "cp-product-search", "cp-home-products", "cp-facets",
@@ -35,6 +36,7 @@ export async function refreshCatalogueCache({ operation = "catalogue", tags = CA
   if (!redisError) {
     try { await invalidateByTag(uniqueTags); } catch (error) { vercelError = error; }
   }
+  try { await markSitemapStale(); } catch (error) { console.error("sitemap.cache_stale_mark_failed", { operation, error: String(error?.message || error) }); }
   if (!redisError && !vercelError) return { status: "complete" };
   const errors = [redisError, vercelError].filter(Boolean);
   const eventId = await recordPending(operation, uniqueTags, errors[0]);

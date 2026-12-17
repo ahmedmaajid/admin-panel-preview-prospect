@@ -36,7 +36,6 @@ export default function DeliveryFeesDialog({ open, onClose }) {
   useEffect(() => {
     if (!open) return undefined;
     const controller = new AbortController();
-    setEstimateState("loading");
     fetch("/api/delivery-estimate", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const data = await response.json();
@@ -49,6 +48,8 @@ export default function DeliveryFeesDialog({ open, onClose }) {
       });
     return () => controller.abort();
   }, [open]);
+
+  const visibleEstimateState = open && estimateState === "idle" ? "loading" : estimateState;
 
   return (
     <dialog
@@ -72,12 +73,12 @@ export default function DeliveryFeesDialog({ open, onClose }) {
         </div>
         <div className="mt-4 rounded-xl border border-[#e8e8e8] bg-[#fafaf9] px-4 py-4">
           <p className="text-[14px] font-medium">Estimated delivery</p>
-          {estimateState === "ready" && estimate ? (
+          {visibleEstimateState === "ready" && estimate ? (
             <>
               <p className="mt-1 text-[14px] font-semibold leading-snug">{formatDeliveryWindow(estimate)}</p>
               <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Expected within this window. Weekends and Colour Press non-working dates are excluded.</p>
             </>
-          ) : estimateState === "error" ? (
+          ) : visibleEstimateState === "error" ? (
             <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">The current delivery window will be confirmed at checkout.</p>
           ) : (
             <p className="mt-1 text-[13px] leading-relaxed text-[#5f5b55]">Calculating the current delivery window…</p>

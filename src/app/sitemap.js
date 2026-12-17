@@ -1,44 +1,33 @@
+import { connection } from "next/server";
 import { site, sitemapPages } from "@/lib/site";
 import { getProductSlugs, productHref } from "@/lib/products";
-import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Product from "@/models/Product";
 import Category from "@/models/Category";
-import { getStorefrontCategories, getStorefrontProducts } from "@/lib/storefront-products";
+import { getCachedSitemap, saveSitemap } from "@/lib/sitemap-cache";
 
-// Served at /sitemap.xml. Add new pages to `sitemapPages` in src/lib/site.js.
+function publicCategory(category) { const id = category.slug === "2027-year-planners" ? "planners" : category.slug; return { id, href: `/shop/${id}` }; }
+
+async function buildSitemap() {
+  await connectDB();
+  const pages = sitemapPages.filter((page) => !page.path.startsWith("/shop/")).map((page) => ({ url: new URL(page.path, site.url).toString(), changeFrequency: page.changeFrequency, priority: page.priority }));
+  const categories = await Category.find({ isActive: true }).select("name slug").sort({ order: 1, name: 1 }).lean();
+  const categoryIds = categories.map((category) => category._id);
+  const legacySlugs = new Set(getProductSlugs());
+  const [rows, counts] = await Promise.all([
+    Product.find({ isActive: true, category: { $in: categoryIds }, "images.0.url": { $exists: true, $ne: "" } }).select("slug updatedAt").sort({ slug: 1 }).lean(),
+    Product.aggregate([{ $match: { isActive: true, category: { $in: categoryIds }, "images.0.url": { $exists: true, $ne: "" } } }, { $facet: { categories: [{ $group: { _id: "$category", count: { $sum: 1 } } }], personal: [{ $match: { $or: [{ "customisation.allowPersonalisation": true }, { "customisation.allowOwnDesign": true }] } }, { $count: "count" }] } }]),
+  ]);
+  const products = rows.filter((product) => !legacySlugs.has(product.slug)).map((product) => ({ url: new URL(productHref(product.slug), site.url).toString(), ...(product.updatedAt ? { lastModified: product.updatedAt } : {}), changeFrequency: "weekly", priority: 0.8 }));
+  const categoryCounts = new Map((counts[0]?.categories || []).map((row) => [String(row._id), row.count]));
+  const collections = categories.filter((category) => categoryCounts.get(String(category._id)) > 0).map((category) => { const page = publicCategory(category); return { url: new URL(page.href, site.url).href, changeFrequency: "weekly", priority: 0.8 }; });
+  if ((counts[0]?.personal?.[0]?.count || 0) > 0) collections.push({ url: new URL("/shop/personalised-stationery", site.url).href, changeFrequency: "weekly", priority: 0.8 });
+  return [...new Map([...pages, ...collections, ...products].map((entry) => [entry.url, entry])).values()];
+}
+
 export default async function sitemap() {
   await connection();
-  await connectDB();
-  const pages = sitemapPages.filter((page) => !page.path.startsWith("/shop/")).map((page) => ({
-    url: new URL(page.path, site.url).toString(),
-    changeFrequency: page.changeFrequency,
-    priority: page.priority,
-  }));
-
-  // The live catalogue supplies canonical product URLs. Old static slugs are
-  // compatibility redirects and must not compete with them in the sitemap.
-  const categoryIds = await Category.find({ isActive: true }).distinct("_id");
-  const legacySlugs = new Set(getProductSlugs());
-  const rows = await Product.find({
-    isActive: true,
-    category: { $in: categoryIds },
-    "images.0.url": { $exists: true, $ne: "" },
-  }).select("slug updatedAt").sort({ slug: 1 }).lean();
-  const products = rows.filter((product) => !legacySlugs.has(product.slug)).map((product) => ({
-    url: new URL(productHref(product.slug), site.url).toString(),
-    ...(product.updatedAt ? { lastModified: product.updatedAt } : {}),
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
-
-  const categories = [...await getStorefrontCategories()];
-  if (!categories.some((category) => category.id === "personalised-stationery")) {
-    categories.push({ id: "personalised-stationery", href: "/shop/personalised-stationery" });
-  }
-  const collections = await Promise.all(categories.map(async (category) => {
-    const result = await getStorefrontProducts({ category: category.id, page: 1, limit: 1 });
-    return result.pagination.total > 0 ? { url: new URL(category.href, site.url).href, changeFrequency: "weekly", priority: 0.8 } : null;
-  }));
-  return [...new Map([...pages, ...collections.filter(Boolean), ...products].map((entry) => [entry.url, entry])).values()];
+  const cached = await getCachedSitemap();
+  if (cached?.fresh) return cached.entries;
+  try { const entries = await buildSitemap(); await saveSitemap(entries); return entries; } catch (error) { if (cached?.entries) return cached.entries; throw error; }
 }
