@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
 // Register every referenced model in each serverless runtime before populate().
@@ -168,7 +169,7 @@ function serializeProduct(product, pricing = bindingPricingFor(null)) {
   };
 }
 
-export async function getProductDetailBySlug(slug) {
+async function loadProductDetailBySlug(slug) {
   const legacySlug = LEGACY_PRODUCT_SLUGS[slug];
   if (!legacySlug) {
     const staticProduct = await getStaticProductBySlug(slug);
@@ -204,3 +205,7 @@ export async function getProductDetailBySlug(slug) {
   if (LEGACY_PRODUCT_SLUGS[slug]) return null;
   return getStaticProductBySlug(slug);
 }
+
+// Share the product result between generateMetadata() and page rendering for
+// this request only. React clears this cache between requests.
+export const getProductDetailBySlug = cache(loadProductDetailBySlug);

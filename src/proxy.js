@@ -89,4 +89,13 @@ export async function proxy(request) {
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = {
+  matcher: [
+    // Public API routes still need the maintenance check, including paths that
+    // happen to end in a file extension.
+    "/api",
+    "/api/:path*",
+    // Skip static files before Proxy runs. Keep page and admin routes covered.
+    "/((?!api(?:/|$)|_next/|favicon.ico|.*\\.(?:css|js|map|woff2?|ttf|otf|png|jpg|jpeg|webp|gif|svg|ico|avif)$).*)",
+  ],
+};

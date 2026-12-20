@@ -1,6 +1,7 @@
 "use client";
 
 import { ADD_ONS, DELIVERY_AREAS, FOIL_COLOURS, FULFILMENT, PROCESSING_TIME } from "@/config/pricing";
+import { isPremiumCategory } from "@/lib/product-category";
 
 const rs = (n) => `LKR ${new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const addOn = (slug) => ADD_ONS.find((a) => a.slug === slug);
@@ -11,6 +12,7 @@ const bindingNames = (list) => [...new Set((list || []).map(bindingName).filter(
 
 function sectionsFor(product) {
   const layout = product.layouts?.[0];
+  const premiumProduct = isPremiumCategory(product.category);
   const extras = ["book-ribbon", "book-band", "off-white-pages", "gift-wrap"].map(addOn).filter(Boolean);
   const foiling = addOn("custom-foiling");
   const sections = [];
@@ -23,7 +25,7 @@ function sectionsFor(product) {
       product.bindings?.length && ["Binding", bindingNames(product.bindings).join(" or ")],
       // TODO: inner page options per product (innerPages) once the client confirms them
       product.innerPages?.length && ["Pages", product.innerPages.map((p) => p.label).join(", ")],
-      ["Personalisation", `Your name in ${FOIL_COLOURS.join(", ").toLowerCase()} foil`],
+      ["Personalisation", premiumProduct ? "Your name or initials in an elegant debossed finish" : `Your name in ${FOIL_COLOURS.join(", ").toLowerCase()} foil`],
     ].filter(Boolean);
     sections.push({
       id: "description",
@@ -80,10 +82,16 @@ function sectionsFor(product) {
       title: "Personalisation",
       body: (
         <p>
-          Add your name or initials in {FOIL_COLOURS.slice(0, -1).join(", ").toLowerCase()} or {FOIL_COLOURS.at(-1).toLowerCase()} foil
-          {foiling ? `, ${rs(foiling.price)}` : ""}.
-          {product.customisation?.maxNameLength ? ` Up to ${product.customisation.maxNameLength} characters.` : ""}
-          {product.customisation?.allowOwnDesign ? " You can also upload your own cover as a PDF." : ""}
+          {premiumProduct ? (
+            <>Personalise your cover with your name or initials in an elegant debossed finish.{product.customisation?.maxNameLength ? ` Up to ${product.customisation.maxNameLength} characters.` : ""}</>
+          ) : (
+            <>
+              Add your name or initials in {FOIL_COLOURS.slice(0, -1).join(", ").toLowerCase()} or {FOIL_COLOURS.at(-1).toLowerCase()} foil
+              {foiling ? `, ${rs(foiling.price)}` : ""}.
+              {product.customisation?.maxNameLength ? ` Up to ${product.customisation.maxNameLength} characters.` : ""}
+              {product.customisation?.allowOwnDesign ? " You can also upload your own cover as a PDF." : ""}
+            </>
+          )}
         </p>
       ),
     });
