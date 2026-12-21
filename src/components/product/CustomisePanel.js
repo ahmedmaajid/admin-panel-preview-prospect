@@ -17,7 +17,7 @@ import { useCustomerDesignPreview } from "@/lib/use-customer-design-preview";
 import SolidCoverPicker from "@/components/product/SolidCoverPicker";
 import { uploadCustomerDesign } from "@/lib/customer-design-upload";
 import { paperUpgradePrice, textPersonalisationPrice } from "@/lib/customisation-pricing";
-import { centreCharacter, isInitialsOnly, limitPersonalisationText, personalisationLength, personalisationLimit } from "@/lib/personalisation-text";
+import { centreCharacter, isInitialsOnly, limitPersonalisationText, personalisationLength, personalisationLimit, repeatedPersonalisationLetter } from "@/lib/personalisation-text";
 import { customisationSteps, textStepForLetteringChoice } from "@/lib/customisation-steps";
 import { isPremiumCategory } from "@/lib/product-category";
 
@@ -111,6 +111,8 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const setPageId = (id) => onPageChange?.(id);
   const [typedName, setName] = useState(saved.name || "");
   const [typedInitials, setInitials] = useState(saved.initials || "");
+  const nameInputRef = useRef(null);
+  const initialsInputRef = useRef(null);
   const [textEntryMode, setTextEntryMode] = useState(saved.textEntryMode === "numbers" ? "numbers" : "initials");
   const [letterCase, setLetterCase] = useState("typed");
   const applyCase = (text) => letterCase === "upper" ? text.toUpperCase() : letterCase === "lower" ? text.toLowerCase() : text;
@@ -182,6 +184,23 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
   const textLimit = personalisationLimit(product);
   const nameLimit = Math.max(0, textLimit - (personalInitials.trim() ? personalisationLength(personalInitials.trim()) + 1 : 0));
   const initialsLimit = isTriumphCard ? 1 : Math.max(0, textLimit - (personalName.trim() ? personalisationLength(personalName.trim()) + 1 : 0));
+  const repeatedLetter = premiumProduct && letteringMethod === "debossing" ? repeatedPersonalisationLetter(`${personalName} ${personalInitials}`) : "";
+  const updatePersonalisationText = (field, value) => {
+    const nextName = field === "name" ? applyCase(value) : personalName;
+    const nextInitials = field === "initials" ? applyCase(value) : personalInitials;
+    if (premiumProduct && letteringMethod === "debossing" && repeatedPersonalisationLetter(`${nextName} ${nextInitials}`)) {
+      const input = field === "name" ? nameInputRef.current : initialsInputRef.current;
+      input?.animate?.([
+        { transform: "translateX(0)", boxShadow: "0 0 0 1px #b44b47", borderColor: "#b44b47" },
+        { transform: "translateX(-4px)", boxShadow: "0 0 0 1px #b44b47", borderColor: "#b44b47" },
+        { transform: "translateX(4px)", boxShadow: "0 0 0 1px #b44b47", borderColor: "#b44b47" },
+        { transform: "translateX(-3px)", boxShadow: "0 0 0 1px #b44b47", borderColor: "#b44b47" },
+        { transform: "translateX(0)", boxShadow: "0 0 0 1px #b44b47", borderColor: "#b44b47" },
+      ], { duration: 280, easing: "ease-out" });
+    }
+    if (field === "name") setName(value);
+    else setInitials(value);
+  };
   const centreFont = fonts.find(isSouthKoreaSerif);
   const centreFontReady = Boolean(centreFont && fontReady[centreFont.id] === "ready");
   const colours = cover?.allowsColour && cover.colours?.length
@@ -792,26 +811,31 @@ export default function CustomisePanel({ product: rawProduct, qty = 1, selection
             </aside>}
             <div className={`flex items-stretch ${initialsOnly ? "flex-row gap-0" : "flex-col gap-3 sm:flex-row sm:items-center"}`}>
               {!isTriumphCard && !initialsOnly && <input
+                ref={nameInputRef}
                 aria-label="Name or text to personalise"
+                aria-invalid={Boolean(repeatedLetter) || undefined}
                 value={typedName}
                 placeholder="Name or text, e.g. 2027"
-                onChange={(event) => { const value = limitPersonalisationText(event.target.value, nameLimit); setName(value); if (value.trim()) setShowTextRequiredNotice(false); }}
-                className="h-12 min-h-12 w-full min-w-0 rounded-sm border border-neutral-200 bg-neutral-50 px-4 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:flex-1"
+                onChange={(event) => { const value = limitPersonalisationText(event.target.value, nameLimit); updatePersonalisationText("name", value); if (value.trim()) setShowTextRequiredNotice(false); }}
+                className={`h-12 min-h-12 w-full min-w-0 rounded-sm border ${repeatedLetter ? "border-[#b44b47] bg-red-50 focus:border-[#b44b47]" : "border-neutral-200 bg-neutral-50 focus:border-neutral-500"} px-4 text-[15px] text-neutral-900 outline-none sm:flex-1`}
               />}
               {initialsOnly && <select aria-label="Personalisation type" value={textEntryMode} onChange={(event) => { const mode = event.target.value; setTextEntryMode(mode); setInitials(typedInitials.replace(mode === "numbers" ? /\D/g : /[^\p{L} .'-]/gu, "")); }} className="h-12 w-32 shrink-0 rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 sm:rounded-r-none">
                 <option value="initials">Initials</option>
                 <option value="numbers">Numbers</option>
               </select>}
               <input
+                ref={initialsInputRef}
                 aria-label={isTriumphCard ? "Centre character for cover" : initialsOnly ? `${textEntryMode === "numbers" ? "Numbers" : "Initials"} for cover` : "Initials or extra text"}
+                aria-invalid={Boolean(repeatedLetter) || undefined}
                 value={typedInitials}
                 placeholder={isTriumphCard ? "Character" : initialsOnly ? textEntryMode === "numbers" ? "Numbers" : "Initials" : "Extra text"}
                 inputMode={initialsOnly && textEntryMode === "numbers" ? "numeric" : "text"}
-                onChange={(event) => { const raw = isTriumphCard ? centreCharacter(event.target.value) : textEntryMode === "numbers" ? event.target.value.replace(/\D/g, "") : limitPersonalisationText(event.target.value.replace(/[^\p{L} .'-]/gu, ""), initialsLimit); const value = limitPersonalisationText(raw, initialsLimit); setInitials(value); if (value.trim()) setShowTextRequiredNotice(false); }}
-                className={`h-12 w-full rounded-sm border border-neutral-200 bg-neutral-50 px-3 text-[15px] text-neutral-900 outline-none focus:border-neutral-500 ${initialsOnly ? "sm:flex-1 sm:rounded-l-none" : isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
+                onChange={(event) => { const raw = isTriumphCard ? centreCharacter(event.target.value) : textEntryMode === "numbers" ? event.target.value.replace(/\D/g, "") : limitPersonalisationText(event.target.value.replace(/[^\p{L} .'-]/gu, ""), initialsLimit); const value = limitPersonalisationText(raw, initialsLimit); updatePersonalisationText("initials", value); if (value.trim()) setShowTextRequiredNotice(false); }}
+                className={`h-12 w-full rounded-sm border ${repeatedLetter ? "border-[#b44b47] bg-red-50 focus:border-[#b44b47]" : "border-neutral-200 bg-neutral-50 focus:border-neutral-500"} px-3 text-[15px] text-neutral-900 outline-none ${initialsOnly ? "sm:flex-1 sm:rounded-l-none" : isTriumphCard ? "sm:w-40" : "sm:w-24"}`}
               />
               {personalisationPrice > 0 && <span className="shrink-0 self-center whitespace-nowrap text-[12px] font-normal text-[#111]">+ {rs(personalisationPrice)}</span>}
             </div>
+            {repeatedLetter && <p role="alert" className="mt-2 text-[12px] leading-relaxed text-[#a33e3a]">Please use each letter only once for now. Remove or replace the repeated “{repeatedLetter}” to continue.</p>}
             <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{isTriumphCard ? "One character only: a letter, number or symbol, centred in South Korea Serif. Leave blank for no lettering." : initialsOnly ? `Initials only, up to ${textLimit} characters.` : `Use either field or both for names, numbers or symbols, such as “Maya 2027” or “!#”. Up to ${textLimit} characters in total, including spaces.`}</p>
             {initialsOnly && typedInitials && !isInitialsOnly(typedInitials) ? <p className="mt-2 text-[12px] text-[#a14e45]" role="alert">Use initials such as AJ or A.J., or numbers such as 27.</p> : null}
             {!hasPersonalisation ? <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">You can continue without lettering. If you choose a lettering option, we’ll bring you back here to add the text.</p> : textPersonalisationPrice(product, "text") === 0 && <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">{premiumLettering ? "Choose Gold Foil or Debossing for your personalisation." : `Printed lettering is included. Metallic foil adds ${rs(foilPrice)}.`}</p>}

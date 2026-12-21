@@ -19,3 +19,13 @@ export function centreCharacter(value) {
   const text = limitPersonalisationText(String(value || "").trim(), 1);
   return /^[a-z]$/.test(text) ? text.toUpperCase() : text;
 }
+
+export function repeatedPersonalisationLetter(value) {
+  const letters = String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().match(/\p{L}/gu) || [];
+  const seen = new Set();
+  for (const letter of letters) {
+    if (seen.has(letter)) return letter.toLocaleUpperCase();
+    seen.add(letter);
+  }
+  return "";
+}

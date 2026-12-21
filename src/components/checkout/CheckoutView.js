@@ -59,14 +59,16 @@ function Field({ id, label, value, onChange, error, autoComplete, type = "text" 
   );
 }
 
-function RadioRow({ name, checked, onChange, title, detail }) {
+function RadioRow({ name, checked, onChange, title, detail, note, price, disabled = false }) {
   return (
-    <label className={`flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border px-3 py-3 ${checked ? "border-[#CFCFCF]" : "border-[#E5E5E5]"}`}>
-      <span>
-        <span className="block text-[15px] font-medium text-[#111]">{title}</span>
-        {detail && <span className="mt-0.5 block text-[14px] font-normal text-[#111]">{detail}</span>}
+    <label aria-disabled={disabled || undefined} className={`flex min-h-[74px] items-center gap-3 rounded-[14px] border px-5 py-3 ${disabled ? "cursor-not-allowed border-transparent bg-[#f3f3f3]" : `cursor-pointer bg-white ${checked ? "border-[#111]" : "border-[#dedede]"}`}`}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} className="size-4 shrink-0 accent-[#111] disabled:cursor-not-allowed disabled:opacity-45" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={`block text-[15px] font-medium leading-5 text-[#111] ${disabled ? "opacity-60" : ""}`}>{title}</span>
+        {note && <span className="mt-0.5 block text-[12px] leading-4 text-red-600">{note}</span>}
+        {!note && !price && detail && <span className={`mt-0.5 block text-[12px] leading-4 text-[#666] ${disabled ? "opacity-60" : ""}`}>{detail}</span>}
       </span>
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="size-4 accent-[#111]" />
+      {price && <span className={`shrink-0 text-[14px] ${disabled ? "text-[#666]" : "font-medium text-[#111]"}`}>{price}</span>}
     </label>
   );
 }
@@ -272,7 +274,7 @@ export default function CheckoutView({ checkoutAddons = [], addonsUnavailable = 
 
 function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable, bandColourOptions, ribbonColourOptions, solidCoverColours, printedLetteringColours }) {
   const [items, setItems] = useState(initial.items);
-  const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}) }));
+  const [form, setForm] = useState(() => sanitizeCheckoutForm({ ...EMPTY_FORM, ...(initial.form || {}), area: "pickup" }));
   const formRef = useRef(form);
   const [errors, setErrors] = useState({});
   const [payHereReady, setPayHereReady] = useState(false);
@@ -679,14 +681,17 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable,
               <fieldset className="pt-4">
                 <legend className="text-[18px] font-medium">Delivery</legend>
                 <p className="mt-1 mb-3 text-[14px] font-normal">Review the delivery fee and estimated timing before confirming.</p>
-                <div className="grid grid-cols-1 gap-3 min-[500px]:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2">
                   {DELIVERY_AREAS.map((area) => (
                     <RadioRow
                       key={area.id}
                       name="delivery"
-                      checked={form.area === area.id}
-                      onChange={() => set("area")(area.id)}
+                      checked={false}
+                      onChange={() => {}}
+                      disabled
+                      note="Unavailable right now"
                       title={area.label}
+                      price={lkr(area.fee)}
                       detail={deliveryEstimate?.preorder ? `${lkr(area.fee)} · Pre-order` : `${lkr(area.fee)}`}
                     />
                   ))}
@@ -695,7 +700,8 @@ function CheckoutForm({ buy, initial, router, checkoutAddons, addonsUnavailable,
                     checked={form.area === "pickup"}
                     onChange={() => set("area")("pickup")}
                     title={`Pickup — ${FULFILMENT.pickup.location}`}
-                    detail={`${FULFILMENT.pickup.fee === 0 ? "Free" : lkr(FULFILMENT.pickup.fee)}, when ready`}
+                    detail="Collect when your order is ready"
+                    price={FULFILMENT.pickup.fee === 0 ? "Free" : lkr(FULFILMENT.pickup.fee)}
                   />
                 </div>
                 {errors.area && (

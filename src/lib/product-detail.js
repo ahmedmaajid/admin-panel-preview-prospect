@@ -183,7 +183,7 @@ async function loadProductDetailBySlug(slug) {
     Product.findOne({ $or: [{ slug: canonicalSlug }, { previousSlugs: canonicalSlug }], isActive: true })
     .populate("category", "name slug")
     .populate("customisation.coverDesigns", "name description image thumbnail allowsColour colours priceAdd")
-    .populate("addOns", "name slug price image description")
+    .populate({ path: "addOns", match: { isActive: true }, select: "name slug price image description" })
     .lean(),
     BindingPricingSettings.findOne({ key: BINDING_PRICING_KEY }).lean(),
   ]);

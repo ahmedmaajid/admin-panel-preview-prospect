@@ -30,7 +30,7 @@ export async function POST(request) {
     await limitCheckout(`create-network:${requestNetwork(request)}`, 100, 600);
     const body = validateOrderInput(await readCheckoutJson(request));
     const whatsapp = body.paymentMethod === "whatsapp";
-    if (process.env.CHECKOUT_MAINTENANCE === "true") throw new CheckoutError("Checkout is temporarily unavailable.", 503);
+    if (process.env.CHECKOUT_MAINTENANCE === "true") throw new CheckoutError("Checkout is temporarily paused. Please try again in a little while, or contact Colour Press if you need help with your order.", 503);
     const config = whatsapp ? { mode: "live", maxMinor: 100000000, merchantId: undefined } : paymentConfig();
     const { requestHash, idempotencyHash, activeCheckoutKey } = checkoutIdentity(body, ownerHash, config.mode, key, afterOrderId);
     await connectDB();
@@ -50,13 +50,13 @@ export async function POST(request) {
       );
     }
     if (requiredIndexes.some(([, matches]) => !indexes.some((index) => index.unique && matches(index)))) {
-      throw new CheckoutError("Checkout is temporarily unavailable.", 503);
+      throw new CheckoutError("We could not complete checkout right now. Your bag is still here; please wait a moment and try again.", 503);
     }
-    if (afterOrderId && !await Order.exists({ orderId: afterOrderId, ownerHash, paymentMode: config.mode, checkoutVersion: 2 })) throw new CheckoutError("Previous order not found in this browser.", 404);
+    if (afterOrderId && !await Order.exists({ orderId: afterOrderId, ownerHash, paymentMode: config.mode, checkoutVersion: 2 })) throw new CheckoutError("We could not find the previous order in this browser. Return to your bag and start checkout again, or contact Colour Press for help.", 404);
     const previous = await Order.findOne({ $or: [{ idempotencyHash }, { activeCheckoutKey }] }).select("+requestHash +idempotencyHash").lean();
     const choice = (order) => json({ code: "PREVIOUS_PURCHASE", previousOrder: { orderId: order.orderId, orderReference: order.orderReference || order.orderId, paymentStatus: order.paymentStatus } }, 409);
     const respond = async (order, resumeExisting = false) => {
-      if (!resumeExisting && order.requestHash !== requestHash) throw new CheckoutError("This checkout has changed. Start a new checkout.", 409);
+      if (!resumeExisting && order.requestHash !== requestHash) throw new CheckoutError("Your bag changed during checkout. Return to your bag, review the items, and start checkout again.", 409);
       if (order.channel === "whatsapp" && order.coupon?.couponId && !await redeemCouponForOrder(Coupon, order)) throw new CheckoutError("The coupon reservation needs review. Please contact Colour Press before retrying.", 409);
       if (order.channel === "whatsapp") scheduleOrderEmails(order.orderId, (order.emailEvents || []).filter(e => e.state === "pending").map(e => e.key));
       return json({ orderId: order.orderId, orderReference: order.orderReference || order.orderId, totalMinor: order.totalMinor, quoteVersion: order.quoteVersion || 1, paymentStatus: order.paymentStatus, paymentStartedAt: order.paymentStartedAt || null, resumeExisting,
@@ -73,7 +73,7 @@ export async function POST(request) {
     const quote = await priceCheckout(body, ownerHash, { couponOrderId: orderId });
     if (whatsapp && body.acceptedTotalMinor !== quote.totalMinor) return json({ code: "PRICE_CHANGED", message: "The catalogue prices have changed. Review the updated total before confirming your order.", quote: { totalMinor: quote.totalMinor, items: quote.items.map(item => ({ unitMinor: item.unitMinor })), orderAddOns: quote.orderAddOns } }, 409);
     const deliveryEstimate = await currentDeliveryEstimate();
-    if (quote.totalMinor > config.maxMinor) throw new CheckoutError("This order exceeds the online payment limit. Please contact Colour Press.");
+    if (quote.totalMinor > config.maxMinor) throw new CheckoutError("This order is above the online payment limit. Please contact Colour Press and we can help you complete it.");
     const addr = body.fulfilment.address;
     let saved;
     try {

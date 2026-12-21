@@ -101,7 +101,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
     const product = products.filter((row) => row.isActive !== false && (key === row.slug || key.startsWith(`${row.slug}|`) || key.startsWith(`${row.slug}-`)))
       .sort((a, b) => b.slug.length - a.slug.length)[0] || item?.checkoutProduct;
     if (!product || !Number.isInteger(item?.qty) || item.qty < 1 || item.qty > 20) {
-      errors.items = "Check your bag: each product needs a quantity between 1 and 20";
+      errors.items = "Check the quantity for each item in your bag. Choose a whole number from 1 to 20, then try again.";
       continue;
     }
     const config = item.config && typeof item.config === "object" ? item.config : {};
@@ -109,8 +109,14 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
     const text = (value) => cleanCheckoutText(value);
     const names = Array.isArray(config.addons) ? config.addons : [];
     const extras = Array.isArray(item.lineAddons) ? item.lineAddons : [];
-    const addOns = [...names.map((name) => addOnSlug({ name }, product)), ...extras.map((row) => addOnSlug(row, product))];
-    if (addOns.some((slug) => !slug)) errors.items = "An item in your bag has an unrecognised add-on";
+    const addonRows = [...names.map((name) => ({ name })), ...extras];
+    const addOns = addonRows.map((row) => addOnSlug(row, product));
+    const unknownAddonIndex = addOns.findIndex((slug) => !slug);
+    if (unknownAddonIndex !== -1) {
+      const row = addonRows[unknownAddonIndex];
+      const name = String(row?.name || row?.slug || "This extra").replace(/[-_]+/g, " ").trim();
+      errors.items = `${name} is no longer available for ${product.name}. Please remove this item from your bag and add it again without ${name}.`;
+    }
     const selection = {
       layout: text(config.layout), coverType: text(config.coverType),
       optionsConfirmed: config.optionsConfirmed === true,
@@ -127,10 +133,10 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
       ...(text(config.letteringMethod) ? { letteringMethod: text(config.letteringMethod) } : {}),
     };
     if (Object.values({ ...selection, ...personalisation }).some((value) => value.length > 240) || text(config.file).length > 240 || text(config.ownDesignUrl).length > 1000 || text(config.note).length > 500) {
-      errors.items = "An item in your bag has details that are too long";
+      errors.items = "Some customisation details are too long. Edit the item in your bag and shorten the text or remove the uploaded file, then try again.";
     }
     const itemNote = [config.note, config.bandColour ? `Book band colour: ${config.bandColourLabel || config.bandColour}` : "", config.ribbonColour ? `Book ribbon colour: ${config.ribbonColourLabel || config.ribbonColour}` : ""].filter(Boolean).join(" · ");
-    if (itemNote.length > 500) errors.items = "An item note is too long";
+    if (itemNote.length > 500) errors.items = "An item note is too long. Edit the item in your bag and shorten the note or colour details.";
     lines.push({
       productSlug: product.slug, quantity: item.qty, selection, personalisation,
       addOnSlugs: [...new Set(addOns.filter(Boolean))],
@@ -138,7 +144,7 @@ export function buildCheckoutPayload({ items, orderAddons = [], form: input, val
     });
   }
   const orderSlugs = (Array.isArray(orderAddons) ? orderAddons : []).map(addOnSlug);
-  if (orderSlugs.some((slug) => !slug)) errors.orderAddons = "An order add-on is no longer available";
+  if (orderSlugs.some((slug) => !slug)) errors.orderAddons = "An order extra is no longer available. Remove it from your order extras and try again.";
   if (Object.keys(errors).length) return { errors, payload: null };
   return {
     errors: {},
