@@ -2,7 +2,7 @@ import Image from "next/image";
 import { privacyPage } from "@/data/privacy";
 import { site } from "@/lib/site";
 import { supportSchema } from "@/lib/support-seo";
-import styles from "@/components/legal/EditorialLegal.module.css";
+import styles from "@/components/legal/EditorialPolicy.module.css";
 
 const description = "How Colour Press uses your order details, personalisation information and browser storage, explained in plain English.";
 
@@ -27,65 +27,107 @@ export const metadata = {
   },
 };
 
+const sectionLabels = [
+  "Information",
+  "How we use it",
+  "Sharing details",
+  "Your browser",
+  "Keeping details",
+  "Your choices",
+  "Contact",
+];
+
 export default function PrivacyPage() {
   const updated = privacyPage.meta.find((item) => item.label === "Last updated")?.value;
+  const sectionCount = String(privacyPage.sections.length).padStart(2, "0");
 
   return (
     <main id="main" className={styles.page}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(supportSchema("/privacy", "Privacy policy", description)).replace(/</g, "\\u003c") }} />
-      <header data-legal-hero className={styles.hero}>
-        <div className={styles.heroTop}>
-          <span>{privacyPage.code} / Colour Press</span>
-          <span>Last updated {updated}</span>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(supportSchema("/privacy", "Privacy policy", description)).replace(/</g, "\\u003c"),
+        }}
+      />
+
+      <header className={`${styles.width} ${styles.mast}`}>
+        <div className={styles.mastTop}>
+          <p>Colour Press Stationery</p>
+          <p>Last updated {updated}</p>
         </div>
-        <h1>PRIVACY <span>POLICY</span></h1>
-        <div className={styles.heroBottom}>
-          <p>How we look after the details you share with us.</p>
-          <span>01 — 07</span>
-        </div>
-        <div className={styles.heroImage}>
-          <Image src="/images/home/hero.webp" alt="Colour Press notebook on soft fabric" fill priority sizes="(max-width: 700px) 100vw, 34vw" />
-        </div>
+        <h1>Privacy<br />policy</h1>
       </header>
 
-      <div className={styles.content}>
-        <div className={styles.introBlock}>
-          <p className={styles.eyebrow}>Your information</p>
-          <p className={styles.intro}>{privacyPage.intro}</p>
+      <section className={`${styles.width} ${styles.heroStory}`} aria-label="Your information">
+        <div className={styles.heroStoryCopy}>
+          <h2>How we look after the details you share with us.</h2>
+          <p>{privacyPage.intro}</p>
         </div>
-
-        <div className={styles.policyGrid}>
-          <aside className={styles.sidebar} aria-label="On this page">
-            <p>On this page</p>
-            <nav>
-              {privacyPage.sections.map((section) => (
-                <a href={`#${section.id}`} key={section.id}>{section.title}</a>
-              ))}
-            </nav>
-          </aside>
-
-          <article className={styles.sections} aria-label="Privacy policy details">
-            {privacyPage.sections.map((section) => {
-              const [number, title] = section.title.split(" / ");
-              return (
-                <section id={section.id} className={styles.section} aria-labelledby={`${section.id}-title`} key={section.id}>
-                  <span className={styles.sectionNumber}>{number} / 07</span>
-                  <div>
-                    <h2 id={`${section.id}-title`}>{title}</h2>
-                    {section.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-                  </div>
-                </section>
-              );
-            })}
-          </article>
+        <figure className={styles.cover}>
+          <Image
+            src="/images/home/hero.webp"
+            alt="Colour Press notebook on soft fabric"
+            fill
+            priority
+            sizes="(max-width: 860px) 100vw, 67vw"
+          />
+        </figure>
+        <div className={styles.heroCaptions}>
+          <p>What you share, why we need it, and the choices you have.</p>
+          <p>Your details, treated with care.</p>
         </div>
+      </section>
 
-        <div className={styles.contactBlock}>
-          <p>Still have a question?</p>
-          <a href={`mailto:${site.contact.email}?subject=Privacy%20question`}>Let’s talk about it <span aria-hidden="true">↗</span></a>
-          <span>{site.contact.email}</span>
-        </div>
+      <div className={`${styles.width} ${styles.read}`}>
+        <aside className={styles.contents} aria-label="On this page">
+          <h2>On this page</h2>
+          <nav>
+            <ol>
+              {privacyPage.sections.map((section, index) => {
+                const [, title] = section.title.split(" / ");
+                return (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {title}
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </aside>
+
+        <article className={styles.sections} aria-label="Privacy policy details">
+          {privacyPage.sections.map((section, index) => {
+            const [, title] = section.title.split(" / ");
+            return (
+              <section
+                className={styles.section}
+                id={section.id}
+                aria-labelledby={`${section.id}-title`}
+                key={section.id}
+              >
+                <div className={styles.sectionMeta}>
+                  <span className={styles.sectionNumber}>{String(index + 1).padStart(2, "0")}</span>
+                  <span className={styles.sectionLabel}>{sectionLabels[index]}</span>
+                </div>
+                <div className={styles.sectionCopy}>
+                  <h2 id={`${section.id}-title`}>{title}</h2>
+                  {section.body.map((paragraph, paragraphIndex) => (
+                    <p key={paragraphIndex}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </article>
       </div>
+
+      <section className={`${styles.width} ${styles.contact}`} aria-label="Privacy questions">
+        <p>Still have a question?</p>
+        <a href={`mailto:${site.contact.email}?subject=Privacy%20question`}>Let&apos;s talk about it</a>
+      </section>
     </main>
   );
 }

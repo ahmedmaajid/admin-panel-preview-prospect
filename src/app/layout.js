@@ -147,6 +147,12 @@ export default async function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap"
+        />
         {/* Marks that JS is on, so scroll-reveal content can start hidden.
             A template is used so React does not treat this as a component script. */}
         <template

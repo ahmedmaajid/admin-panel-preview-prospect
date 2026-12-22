@@ -474,7 +474,7 @@ export default function Navbar() {
           aria-hidden={searchOpen || undefined}
           data-nav=""
           data-ready={ready ? "" : undefined}
-          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-16 lg:grid-cols-[1fr_auto_1fr] ${lightNav ? "text-white" : "text-ink"} ${state}`}
+          className={`font-glacial tracking-[-0.015em] fixed inset-x-0 top-0 z-50 grid h-11 grid-cols-[1fr_auto_1fr] items-center px-pad text-[14px] text-black transition-[translate,background-color,box-shadow,opacity,visibility] duration-[550ms,300ms,450ms,350ms,350ms] ease-smooth lg:h-16 lg:grid-cols-[1fr_auto_1fr] ${state}`}
         >
           {/* Menu / Close toggle (phones and tablets) */}
           <button
@@ -522,7 +522,7 @@ export default function Navbar() {
           {/* Desktop links */}
           <nav
             aria-label="Primary"
-            className={`hidden gap-7 text-[16px] leading-[19px] font-medium lg:col-start-1 lg:row-start-1 lg:flex lg:justify-self-start ${lightNav ? "text-white" : "text-ink"}`}
+            className="hidden gap-7 text-[16px] leading-[19px] font-medium text-black lg:col-start-1 lg:row-start-1 lg:flex lg:justify-self-start"
           >
             <Link href="/shop" className="py-3 font-medium">
               Shop all
@@ -563,7 +563,7 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className={`-mr-[9px] flex items-center gap-2 justify-self-end lg:col-start-3 lg:row-start-1 ${lightNav ? "text-white" : "text-ink"}`}>
+          <div className="-mr-[9px] flex items-center gap-2 justify-self-end text-black lg:col-start-3 lg:row-start-1">
             <Link
               href={howToOrder.href}
               onMouseEnter={hideShop}
@@ -629,7 +629,7 @@ export default function Navbar() {
               </svg>
               <span
                 key={`badge-${bagBump}`}
-                className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-brand-pink text-white" : "bg-tint text-mid"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}
+                className={`absolute top-1 right-0.5 h-4 min-w-4 rounded-full ${bagBump > 0 ? "badge-pop bg-brand-pink text-white" : "bg-tint text-black"} px-1 text-center text-[10.5px] leading-4 font-medium tabular-nums shadow-[0_0_0_2px_var(--color-bg)]`}
               >
                 <BagCount />
               </span>
@@ -646,7 +646,7 @@ export default function Navbar() {
           onMouseLeave={hideShop}
         >
           <div className="grid grid-cols-[minmax(160px,220px)_1fr] gap-6">
-            <nav aria-label="Categories" className="flex flex-col gap-2 font-glacial text-[17px] font-normal tracking-[-0.015em] text-ink">
+            <nav aria-label="Categories" className="flex flex-col gap-2 font-glacial text-[17px] font-normal tracking-[-0.015em] text-black">
               {mainNav.map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setShopOpen(false)}>
                   {item.label}
