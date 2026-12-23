@@ -44,12 +44,20 @@ async function maintenanceState() {
 
 export async function proxy(request) {
   const pathname = request.nextUrl.pathname;
+  const adminOnlyDemo = process.env.COLOURPRESS_ADMIN_ONLY_DEMO === "1";
   const staticAsset = !pathname.startsWith("/api/") && (
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
     /\.(css|js|map|woff2?|ttf|otf|png|jpg|jpeg|webp|gif|svg|ico|avif)$/i.test(pathname)
   );
   if (staticAsset) return NextResponse.next();
+
+  if (adminOnlyDemo && pathname !== "/admin" && !pathname.startsWith("/admin/") && !pathname.startsWith("/api/admin/")) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ message: "This demo exposes admin routes only." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.redirect(new URL("/admin/login", request.url));
+  }
 
   if (process.env.COLOURPRESS_READ_ONLY_PREVIEW === "1") {
     const safeMethod = request.method === "GET" || request.method === "HEAD";

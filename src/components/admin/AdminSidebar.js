@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, Store, LogOut, Type, Truck, TicketPercent } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ShoppingBag, Settings, ChevronsUpDown, ChevronDown, Menu, X, LogOut, Type, Truck, TicketPercent } from "lucide-react";
 
 const primary = [
   { label: "Dashboard", value: "Overview", icon: LayoutDashboard },
@@ -52,10 +52,9 @@ export default function AdminSidebar({ active, onSelect }) {
         <details className="group min-w-0 flex-1">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm bg-white p-2 focus-visible:outline-2 focus-visible:outline-blue-500 [&::-webkit-details-marker]:hidden">
             <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-blue-50 font-medium text-blue-700" aria-hidden="true">CP</span>
-            <span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-medium text-neutral-900">Colour Press</span><span className="mt-0.5 block text-neutral-500">Administrator</span></span>
+            <span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-medium text-neutral-900">Admin Panel</span><span className="mt-0.5 block text-neutral-500">Administrator</span></span>
             <ChevronsUpDown size={14} strokeWidth={1.5} aria-hidden="true" className="text-neutral-500" />
           </summary>
-          <Link href="/" className={`${row} mt-1 bg-white text-neutral-600 hover:bg-neutral-100`}><Store size={16} strokeWidth={1.5} aria-hidden="true" />View storefront</Link>
         </details>
         <button type="button" onClick={() => setMobileOpen(!mobileOpen)} aria-expanded={mobileOpen} aria-controls="admin-sidebar-nav" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} className="grid size-10 shrink-0 place-items-center rounded-sm text-neutral-600 hover:bg-neutral-200/50 focus-visible:outline-2 focus-visible:outline-blue-500 md:hidden">
           {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
